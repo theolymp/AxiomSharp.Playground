@@ -180,3 +180,21 @@ public class LimitAndSeriesTests
         Xunit.Assert.Contains(r.Pods, p => (p.Latex ?? "").Contains(expected, System.StringComparison.Ordinal));
     }
 }
+
+public class MatrixTests
+{
+    private readonly AxiomPlayground.Engine.QueryEngine _engine = new();
+
+    // [[2,1],[1,2]]: det 4 - 1 = 3, char. polynomial (2 - l)^2 - 1 with roots 1 and 3, inverse (1/3)[[2,-1],[-1,2]].
+    // [[1,2,3],[4,5,6],[7,8,9]]: third row = 2 * second - first, so det 0 and rank 2.
+    [Xunit.Theory]
+    [Xunit.InlineData("[[2, 1], [1, 2]]", "Determinant", @"\det A = 3")]
+    [Xunit.InlineData("eigenvalues [[2, 1], [1, 2]]", "Eigenvalues", @"\lambda = 3")]
+    [Xunit.InlineData("inverse of [[2, 1], [1, 2]]", "Inverse", @"\frac{2}{3}")]
+    [Xunit.InlineData("[[1, 2, 3], [4, 5, 6], [7, 8, 9]]", "Rank", "= 2")]
+    public void Matrix_properties(string query, string pod, string expected)
+    {
+        var r = _engine.Run(query);
+        Xunit.Assert.Contains(r.Pods, p => p.Title == pod && (p.Latex ?? "").Contains(expected, System.StringComparison.Ordinal));
+    }
+}

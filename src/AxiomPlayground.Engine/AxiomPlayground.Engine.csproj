@@ -6,5 +6,6 @@
     <PackageReference Include="Microsoft.CodeAnalysis.CSharp" />
     <PackageReference Include="AxiomSharp.Core" />
     <PackageReference Include="AxiomSharp.Calculus" />
+    <PackageReference Include="AxiomSharp.LinearAlgebra" />
   </ItemGroup>
 </Project>

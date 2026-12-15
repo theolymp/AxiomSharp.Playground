@@ -1,5 +1,6 @@
 using System.Globalization;
 using AxiomSharp.Calculus;
+using AxiomSharp.LinearAlgebra;
 using AxiomSharp.Core.Algebra;
 using AxiomSharp.Core.Expressions;
 using AxiomSharp.Core.NumberSystems;
@@ -42,6 +43,7 @@ public sealed class QueryEngine(IFormulaParser? parser = null)
         IntentKind.Expand => Transform(input, intent, "Expanded form", e => HasTrig(e) ? e.TrigExpand() : e.Expand().Simplify()),
         IntentKind.Simplify => Transform(input, intent, "Simplified form", e => HasTrig(e) ? e.TrigSimplify() : e.Simplify()),
         IntentKind.Limit => Limit(input, intent),
+        IntentKind.Matrix => MatrixQuery(input, intent),
         IntentKind.Series => Series(input, intent),
         IntentKind.Reduce => Transform(input, intent, "Sum of multiple angles", e => e.TrigReduce()),
         _ => Evaluate(input, intent),
@@ -85,6 +87,78 @@ public sealed class QueryEngine(IFormulaParser? parser = null)
         if (!string.IsNullOrEmpty(r.Method)) pods.Add(Pod.Note("Method", r.Method));
         AddSteps(pods, solution.Steps);
         return Card(input, intent, head, pods);
+    }
+
+    private Matrix ParseMatrix(string text)
+    {
+        var inner = text.Trim()[1..^1];
+        var rows = new List<Expression[]>();
+        int depth = 0, start = -1;
+        for (int i = 0; i < inner.Length; i++)
+        {
+            char ch = inner[i];
+            if (ch == '[' && depth++ == 0) start = i + 1;
+            else if (ch == ']' && --depth == 0) rows.Add(SplitTop(inner[start..i]).Select(s => _parser.Parse(s).Simplify()).ToArray());
+            else if (ch == '(') depth++;
+            else if (ch == ')') depth--;
+        }
+        if (rows.Count == 0 || rows.Any(r => r.Length != rows[0].Length))
+            throw new ArgumentException("Every row of the matrix needs the same number of entries.");
+        return new Matrix(rows.ToArray());
+    }
+
+    // splits at commas that are not inside parentheses
+    private static IEnumerable<string> SplitTop(string s)
+    {
+        int depth = 0, start = 0;
+        for (int i = 0; i < s.Length; i++)
+        {
+            if (s[i] == '(') depth++;
+            else if (s[i] == ')') depth--;
+            else if (s[i] == ',' && depth == 0) { yield return s[start..i]; start = i + 1; }
+        }
+        yield return s[start..];
+    }
+
+    internal static string MatrixLatex(Matrix m)
+    {
+        var rows = Enumerable.Range(0, m.Rows).Select(i => string.Join(" & ", Enumerable.Range(0, m.Columns).Select(j => m[i, j].Simplify().ToLatex())));
+        return @"\begin{pmatrix} " + string.Join(@" \\ ", rows) + @" \end{pmatrix}";
+    }
+
+    private QueryResult MatrixQuery(string input, Intent intent)
+    {
+        var m = ParseMatrix(intent.Operands[0]);
+        string a = MatrixLatex(m);
+        string hint = intent.Upper ?? "";
+        var pods = new List<Pod> { Pod.Math("Matrix", $@"A = {a}") };
+        var steps = new List<StepView>();
+        if (m.Rows == m.Columns)
+        {
+            var det = Steps.Capture(() => m.Determinant);
+            var d = det.Value.Simplify();
+            pods.Add(Pod.Math("Determinant", $@"\det A = {d.ToLatex()}"));
+            if (hint.StartsWith("det", StringComparison.Ordinal)) steps.AddRange(det.Steps.Select(ToView));
+            if (!d.IsZero)
+            {
+                var inv = Steps.Capture(() => m.Inverse);
+                pods.Add(Pod.Math("Inverse", $@"A^{{-1}} = {MatrixLatex(inv.Value)}"));
+                if (hint.StartsWith("inv", StringComparison.Ordinal)) steps.AddRange(inv.Steps.Select(ToView));
+            }
+            else pods.Add(Pod.Note("Inverse", "The matrix is singular (determinant 0), so it has no inverse."));
+            var lambda = Expression.Variable("lambda");
+            var p = Decompositions.CharacteristicPolynomial(m, "lambda").Expand().Simplify();
+            pods.Add(Pod.Math("Characteristic polynomial", $@"\det(A - \lambda I) = {p.ToLatex()}"));
+            var eig = Steps.Capture(() => new EquationSolver().Solve(p, lambda));
+            if (!eig.Value.Solutions.IsEmpty)
+                pods.Add(Pod.Math("Eigenvalues", string.Join(@",\quad ", eig.Value.Solutions.Select(s => $@"\lambda = {s.ToLatex()}"))));
+            if (hint.StartsWith("eigen", StringComparison.Ordinal)) steps.AddRange(eig.Steps.Select(ToView));
+        }
+        pods.Add(Pod.Math("Rank", $@"\operatorname{{rank}} A = {m.Rank.ToLatex()}"));
+        pods.Add(Pod.Math("Reduced row echelon form", MatrixLatex(m.Rref())));
+        pods.Add(Pod.Math("Transpose", $@"A^{{T}} = {MatrixLatex(m.Transpose())}"));
+        if (steps.Count > 0) pods.Add(Pod.Worked("Worked steps", steps));
+        return Card(input, intent, a, pods);
     }
 
     private QueryResult Series(string input, Intent intent)
