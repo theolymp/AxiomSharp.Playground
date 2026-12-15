@@ -1,0 +1,78 @@
+# Axiom Playground
+
+A browser playground for [AxiomSharp](../AxiomSharp), the C# computer-algebra and numerics library. It runs
+entirely client-side (Blazor WebAssembly, .NET 10): no server, so it can be hosted as static files.
+
+* **Ask** tab: a formula line. Type `x^2 sin x`, `integrate x^2 sin x`, `derivative of e^x cos x`,
+  `solve x^2 - 5x + 6 = 0`, `plot sin x from 0 to 2pi`, `factor x^4 - 1`, `expand (x+1)^5`. A small rule-based intent
+  detector picks the AxiomSharp call; the result card shows the interpreted input, the result typeset with KaTeX,
+  worked steps (from `Steps.Capture`), a decimal approximation and an SVG plot where it fits.
+* **Notebook** tab: C# cells compiled with Roslyn in the browser. The last expression is the cell value and is
+  typeset when it is an `Expression`. `x`, `y`, `z`, `t`, `n` and `P("x^2 sin x")` are predefined.
+  Ctrl+Enter runs a cell.
+* **Share link**: the current input (formula line or notebook cells) is stored in the URL fragment (`#s=...`).
+  Opening such a link restores the state and runs a formula-line query. Notebook cells are never run automatically.
+* **Examples** tab: a gallery of ready-made inputs.
+
+## Build
+
+AxiomSharp is consumed as NuGet packages from a local feed (`local-feed/`, not committed; see `nuget.config`).
+Create the feed from the AxiomSharp sources (use its build lock when other workers build in parallel):
+
+```bash
+export MSBUILDDISABLENODEREUSE=1
+cd ../AxiomSharp
+for p in Core AlgebraicStructures LinearAlgebra Units AdvancedFunctions Statistics Calculus; do
+  dotnet pack src/AxiomSharp.$p/AxiomSharp.$p.csproj -c Release -nodeReuse:false \
+    -p:EnablePackageValidation=false -p:IncludeSymbols=false -o ../AxiomSharp.Playground/local-feed
+done
+```
+
+Then, in this repository:
+
+```bash
+dotnet build
+dotnet test                                   # parser, intent detector, engine, Roslyn runner, share links
+dotnet run --project src/AxiomPlayground.Web  # http://localhost:5000 (see the console for the port)
+dotnet publish src/AxiomPlayground.Web -c Release -o out   # static files in out/wwwroot
+```
+
+`global.json` pins SDK 10. The wasm-tools workload is not needed (no AOT).
+When hosting below a path (GitHub Pages project site), change `<base href="/" />` in
+`src/AxiomPlayground.Web/wwwroot/index.html` to the sub-path.
+
+## Layout
+
+* `src/AxiomPlayground.Engine` - everything testable without a browser: `IFormulaParser` (the single seam for the
+  text parser), `SimpleFormulaParser` (temporary), `IntentDetector`, `QueryEngine`, `SvgPlot`, `DoubleEvaluator`
+  (fast double evaluation for plots), `NotebookRunner` (Roslyn), `ShareLink`, `Examples`.
+* `src/AxiomPlayground.Web` - the Blazor WebAssembly UI. KaTeX 0.16 is vendored under `wwwroot/lib/katex` (MIT).
+* `tests/AxiomPlayground.Tests` - xUnit.
+
+### Swapping in `Expression.Parse`
+
+When AxiomSharp ships `Expression.Parse(string)`, add a small adapter class implementing `IFormulaParser`
+(`Parse` calls `Expression.Parse`, mapping its exceptions to `FormulaSyntaxException`) and assign it to
+`FormulaParsers.Default`. Nothing else changes. `SimpleFormulaParser` understands `^`, implicit multiplication,
+`sin x`, `sin 2x`, `sin^2 x`, `sqrt`, `pi`, `e` (so `e^x` becomes `exp(x)`), decimals and `log` as natural logarithm.
+
+## Known limits of this first version
+
+* Roslyn runs on the UI thread; a long compile or an endless loop in a cell blocks the page (no cancellation or timeout).
+  The first cell run takes about a second (metadata setup), later runs a few hundred ms.
+* Notebook cells are independent: variables do not carry over from one cell to the next.
+* Download size is about 20 MB on the first visit (Roslyn and AxiomSharp, untrimmed).
+* The plain `textarea` editor has no highlighting or IntelliSense.
+* The `AxiomSharp.Visualization` module is not used: it depends on SkiaSharp and System.Drawing, which do not run in
+  WebAssembly. Plots are drawn by `SvgPlot` instead.
+* Compiler error messages for cells that end in an unfinished expression can mention the generated `return`.
+* Results are only as good as the alpha library: for example `sqrt(8)` is not reduced to `2 sqrt(2)`, and
+  `sin(pi/6)` is not evaluated exactly.
+
+## Next
+
+* Monaco editor with IntelliSense (Roslyn completion service) and a notebook that shares state between cells.
+* Run Roslyn and the solver in a web worker (needs multithreading or a separate worker app) for cancellation.
+* Expression-tree viewer, symbol table with domains and guards, embeddable "try it" links for the AxiomSharp docs.
+* Limits, series, systems of equations, matrices and more result kinds in the formula line.
+* A GitHub Pages workflow and a service worker for offline use; trimming once the library is trim-safe.
