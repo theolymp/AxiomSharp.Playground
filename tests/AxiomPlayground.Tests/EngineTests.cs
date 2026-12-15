@@ -110,3 +110,27 @@ public class EngineTests
         }
     }
 }
+
+public class ImproperIntegralTests
+{
+    private readonly AxiomPlayground.Engine.QueryEngine _engine = new();
+
+    // The Gaussian integral over the whole line is sqrt(pi); 1/(1 + x^2) gives arctan(inf) - arctan(-inf) = pi.
+    [Xunit.Theory]
+    [Xunit.InlineData("integrate e^(-x^2) from -infinity to infinity", @"\sqrt{\pi}")]
+    [Xunit.InlineData("integrate 1/(1 + x^2) from -oo to oo", @"= \pi")]
+    [Xunit.InlineData("integrate x^3 e^(-x) from 0 to inf", "= 6")]
+    public void Infinite_bounds_give_exact_values(string query, string expected)
+    {
+        var r = _engine.Run(query);
+        Xunit.Assert.Contains(r.Pods, p => p.Latex?.Contains(expected) == true);
+    }
+
+    [Xunit.Fact]
+    public void Divergent_integral_is_reported()
+    {
+        // the integral of 1/x from 1 to infinity grows like ln x
+        var r = _engine.Run("integrate 1/x from 1 to infinity");
+        Xunit.Assert.Contains(r.Pods, p => p.Text?.Contains("does not converge") == true);
+    }
+}

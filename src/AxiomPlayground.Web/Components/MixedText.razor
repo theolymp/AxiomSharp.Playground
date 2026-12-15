@@ -1,0 +1,30 @@
+@* Text with inline formulas between single dollar signs, as the library writes them into step descriptions. *@
+@foreach (var (piece, isMath) in Split(Text))
+{
+    if (isMath)
+    {
+        <MathView Latex="@piece" Display="false" />
+    }
+    else
+    {
+        @piece
+    }
+}
+
+@code {
+    [Parameter] public string? Text { get; set; }
+
+    internal static IEnumerable<(string Piece, bool IsMath)> Split(string? text)
+    {
+        if (string.IsNullOrEmpty(text)) yield break;
+        var parts = text.Split('$');
+        // an odd number of dollar signs leaves the last piece unpaired: show it as text
+        int paired = parts.Length % 2 == 1 ? parts.Length : parts.Length - 1;
+        for (int i = 0; i < parts.Length; i++)
+        {
+            bool math = i % 2 == 1 && i < paired;
+            var piece = !math && i == parts.Length - 1 && paired < parts.Length ? "$" + parts[i] : parts[i];
+            if (piece.Length > 0) yield return (piece, math);
+        }
+    }
+}

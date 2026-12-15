@@ -45,8 +45,10 @@ code { font-family: var(--mono); background: var(--code); padding: .05rem .3rem;
 .pod h4 { margin: 0 0 .3rem; font: 600 .82rem system-ui; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
 .math-display { display: block; overflow-x: auto; padding: .2rem 0; }
 .note { margin: 0; }
-.steps { margin: .5rem 0 0; padding-left: 1.3rem; }
+.steps { margin: .5rem 0 0; padding-left: 0; list-style: none; }
 .steps li { margin: .25rem 0; }
+.steps .step-no { display: inline-block; min-width: 2.6rem; color: var(--accent, #5fc4b0); font-variant-numeric: tabular-nums; }
+.steps li[class^="depth-"]:not(.depth-0) { border-left: 2px solid rgba(255,255,255,.12); padding-left: .5rem; }
 .step-text { margin-right: .6rem; }
 details summary { cursor: pointer; color: var(--accent); }
 .plot svg { width: 100%; height: auto; max-width: 42rem; }

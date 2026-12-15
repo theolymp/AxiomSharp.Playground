@@ -60,11 +60,54 @@ public sealed class QueryEngine(IFormulaParser? parser = null)
         return Card(input, intent, $@"\frac{{d}}{{d{v.Name}}}\left({f.ToLatex()}\right)", pods);
     }
 
+    /// <summary>+1 for <c>infinity</c>, <c>inf</c>, <c>oo</c> or <c>∞</c> (optionally with a plus sign), -1 with a minus sign, 0 otherwise.</summary>
+    internal static int InfinitySign(string bound)
+    {
+        var s = bound.Trim().Replace(" ", "");
+        int sign = 1;
+        if (s.StartsWith('-')) { sign = -1; s = s[1..]; }
+        else if (s.StartsWith('+')) s = s[1..];
+        return s.ToLowerInvariant() is "infinity" or "inf" or "oo" or "∞" ? sign : 0;
+    }
+
+    private QueryResult Improper(string input, Intent intent, Expression f, VariableExpression v)
+    {
+        Rational? Bound(string text, int side)
+        {
+            int sign = InfinitySign(text);
+            if (sign == side) return null;
+            if (sign != 0) throw new ArgumentException("An infinite bound must be -infinity below and infinity above.");
+            return _parser.Parse(text).Simplify() is ConstantExpression c
+                ? c.Value
+                : throw new ArgumentException("With an infinite bound the other bound must be a rational number.");
+        }
+        var lower = Bound(intent.Lower!, -1);
+        var upper = Bound(intent.Upper!, 1);
+        static string Tex(Rational? b, int side) => b is { } r ? Expression.Constant(r).ToLatex() : side < 0 ? @"-\infty" : @"\infty";
+        string head = $@"\int_{{{Tex(lower, -1)}}}^{{{Tex(upper, 1)}}} {f.ToLatex()}\,d{v.Name}";
+        var solution = Steps.Capture(() => ImproperIntegrals.Evaluate(f, v, lower, upper));
+        var r = solution.Value;
+        var pods = new List<Pod>();
+        if (!r.Converges) pods.Add(Pod.Note("Improper integral", $"The integral does not converge: {r.Reason}"));
+        else if (r.Exact is { } exact)
+        {
+            var value = exact.Simplify();
+            pods.Add(Pod.Math("Improper integral", $"{head} = {value.ToLatex()}"));
+            AddNumeric(pods, value);
+        }
+        else if (r.Value is { } approx) pods.Add(Pod.Math("Improper integral", $@"{head} \approx {approx.ToDouble():G10}"));
+        AddSteps(pods, solution.Steps);
+        return Card(input, intent, head, pods);
+    }
+
     private QueryResult Integrate(string input, Intent intent)
     {
         var f = _parser.Parse(intent.Operands[0]);
         var v = ChooseVariable(f, intent.Variable);
         var pods = new List<Pod>();
+        if (intent.Lower is not null && intent.Upper is not null
+            && (InfinitySign(intent.Lower) != 0 || InfinitySign(intent.Upper) != 0))
+            return Improper(input, intent, f, v);
         if (intent.Lower is not null && intent.Upper is not null)
         {
             var lo = _parser.Parse(intent.Lower);
