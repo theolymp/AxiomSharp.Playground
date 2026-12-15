@@ -41,11 +41,69 @@ public sealed class QueryEngine(IFormulaParser? parser = null)
         IntentKind.Factor => Factor(input, intent),
         IntentKind.Expand => Transform(input, intent, "Expanded form", e => HasTrig(e) ? e.TrigExpand() : e.Expand().Simplify()),
         IntentKind.Simplify => Transform(input, intent, "Simplified form", e => HasTrig(e) ? e.TrigSimplify() : e.Simplify()),
+        IntentKind.Limit => Limit(input, intent),
+        IntentKind.Series => Series(input, intent),
         IntentKind.Reduce => Transform(input, intent, "Sum of multiple angles", e => e.TrigReduce()),
         _ => Evaluate(input, intent),
     };
 
     // ---- operations ------------------------------------------------------------------------------------------
+
+    private QueryResult Limit(string input, Intent intent)
+    {
+        var f = _parser.Parse(intent.Operands[0]);
+        var v = ChooseVariable(f, intent.Variable);
+        string point = intent.Upper ?? "0";
+        // a trailing + or - asks for a one-sided limit: x -> 0+ from the right, x -> 0- from the left
+        var direction = LimitDirection.Both;
+        int sign = InfinitySign(point);
+        if (sign == 0 && point.Length > 1 && point[^1] is '+' or '-')
+        {
+            direction = point[^1] == '+' ? LimitDirection.Right : LimitDirection.Left;
+            point = point[..^1].Trim();
+        }
+        string pointTex = sign > 0 ? @"\infty" : sign < 0 ? @"-\infty" : _parser.Parse(point).ToLatex()
+            + (direction == LimitDirection.Right ? "^{+}" : direction == LimitDirection.Left ? "^{-}" : "");
+        string head = $@"\lim_{{{v.Name} \to {pointTex}}} {f.ToLatex()}";
+        var solution = Steps.Capture(() =>
+        {
+            if (sign != 0) return Limits.LimitAtInfinity(f, v, sign);
+            return _parser.Parse(point).Simplify() is ConstantExpression c
+                ? Limits.Limit(f, v, c.Value, direction)
+                : throw new ArgumentException("The limit point must be a rational number or infinity.");
+        });
+        var r = solution.Value;
+        var pods = new List<Pod>();
+        if (!r.Exists) pods.Add(Pod.Note("Limit", "The limit does not exist" + (direction == LimitDirection.Both ? " (the one-sided limits may differ: try x -> a+ or x -> a-)." : ".")));
+        else if (r.Infinity != 0) pods.Add(Pod.Math("Limit", $@"{head} = {(r.Infinity > 0 ? @"\infty" : @"-\infty")}"));
+        else
+        {
+            var value = r.Symbolic ?? Expression.Constant(r.Value!.Value);
+            pods.Add(Pod.Math("Limit", $"{head} {(r.IsExact ? "=" : @"\approx")} {value.ToLatex()}"));
+            AddNumeric(pods, value);
+        }
+        if (!string.IsNullOrEmpty(r.Method)) pods.Add(Pod.Note("Method", r.Method));
+        AddSteps(pods, solution.Steps);
+        return Card(input, intent, head, pods);
+    }
+
+    private QueryResult Series(string input, Intent intent)
+    {
+        var f = _parser.Parse(intent.Operands[0]);
+        var v = ChooseVariable(f, intent.Variable);
+        var a = _parser.Parse(intent.Upper ?? "0").Simplify();
+        int order = intent.Lower is { } o && int.TryParse(o, out var n) ? Math.Clamp(n, 0, 20) : 5;
+        var solution = Steps.Capture(() => DifferentialCalculus.TaylorSeries(f, v, a, order));
+        var poly = solution.Value.Simplify();
+        string around = a is ConstantExpression { Value.IsZero: true } ? "" : $" around {v.Name} = ${a.ToLatex()}$";
+        var pods = new List<Pod>
+        {
+            Pod.Math($"Taylor polynomial of order {order}", $@"{f.ToLatex()} = {poly.ToLatex()} + O\left(({(a is ConstantExpression { Value.IsZero: true } ? v.Name : $"{v.Name} - {a.ToLatex()}")})^{{{order + 1}}}\right)"),
+        };
+        if (around.Length > 0) pods.Add(Pod.Note("Expansion point", $"Expanded{around}."));
+        AddSteps(pods, solution.Steps);
+        return Card(input, intent, $@"\text{{series of }} {f.ToLatex()}", pods);
+    }
 
     private QueryResult Differentiate(string input, Intent intent)
     {

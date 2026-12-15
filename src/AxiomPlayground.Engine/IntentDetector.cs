@@ -3,7 +3,7 @@ using System.Text.RegularExpressions;
 namespace AxiomPlayground.Engine;
 
 /// <summary>What the user wants done with the formula.</summary>
-public enum IntentKind { Evaluate, Simplify, Expand, Factor, Differentiate, Integrate, Solve, Plot, Reduce }
+public enum IntentKind { Evaluate, Simplify, Expand, Factor, Differentiate, Integrate, Solve, Plot, Reduce, Limit, Series }
 
 /// <summary>
 /// A detected request. <see cref="Operands"/> are formula texts (several only for plots);
@@ -34,9 +34,16 @@ public static class IntentDetector
         (Rx(@"^(?:please\s+)?expand\s+"), IntentKind.Expand),
         (Rx(@"^(?:please\s+)?simplify\s+"), IntentKind.Simplify),
         (Rx(@"^(?:please\s+)?(?:reduce|linearize|linearise)\s+"), IntentKind.Reduce),
+        (Rx(@"^(?:please\s+)?(?:the\s+)?(?:limit|lim)\s+(?:of\s+)?"), IntentKind.Limit),
+        (Rx(@"^(?:please\s+)?(?:the\s+)?(?:taylor\s+(?:series|expansion|polynomial)|maclaurin\s+series|series(?:\s+expansion)?)\s+(?:of\s+)?"), IntentKind.Series),
         (Rx(@"^(?:please\s+)?(?:evaluate|calculate|compute|eval|what\s+is)\s+"), IntentKind.Evaluate),
     ];
 
+    // limit f as x -> a (also: x to a, x approaches a, x → a); the point goes to Upper
+    private static readonly Regex LimitPoint = Rx(@"\s+(?:as|when|for)\s+([a-z])\s*(?:->|→|to|approaches|tends\s+to)\s*(.+)$");
+    // series of f at x = a to order n (order may also come first)
+    private static readonly Regex SeriesOrder = Rx(@"\s+(?:to|up\s+to|of)?\s*(?:order|degree)\s+(\d+)$");
+    private static readonly Regex SeriesPoint = Rx(@"\s+(?:at|around|about|near)\s+(?:([a-z])\s*=\s*)?(.+)$");
     private static readonly Regex DerivativeOperator = Rx(@"^d\s*/\s*d\s*([a-z])\s*(?:of\s+)?");
     private static readonly Regex FromTo = Rx(@"\s+(?:from|between)\s+(.+?)\s+(?:to|and)\s+(.+)$");
     private static readonly Regex Bracket = Rx(@"\s+(?:for\s+)?[a-z]\s+in\s+[\[\(]\s*(.+?)\s*,\s*(.+?)\s*[\]\)]$");
@@ -74,6 +81,25 @@ public static class IntentDetector
         }
 
         string? lo = null, hi = null;
+        if (kind == IntentKind.Limit && LimitPoint.Match(body) is { Success: true } lp)
+        {
+            variable = lp.Groups[1].Value.ToLowerInvariant();
+            hi = lp.Groups[2].Value.Trim();
+            body = body[..lp.Index];
+            return new Intent(kind.Value, [body.Trim()], variable, null, hi);
+        }
+        if (kind == IntentKind.Series)
+        {
+            if (SeriesOrder.Match(body) is { Success: true } so) { lo = so.Groups[1].Value; body = body[..so.Index]; }
+            if (SeriesPoint.Match(body) is { Success: true } sp)
+            {
+                if (sp.Groups[1].Success) variable = sp.Groups[1].Value.ToLowerInvariant();
+                hi = sp.Groups[2].Value.Trim();
+                body = body[..sp.Index];
+            }
+            if (SeriesOrder.Match(body) is { Success: true } so2) { lo = so2.Groups[1].Value; body = body[..so2.Index]; }
+            return new Intent(kind.Value, [body.Trim()], variable, lo, hi ?? "0");
+        }
         var range = FromTo.Match(body);
         if (!range.Success) range = Bracket.Match(body);
         if (range.Success && kind is IntentKind.Integrate or IntentKind.Plot or null)

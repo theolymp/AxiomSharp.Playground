@@ -163,3 +163,20 @@ public class TrigonometryTests
         Xunit.Assert.Contains(r.Pods, p => (p.Latex ?? "").Contains(expected, System.StringComparison.Ordinal));
     }
 }
+
+public class LimitAndSeriesTests
+{
+    private readonly AxiomPlayground.Engine.QueryEngine _engine = new();
+
+    // sin x / x -> 1 at 0; (1 + 1/x)^x -> e; 1/x -> +infinity from the right; e^x = 1 + x + x^2/2 + x^3/6 + ...
+    [Xunit.Theory]
+    [Xunit.InlineData("limit sin(x)/x as x -> 0", "= 1")]
+    [Xunit.InlineData("limit (1 + 1/x)^x as x -> infinity", "= e")]
+    [Xunit.InlineData("lim 1/x as x -> 0+", @"= \infty")]
+    [Xunit.InlineData("taylor series of e^x at 0 to order 3", @"\frac{1}{6}")]
+    public void Limits_and_series(string query, string expected)
+    {
+        var r = _engine.Run(query);
+        Xunit.Assert.Contains(r.Pods, p => (p.Latex ?? "").Contains(expected, System.StringComparison.Ordinal));
+    }
+}
