@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk.BlazorWebAssembly">
+  <PropertyGroup>
+    <RootNamespace>AxiomPlayground.Web</RootNamespace>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <!-- Roslyn and AxiomSharp reflect over assemblies at run time and the notebook needs their full metadata. -->
+    <PublishTrimmed>false</PublishTrimmed>
+    <BlazorEnableTimeZoneSupport>false</BlazorEnableTimeZoneSupport>
+    <BlazorWebAssemblyJiterpreter>true</BlazorWebAssemblyJiterpreter>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly" />
+    <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly.DevServer" PrivateAssets="all" />
+    <ProjectReference Include="../AxiomPlayground.Engine/AxiomPlayground.Engine.csproj" />
+  </ItemGroup>
+</Project>

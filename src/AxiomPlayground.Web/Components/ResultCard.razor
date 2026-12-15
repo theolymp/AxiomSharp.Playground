@@ -1,0 +1,56 @@
+@if (Result.IsError)
+{
+    <section class="card card-error">
+        <h3>Could not compute</h3>
+        <p>@Result.Error</p>
+    </section>
+}
+else
+{
+    <section class="card">
+        <header class="card-head">
+            <span class="label">Interpreted as</span>
+            <span class="kind">@Result.Intent?.Kind</span>
+            <MathView Latex="@Result.InterpretationLatex" Display="false" />
+        </header>
+        @foreach (var pod in Result.Pods)
+        {
+            <div class="pod">
+                <h4>@pod.Title</h4>
+                @switch (pod.Kind)
+                {
+                    case PodKind.Math:
+                        <MathView Latex="@pod.Latex" />
+                        break;
+                    case PodKind.Text:
+                        <p class="note">@pod.Text</p>
+                        break;
+                    case PodKind.Plot:
+                        <div class="plot">@((MarkupString)pod.Svg!)</div>
+                        break;
+                    case PodKind.Steps:
+                        <details>
+                            <summary>@pod.Steps!.Count steps</summary>
+                            <ol class="steps">
+                                @foreach (var step in pod.Steps)
+                                {
+                                    <li style="margin-left:@(step.Depth * 1.2)rem">
+                                        <span class="step-text">@step.Description</span>
+                                        @if (!string.IsNullOrEmpty(step.Latex))
+                                        {
+                                            <MathView Latex="@step.Latex" Display="false" />
+                                        }
+                                    </li>
+                                }
+                            </ol>
+                        </details>
+                        break;
+                }
+            </div>
+        }
+    </section>
+}
+
+@code {
+    [Parameter, EditorRequired] public QueryResult Result { get; set; } = default!;
+}

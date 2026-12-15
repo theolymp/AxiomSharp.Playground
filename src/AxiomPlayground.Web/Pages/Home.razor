@@ -1,0 +1,159 @@
+@page "/"
+@inject IJSRuntime Js
+@inject NavigationManager Navigation
+
+<header class="top">
+    <div class="brand">
+        <span class="mark" aria-hidden="true">&#8721;</span>
+        <div>
+            <h1>Axiom Playground</h1>
+            <p>Computer algebra in your browser, powered by AxiomSharp. Everything runs on this page.</p>
+        </div>
+    </div>
+    <nav class="tabs" role="tablist">
+        <button role="tab" class="@Tab("ask")" @onclick='() => Switch("ask")'>Ask</button>
+        <button role="tab" class="@Tab("nb")" @onclick='() => Switch("nb")'>Notebook</button>
+        <button role="tab" class="@Tab("gallery")" @onclick='() => Switch("gallery")'>Examples</button>
+        <span class="spacer"></span>
+        <button class="btn" @onclick="ShareAsync" title="Copy a link that restores this input">Copy share link</button>
+        @if (_copied) { <span class="copied">Link copied</span> }
+    </nav>
+</header>
+
+<main>
+    @if (_mode == "ask")
+    {
+        <form class="ask" @onsubmit="RunQueryAsync">
+            <input class="formula" type="text" @bind="_query" @bind:event="oninput" spellcheck="false" autocomplete="off"
+                   placeholder="Try: integrate x^2 sin x   or   solve x^2 - 5x + 6 = 0   or   plot sin x from 0 to 2pi" />
+            <button class="btn primary" type="submit" disabled="@_busy">@(_busy ? "Working..." : "Compute")</button>
+        </form>
+        <p class="hint">
+            Keywords: <code>integrate</code>, <code>derivative of</code>, <code>solve</code>, <code>plot ... from a to b</code>,
+            <code>factor</code>, <code>expand</code>, <code>simplify</code>. Anything else is simplified and evaluated.
+        </p>
+        @if (_result is not null) { <ResultCard Result="_result" /> }
+    }
+    else if (_mode == "nb")
+    {
+        @for (int i = 0; i < _cells.Count; i++)
+        {
+            int index = i;
+            <NotebookCell Index="index + 1" Source="@_cells[index]" SourceChanged="s => _cells[index] = s"
+                          Result="@_results[index]" Busy="@(_runningCell == index)"
+                          OnRun="() => RunCellAsync(index)" OnRemove="() => RemoveCell(index)" />
+        }
+        <div class="nb-actions">
+            <button class="btn" @onclick="AddCell">Add cell</button>
+            <span class="hint">Ctrl+Enter runs a cell. Cells are C# bodies: the last expression is the result. <code>x</code>, <code>y</code>, <code>z</code> and <code>P("x^2")</code> are predefined.</span>
+        </div>
+    }
+    else
+    {
+        <div class="gallery">
+            @foreach (var ex in Examples.All)
+            {
+                <article class="example">
+                    <h3>@ex.Title</h3>
+                    <p>@ex.Description</p>
+                    <pre>@ex.Text</pre>
+                    <button class="btn small primary" @onclick="() => OpenExampleAsync(ex)">@(ex.Mode == "ask" ? "Run it" : "Open in notebook")</button>
+                </article>
+            }
+        </div>
+    }
+</main>
+
+<footer class="foot">
+    Built with <a href="https://dotnet.microsoft.com/apps/aspnet/web-apps/blazor" target="_blank" rel="noreferrer">Blazor WebAssembly</a>,
+    AxiomSharp, Roslyn and KaTeX. First version; results are computed by an alpha library, so double-check important ones.
+</footer>
+
+@code {
+    private string _mode = "ask";
+    private string _query = "";
+    private QueryResult? _result;
+    private bool _busy;
+    private bool _copied;
+    private int _runningCell = -1;
+    private readonly List<string> _cells = ["var f = x * x * Expression.Sin(x);\nf.Differentiate(x)"];
+    private readonly List<CellResult?> _results = [null];
+    private readonly QueryEngine _engine = new();
+    private readonly NotebookRunner _runner = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        var state = ShareLink.TryParse(new Uri(Navigation.Uri).Fragment);
+        if (state is null) return;
+        _mode = state.Mode;
+        _query = state.Query;
+        if (state.Cells.Count > 0)
+        {
+            _cells.Clear();
+            _results.Clear();
+            foreach (var c in state.Cells) { _cells.Add(c); _results.Add(null); }
+        }
+        if (_mode == "ask" && !string.IsNullOrWhiteSpace(_query)) await RunQueryAsync();
+    }
+
+    private string Tab(string name) => _mode == name ? "tab active" : "tab";
+
+    private void Switch(string mode) => _mode = mode;
+
+    private async Task RunQueryAsync()
+    {
+        _busy = true;
+        StateHasChanged();
+        await Task.Yield();
+        await Task.Delay(15);
+        _result = _engine.Run(_query);
+        _busy = false;
+    }
+
+    private async Task RunCellAsync(int index)
+    {
+        _runningCell = index;
+        StateHasChanged();
+        await Task.Delay(30); // let the browser paint the busy state before the compile blocks the thread
+        _results[index] = _runner.Run(_cells[index]);
+        _runningCell = -1;
+    }
+
+    private void AddCell() { _cells.Add(""); _results.Add(null); }
+
+    private void RemoveCell(int index)
+    {
+        _cells.RemoveAt(index);
+        _results.RemoveAt(index);
+        if (_cells.Count == 0) AddCell();
+    }
+
+    private async Task OpenExampleAsync(Example ex)
+    {
+        if (ex.Mode == "ask")
+        {
+            _query = ex.Text;
+            _mode = "ask";
+            await RunQueryAsync();
+        }
+        else
+        {
+            if (_cells.Count == 1 && string.IsNullOrWhiteSpace(_cells[0])) { _cells[0] = ex.Text; }
+            else { _cells.Add(ex.Text); _results.Add(null); }
+            _mode = "nb";
+        }
+    }
+
+    private async Task ShareAsync()
+    {
+        var nonEmpty = _cells.Where(c => !string.IsNullOrWhiteSpace(c)).ToList();
+        var state = new ShareState(_mode == "nb" ? "nb" : "ask", _query, nonEmpty);
+        string fragment = ShareLink.ToFragment(state);
+        string url = Navigation.Uri.Split('#')[0] + "#" + fragment;
+        await Js.InvokeVoidAsync("axiomShare.copy", url);
+        _copied = true;
+        StateHasChanged();
+        await Task.Delay(2000);
+        _copied = false;
+    }
+}

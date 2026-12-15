@@ -1,0 +1,52 @@
+<section class="cell">
+    <div class="cell-bar">
+        <span class="cell-index">In [@Index]</span>
+        <span class="spacer"></span>
+        <button class="btn small primary" @onclick="RunAsync" disabled="@Busy">@(Busy ? "Running..." : "Run")</button>
+        <button class="btn small" @onclick="() => OnRemove.InvokeAsync()" title="Remove this cell">Remove</button>
+    </div>
+    <textarea class="code" rows="@Math.Max(3, Source.Count(c => c == '\n') + 2)" spellcheck="false"
+              value="@Source" @oninput="OnInput" @onkeydown="OnKey"></textarea>
+    @if (Result is not null)
+    {
+        <div class="cell-out">
+            @if (!Result.Succeeded)
+            {
+                <pre class="err">@string.Join("\n", Result.Errors)</pre>
+            }
+            else
+            {
+                @if (!string.IsNullOrEmpty(Result.Console))
+                {
+                    <pre class="console">@Result.Console</pre>
+                }
+                @if (Result.Latex is not null)
+                {
+                    <MathView Latex="@Result.Latex" />
+                }
+                else if (Result.Text is not null)
+                {
+                    <pre class="value">@Result.Text</pre>
+                }
+                <span class="timing">@($"{Result.Elapsed.TotalMilliseconds:0} ms")</span>
+            }
+        </div>
+    }
+</section>
+
+@code {
+    [Parameter] public int Index { get; set; }
+    [Parameter] public string Source { get; set; } = "";
+    [Parameter] public EventCallback<string> SourceChanged { get; set; }
+    [Parameter] public EventCallback OnRemove { get; set; }
+    [Parameter] public EventCallback OnRun { get; set; }
+    [Parameter] public CellResult? Result { get; set; }
+    [Parameter] public bool Busy { get; set; }
+
+    private Task OnInput(ChangeEventArgs e) => SourceChanged.InvokeAsync(e.Value?.ToString() ?? "");
+
+    private Task RunAsync() => OnRun.InvokeAsync();
+
+    private Task OnKey(KeyboardEventArgs e)
+        => e.CtrlKey && e.Key == "Enter" ? RunAsync() : Task.CompletedTask;
+}

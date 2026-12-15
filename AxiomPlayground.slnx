@@ -1,6 +1,7 @@
 <Solution>
   <Folder Name="/src/">
     <Project Path="src/AxiomPlayground.Engine/AxiomPlayground.Engine.csproj" />
+    <Project Path="src/AxiomPlayground.Web/AxiomPlayground.Web.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/AxiomPlayground.Tests/AxiomPlayground.Tests.csproj" />
