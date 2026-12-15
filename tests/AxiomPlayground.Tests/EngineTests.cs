@@ -133,4 +133,16 @@ public class ImproperIntegralTests
         var r = _engine.Run("integrate 1/x from 1 to infinity");
         Xunit.Assert.Contains(r.Pods, p => p.Text?.Contains("does not converge") == true);
     }
+
+}
+
+public class DecimalFormatTests
+{
+    // 2^100 / 3^20 = 1267650600228229401496703205376 / 3486784401 = 3.635586416... * 10^20; small values stay plain.
+    [Xunit.Theory]
+    [Xunit.InlineData(3.6355864162e20, @"3.635586416 \times 10^{20}")]
+    [Xunit.InlineData(1e-7, "10^{-7}")]
+    [Xunit.InlineData(0.125, "0.125")]
+    public void Exponents_are_written_as_powers_of_ten(double value, string expected)
+        => Xunit.Assert.Equal(expected, AxiomPlayground.Engine.QueryEngine.Format(value));
 }

@@ -95,7 +95,7 @@ public sealed class QueryEngine(IFormulaParser? parser = null)
             pods.Add(Pod.Math("Improper integral", $"{head} = {value.ToLatex()}"));
             AddNumeric(pods, value);
         }
-        else if (r.Value is { } approx) pods.Add(Pod.Math("Improper integral", $@"{head} \approx {approx.ToDouble():G10}"));
+        else if (r.Value is { } approx) pods.Add(Pod.Math("Improper integral", $@"{head} \approx {Format(approx.ToDouble())}"));
         AddSteps(pods, solution.Steps);
         return Card(input, intent, head, pods);
     }
@@ -284,7 +284,16 @@ public sealed class QueryEngine(IFormulaParser? parser = null)
         catch (Exception) { return null; }
     }
 
-    internal static string Format(double d) => d.ToString("G10", CultureInfo.InvariantCulture);
+    // LaTeX for a double: 1.5E+20 is written 1.5 \times 10^{20}
+    public static string Format(double d)
+    {
+        var s = d.ToString("G10", CultureInfo.InvariantCulture);
+        var e = s.IndexOf('E');
+        if (e < 0) return s;
+        var exponent = int.Parse(s[(e + 1)..], CultureInfo.InvariantCulture);
+        var mantissa = s[..e];
+        return mantissa is "1" ? $"10^{{{exponent}}}" : mantissa is "-1" ? $"-10^{{{exponent}}}" : $@"{mantissa} \times 10^{{{exponent}}}";
+    }
 
     private static string FactoredLatex(Factored<Polynomial<Rational>, Rational> factored, string variable)
     {
