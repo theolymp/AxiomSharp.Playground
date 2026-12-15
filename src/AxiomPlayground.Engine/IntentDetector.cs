@@ -3,7 +3,7 @@ using System.Text.RegularExpressions;
 namespace AxiomPlayground.Engine;
 
 /// <summary>What the user wants done with the formula.</summary>
-public enum IntentKind { Evaluate, Simplify, Expand, Factor, Differentiate, Integrate, Solve, Plot, Reduce, Limit, Series, Matrix }
+public enum IntentKind { Evaluate, Simplify, Expand, Factor, Differentiate, Integrate, Solve, Plot, Reduce, Limit, Series, Matrix, Statistics }
 
 /// <summary>
 /// A detected request. <see cref="Operands"/> are formula texts (several only for plots);
@@ -34,6 +34,7 @@ public static class IntentDetector
         (Rx(@"^(?:please\s+)?expand\s+"), IntentKind.Expand),
         (Rx(@"^(?:please\s+)?simplify\s+"), IntentKind.Simplify),
         (Rx(@"^(?:please\s+)?(?:reduce|linearize|linearise)\s+"), IntentKind.Reduce),
+        (Rx(@"^(?:please\s+)?(?:the\s+)?(?:statistics|stats|describe|data|mean|average|median|mode|variance|standard\s+deviation)\s+(?:of\s+)?(?=[\[{(]?\s*[-+]?[\d.])"), IntentKind.Statistics),
         (Rx(@"^(?:please\s+)?(?:the\s+)?(?:limit|lim)\s+(?:of\s+)?"), IntentKind.Limit),
         (Rx(@"^(?:please\s+)?(?:the\s+)?(?:taylor\s+(?:series|expansion|polynomial)|maclaurin\s+series|series(?:\s+expansion)?)\s+(?:of\s+)?"), IntentKind.Series),
         (Rx(@"^(?:please\s+)?(?:evaluate|calculate|compute|eval|what\s+is)\s+"), IntentKind.Evaluate),
@@ -92,6 +93,7 @@ public static class IntentDetector
             body = body[..lp.Index];
             return new Intent(kind.Value, [body.Trim()], variable, null, hi);
         }
+        if (kind == IntentKind.Statistics) return new Intent(kind.Value, [body.Trim()]);
         if (kind == IntentKind.Series)
         {
             if (SeriesOrder.Match(body) is { Success: true } so) { lo = so.Groups[1].Value; body = body[..so.Index]; }

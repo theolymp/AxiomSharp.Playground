@@ -30,6 +30,7 @@ public static class Examples
         new("Taylor series", "e^x around 0 up to x^5.", "ask", "taylor series of e^x at 0 to order 5"),
         new("Matrix", "Determinant, inverse, eigenvalues, rank and more at once.", "ask", "[[2, 1], [1, 2]]"),
         new("Singular matrix", "Rank 2 of 3, no inverse.", "ask", "rank [[1, 2, 3], [4, 5, 6], [7, 8, 9]]"),
+        new("Statistics", "Mean, median, quartiles, variance and standard deviation of a data set.", "ask", "statistics 2, 4, 4, 4, 5, 5, 7, 9"),
         new("A trigonometric identity", "cos^4 x - sin^4 x collapses to a double angle.", "ask", "simplify cos(x)^4 - sin(x)^4"),
         new("Triple angle", "sin 3x as a polynomial in sin x and cos x.", "ask", "expand sin(3x)"),
         new("Power to multiple angles", "sin^4 x as a sum of cosines of multiple angles.", "ask", "reduce sin(x)^4"),

@@ -1,6 +1,7 @@
 using System.Globalization;
 using AxiomSharp.Calculus;
 using AxiomSharp.LinearAlgebra;
+using AxiomSharp.Statistics;
 using AxiomSharp.Core.Algebra;
 using AxiomSharp.Core.Expressions;
 using AxiomSharp.Core.NumberSystems;
@@ -44,6 +45,7 @@ public sealed class QueryEngine(IFormulaParser? parser = null)
         IntentKind.Simplify => Transform(input, intent, "Simplified form", e => HasTrig(e) ? e.TrigSimplify() : e.Simplify()),
         IntentKind.Limit => Limit(input, intent),
         IntentKind.Matrix => MatrixQuery(input, intent),
+        IntentKind.Statistics => Describe(input, intent),
         IntentKind.Series => Series(input, intent),
         IntentKind.Reduce => Transform(input, intent, "Sum of multiple angles", e => e.TrigReduce()),
         _ => Evaluate(input, intent),
@@ -159,6 +161,33 @@ public sealed class QueryEngine(IFormulaParser? parser = null)
         pods.Add(Pod.Math("Transpose", $@"A^{{T}} = {MatrixLatex(m.Transpose())}"));
         if (steps.Count > 0) pods.Add(Pod.Worked("Worked steps", steps));
         return Card(input, intent, a, pods);
+    }
+
+    private QueryResult Describe(string input, Intent intent)
+    {
+        var text = intent.Operands[0].Trim().Trim('[', ']', '{', '}', '(', ')');
+        var data = text.Split([',', ';'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .SelectMany(part => part.Split(' ', StringSplitOptions.RemoveEmptyEntries))
+            .Select(s => _parser.Parse(s).Simplify() is ConstantExpression c ? c.Value : throw new ArgumentException($"'{s}' is not a number."))
+            .ToList();
+        if (data.Count < 2) throw new ArgumentException("Give at least two numbers, separated by commas.");
+        string Tex(Rational r) => Expression.Constant(r).ToLatex();
+        string Root(Rational v) => _parser.Parse($"sqrt({v})").Simplify().ToLatex();
+        var sv = DescriptiveStatistics.Variance(data);
+        var pv = DescriptiveStatistics.Variance(data, sample: false);
+        var mode = DescriptiveStatistics.Mode(data);
+        var mean = DescriptiveStatistics.Mean(data);
+        var pods = new List<Pod>
+        {
+            Pod.Math("Data", $@"n = {data.Count},\quad \min = {Tex(data.Min())},\quad \max = {Tex(data.Max())},\quad \Sigma = {Tex(data.Aggregate(Rational.Zero, (s, x) => s + x))}"),
+            Pod.Math("Mean", $@"\bar x = {Tex(mean)}" + (mean.Denominator != 1 ? $@" \approx {Format(mean.ToDouble())}" : "")),
+            Pod.Math("Median and quartiles", $@"Q_1 = {Tex(DescriptiveStatistics.FirstQuartile(data))},\quad \tilde x = {Tex(DescriptiveStatistics.Median(data))},\quad Q_3 = {Tex(DescriptiveStatistics.ThirdQuartile(data))}"),
+            Pod.Math("Variance", $@"s^2 = {Tex(sv)}\ \text{{(sample)}},\quad \sigma^2 = {Tex(pv)}\ \text{{(population)}}"),
+            Pod.Math("Standard deviation", $@"s = {Root(sv)} \approx {Format(Math.Sqrt(sv.ToDouble()))},\quad \sigma = {Root(pv)} \approx {Format(Math.Sqrt(pv.ToDouble()))}"),
+        };
+        if (mode.Count < data.Distinct().Count())
+            pods.Add(Pod.Math(mode.Count == 1 ? "Mode" : "Modes", string.Join(@",\ ", mode.Select(Tex))));
+        return Card(input, intent, $@"\{{{string.Join(", ", data.Select(Tex))}\}}", pods);
     }
 
     private QueryResult Series(string input, Intent intent)

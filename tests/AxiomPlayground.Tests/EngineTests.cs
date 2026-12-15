@@ -198,3 +198,21 @@ public class MatrixTests
         Xunit.Assert.Contains(r.Pods, p => p.Title == pod && (p.Latex ?? "").Contains(expected, System.StringComparison.Ordinal));
     }
 }
+
+public class StatisticsTests
+{
+    private readonly AxiomPlayground.Engine.QueryEngine _engine = new();
+
+    // 2, 4, 4, 4, 5, 5, 7, 9: sum 40, mean 5, squared deviations 9+1+1+1+0+0+4+16 = 32,
+    // population variance 32/8 = 4 (sigma = 2), sample variance 32/7; mode 4.
+    [Xunit.Theory]
+    [Xunit.InlineData("Mean", @"\bar x = 5")]
+    [Xunit.InlineData("Variance", @"\frac{32}{7}")]
+    [Xunit.InlineData("Standard deviation", @"\sigma = 2")]
+    [Xunit.InlineData("Mode", "4")]
+    public void Describes_a_data_set(string pod, string expected)
+    {
+        var r = _engine.Run("statistics 2, 4, 4, 4, 5, 5, 7, 9");
+        Xunit.Assert.Contains(r.Pods, p => p.Title == pod && (p.Latex ?? "").Contains(expected, System.StringComparison.Ordinal));
+    }
+}

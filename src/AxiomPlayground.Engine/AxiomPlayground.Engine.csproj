@@ -7,5 +7,6 @@
     <PackageReference Include="AxiomSharp.Core" />
     <PackageReference Include="AxiomSharp.Calculus" />
     <PackageReference Include="AxiomSharp.LinearAlgebra" />
+    <PackageReference Include="AxiomSharp.Statistics" />
   </ItemGroup>
 </Project>
