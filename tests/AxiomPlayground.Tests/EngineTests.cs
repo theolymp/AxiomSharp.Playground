@@ -146,3 +146,20 @@ public class DecimalFormatTests
     public void Exponents_are_written_as_powers_of_ten(double value, string expected)
         => Xunit.Assert.Equal(expected, AxiomPlayground.Engine.QueryEngine.Format(value));
 }
+
+public class TrigonometryTests
+{
+    private readonly AxiomPlayground.Engine.QueryEngine _engine = new();
+
+    // cos^4 - sin^4 = (cos^2 - sin^2)(cos^2 + sin^2) = cos 2x; sin 3x = 3 cos^2 x sin x - sin^3 x;
+    // sin^2 x = (1 - cos 2x)/2.
+    [Xunit.Theory]
+    [Xunit.InlineData("simplify cos(x)^4 - sin(x)^4", @"\cos\left(2 x\right)")]
+    [Xunit.InlineData("expand sin(3x)", @"\left(\sin x\right)^{3}")]
+    [Xunit.InlineData("reduce sin(x)^2", @"\cos\left(2 x\right)")]
+    public void Trig_keywords_rewrite(string query, string expected)
+    {
+        var r = _engine.Run(query);
+        Xunit.Assert.Contains(r.Pods, p => (p.Latex ?? "").Contains(expected, System.StringComparison.Ordinal));
+    }
+}

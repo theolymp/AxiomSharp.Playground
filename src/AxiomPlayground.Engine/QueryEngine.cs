@@ -39,8 +39,9 @@ public sealed class QueryEngine(IFormulaParser? parser = null)
         IntentKind.Solve => Solve(input, intent),
         IntentKind.Plot => Plot(input, intent),
         IntentKind.Factor => Factor(input, intent),
-        IntentKind.Expand => Transform(input, intent, "Expanded form", e => e.Expand().Simplify()),
-        IntentKind.Simplify => Transform(input, intent, "Simplified form", e => e.Simplify()),
+        IntentKind.Expand => Transform(input, intent, "Expanded form", e => HasTrig(e) ? e.TrigExpand() : e.Expand().Simplify()),
+        IntentKind.Simplify => Transform(input, intent, "Simplified form", e => HasTrig(e) ? e.TrigSimplify() : e.Simplify()),
+        IntentKind.Reduce => Transform(input, intent, "Sum of multiple angles", e => e.TrigReduce()),
         _ => Evaluate(input, intent),
     };
 
@@ -285,6 +286,15 @@ public sealed class QueryEngine(IFormulaParser? parser = null)
     }
 
     // LaTeX for a double: 1.5E+20 is written 1.5 \times 10^{20}
+    private static bool HasTrig(Expression e) => e switch
+    {
+        FunctionExpression { FunctionName: "sin" or "cos" or "tan" or "cot" or "sec" or "csc" } => true,
+        FunctionExpression f => HasTrig(f.Argument),
+        BinaryExpression b => HasTrig(b.Left) || HasTrig(b.Right),
+        NegateExpression n => HasTrig(n.Operand),
+        _ => false,
+    };
+
     public static string Format(double d)
     {
         var s = d.ToString("G10", CultureInfo.InvariantCulture);

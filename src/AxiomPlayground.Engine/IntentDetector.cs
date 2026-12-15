@@ -3,7 +3,7 @@ using System.Text.RegularExpressions;
 namespace AxiomPlayground.Engine;
 
 /// <summary>What the user wants done with the formula.</summary>
-public enum IntentKind { Evaluate, Simplify, Expand, Factor, Differentiate, Integrate, Solve, Plot }
+public enum IntentKind { Evaluate, Simplify, Expand, Factor, Differentiate, Integrate, Solve, Plot, Reduce }
 
 /// <summary>
 /// A detected request. <see cref="Operands"/> are formula texts (several only for plots);
@@ -33,6 +33,7 @@ public static class IntentDetector
         (Rx(@"^(?:please\s+)?(?:factor|factorize|factorise|factorization\s+of|factorisation\s+of)\s+"), IntentKind.Factor),
         (Rx(@"^(?:please\s+)?expand\s+"), IntentKind.Expand),
         (Rx(@"^(?:please\s+)?simplify\s+"), IntentKind.Simplify),
+        (Rx(@"^(?:please\s+)?(?:reduce|linearize|linearise)\s+"), IntentKind.Reduce),
         (Rx(@"^(?:please\s+)?(?:evaluate|calculate|compute|eval|what\s+is)\s+"), IntentKind.Evaluate),
     ];
 
