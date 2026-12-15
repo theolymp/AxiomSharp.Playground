@@ -5,9 +5,8 @@ namespace AxiomPlayground.Engine;
 
 /// <summary>
 /// Turns plain math text such as <c>x^2 sin x</c> or <c>2x+1</c> into an AxiomSharp <see cref="Expression"/>.
-/// This is the single seam between the playground and the text front end: once AxiomSharp ships
-/// <c>Expression.Parse</c>, add an adapter implementing this interface and register it in
-/// <see cref="FormulaParsers.Default"/>; nothing else in the playground needs to change.
+/// This is the single seam between the playground and the text front end; the default implementation
+/// (<see cref="ExpressionParseAdapter"/>) calls <c>Expression.Parse</c>.
 /// </summary>
 public interface IFormulaParser
 {
@@ -42,5 +41,5 @@ public sealed class FormulaSyntaxException(string message, int position) : Excep
 public static class FormulaParsers
 {
     /// <summary>The parser used by the playground.</summary>
-    public static IFormulaParser Default { get; set; } = new SimpleFormulaParser();
+    public static IFormulaParser Default { get; set; } = new ExpressionParseAdapter();
 }

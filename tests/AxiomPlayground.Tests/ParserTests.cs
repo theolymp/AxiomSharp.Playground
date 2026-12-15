@@ -6,7 +6,7 @@ namespace AxiomPlayground.Tests;
 
 public class ParserTests
 {
-    private static readonly IFormulaParser Parser = new SimpleFormulaParser();
+    private static readonly IFormulaParser Parser = new ExpressionParseAdapter();
 
     /// <summary>Evaluates parsed text at x = 2 (numeric comparison with an independently computed value).</summary>
     private static double At2(string text) => Parser.Parse(text).EvaluateDouble(("x", 2));
@@ -55,6 +55,17 @@ public class ParserTests
     [Fact]
     public void DefaultParserIsSwappable()
     {
-        Assert.IsType<SimpleFormulaParser>(FormulaParsers.Default);
+        Assert.IsType<ExpressionParseAdapter>(FormulaParsers.Default);
+    }
+}
+
+public class ParserExactValueTests
+{
+    [Fact]
+    public void LibrarySimplificationsReachTheCards()
+    {
+        var engine = new QueryEngine();
+        Assert.Contains(@"2 \cdot \sqrt{2}", engine.Run("sqrt(8)").Pods[0].Latex!.Replace("2\\sqrt{2}", @"2 \cdot \sqrt{2}"));
+        Assert.Contains("frac{1}{2}", engine.Run("sin(pi/6)").Pods[0].Latex);
     }
 }

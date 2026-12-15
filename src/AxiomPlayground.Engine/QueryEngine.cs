@@ -39,7 +39,7 @@ public sealed class QueryEngine(IFormulaParser? parser = null)
         IntentKind.Solve => Solve(input, intent),
         IntentKind.Plot => Plot(input, intent),
         IntentKind.Factor => Factor(input, intent),
-        IntentKind.Expand => Transform(input, intent, "Expanded form", ExpandFully),
+        IntentKind.Expand => Transform(input, intent, "Expanded form", e => e.Expand().Simplify()),
         IntentKind.Simplify => Transform(input, intent, "Simplified form", e => e.Simplify()),
         _ => Evaluate(input, intent),
     };
@@ -192,28 +192,6 @@ public sealed class QueryEngine(IFormulaParser? parser = null)
     }
 
     // ---- helpers -----------------------------------------------------------------------------------------------
-
-    /// <summary>
-    /// Expand() distributes products but leaves integer powers of sums alone, so powers up to 32 are unrolled into
-    /// products first (temporary: belongs in the library).
-    /// </summary>
-    internal static Expression ExpandFully(Expression e)
-    {
-        Expression Unroll(Expression node)
-        {
-            var children = node.GetChildren();
-            if (children.Count > 0) node = node.WithChildren([.. children.Select(Unroll)]);
-            if (node is PowerExpression { Exponent: ConstantExpression { Value: var n } } p
-                && n.Denominator == 1 && n.Numerator >= 2 && n.Numerator <= 32 && p.Base is AddExpression or SubtractExpression)
-            {
-                Expression product = p.Base;
-                for (int i = 1; i < (int)n.Numerator; i++) product = (product * p.Base).Expand().Simplify();
-                return product;
-            }
-            return node;
-        }
-        return Unroll(e).Expand().Simplify();
-    }
 
     /// <summary>Simplifies when that gives a shorter formula (integration results often contain "- -2 ..." leftovers).</summary>
     private static Expression Tidy(Expression e)

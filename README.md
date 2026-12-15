@@ -44,17 +44,16 @@ When hosting below a path (GitHub Pages project site), change `<base href="/" />
 ## Layout
 
 * `src/AxiomPlayground.Engine` - everything testable without a browser: `IFormulaParser` (the single seam for the
-  text parser), `SimpleFormulaParser` (temporary), `IntentDetector`, `QueryEngine`, `SvgPlot`, `DoubleEvaluator`
+  text parser), `ExpressionParseAdapter`, `IntentDetector`, `QueryEngine`, `SvgPlot`, `DoubleEvaluator`
   (fast double evaluation for plots), `NotebookRunner` (Roslyn), `ShareLink`, `Examples`.
 * `src/AxiomPlayground.Web` - the Blazor WebAssembly UI. KaTeX 0.16 is vendored under `wwwroot/lib/katex` (MIT).
 * `tests/AxiomPlayground.Tests` - xUnit.
 
-### Swapping in `Expression.Parse`
+### Parser
 
-When AxiomSharp ships `Expression.Parse(string)`, add a small adapter class implementing `IFormulaParser`
-(`Parse` calls `Expression.Parse`, mapping its exceptions to `FormulaSyntaxException`) and assign it to
-`FormulaParsers.Default`. Nothing else changes. `SimpleFormulaParser` understands `^`, implicit multiplication,
-`sin x`, `sin 2x`, `sin^2 x`, `sqrt`, `pi`, `e` (so `e^x` becomes `exp(x)`), decimals and `log` as natural logarithm.
+`IFormulaParser` is the seam; the default is `ExpressionParseAdapter`, a thin wrapper over AxiomSharp's
+`Expression.Parse` (it also rewrites `e^t` to `exp(t)` so derivatives carry no `ln(e)`). The intent detector
+strips keywords (`integrate`, `from a to b`, `=`) before the text reaches the parser.
 
 ## Known limits of this first version
 
@@ -66,8 +65,7 @@ When AxiomSharp ships `Expression.Parse(string)`, add a small adapter class impl
 * The `AxiomSharp.Visualization` module is not used: it depends on SkiaSharp and System.Drawing, which do not run in
   WebAssembly. Plots are drawn by `SvgPlot` instead.
 * Compiler error messages for cells that end in an unfinished expression can mention the generated `return`.
-* Results are only as good as the alpha library: for example `sqrt(8)` is not reduced to `2 sqrt(2)`, and
-  `sin(pi/6)` is not evaluated exactly.
+* Results are only as good as the alpha library.
 
 ## Next
 

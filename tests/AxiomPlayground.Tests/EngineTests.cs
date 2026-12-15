@@ -59,11 +59,12 @@ public class EngineTests
     }
 
     [Fact]
-    public void ExpandUnrollsPowersOfSums()
+    public void ExpandMultipliesOutPowersOfSums()
     {
         var r = _engine.Run("expand (x+1)^3");
         Assert.False(r.IsError, r.Error);
         Assert.Contains("x^{3} + 3 x^{2} + 3 x + 1", r.Pods[0].Latex);   // binomial theorem: 1, 3, 3, 1
+        Assert.DoesNotContain("(x + 1)^{3}", r.Pods[0].Latex!.Split('=')[1]);   // binomial theorem: 1, 3, 3, 1
     }
 
     [Fact]
