@@ -1,0 +1,95 @@
+using AxiomPlayground.Engine;
+using Xunit;
+
+namespace AxiomPlayground.Tests;
+
+public class EngineTests
+{
+    private readonly QueryEngine _engine = new();
+
+    [Fact]
+    public void DerivativeOfXSquaredHasLatexResult()
+    {
+        var r = _engine.Run("derivative of x^3");
+        Assert.False(r.IsError, r.Error);
+        Assert.Contains("3", r.Pods[0].Latex);
+    }
+
+    [Fact]
+    public void IntegralGivesAntiderivative()
+    {
+        var r = _engine.Run("integrate x^2");
+        Assert.False(r.IsError, r.Error);
+        Assert.Contains("+ C", r.Pods[0].Latex);
+    }
+
+    [Fact]
+    public void QuadraticHasTwoSolutions()
+    {
+        var r = _engine.Run("solve x^2 - 5x + 6 = 0");
+        Assert.False(r.IsError, r.Error);
+        var solutions = r.Pods[0].Latex!;
+        Assert.Contains("x = 2", solutions);
+        Assert.Contains("x = 3", solutions);
+    }
+
+    [Fact]
+    public void FactorX4Minus1()
+    {
+        var r = _engine.Run("factor x^4 - 1");
+        Assert.False(r.IsError, r.Error);
+        Assert.Contains("x^{2} + 1", r.Pods[0].Latex!.Replace("x ^ 2", "x^{2}").Replace("x^2", "x^{2}"));
+    }
+
+    [Fact]
+    public void PlotProducesSvg()
+    {
+        var r = _engine.Run("plot sin x from 0 to 2pi");
+        Assert.False(r.IsError, r.Error);
+        Assert.StartsWith("<svg", r.Pods[0].Svg);
+        Assert.Contains("<path", r.Pods[0].Svg);
+    }
+
+    [Fact]
+    public void ExactArithmeticStaysExact()
+    {
+        var r = _engine.Run("1/3 + 1/4 + 1/5");
+        Assert.False(r.IsError, r.Error);
+        Assert.Contains("47", r.Pods[0].Latex);
+    }
+
+    [Fact]
+    public void BadInputIsAnErrorCardNotAnException()
+    {
+        var r = _engine.Run("integrate ((");
+        Assert.True(r.IsError);
+    }
+
+    [Fact]
+    public void ShareLinkRoundTrips()
+    {
+        var state = new ShareState("nb", "integrate x^2 sin x", ["var a = 1;\na", "x + \"ä\""]);
+        var back = ShareLink.TryParse("#" + ShareLink.ToFragment(state));
+        Assert.NotNull(back);
+        Assert.Equal(state.Mode, back!.Mode);
+        Assert.Equal(state.Query, back.Query);
+        Assert.Equal(state.Cells, back.Cells);
+        Assert.Null(ShareLink.TryParse("#s=%%%"));
+        Assert.Null(ShareLink.TryParse("#other"));
+    }
+
+    [Fact]
+    public void EveryExampleRunsWithoutError()
+    {
+        var runner = new NotebookRunner();
+        foreach (var ex in Examples.All)
+        {
+            if (ex.Mode == "ask") Assert.False(_engine.Run(ex.Text).IsError, $"{ex.Title}: {_engine.Run(ex.Text).Error}");
+            else
+            {
+                var cell = runner.Run(ex.Text);
+                Assert.True(cell.Succeeded, $"{ex.Title}: {string.Join("; ", cell.Errors)}");
+            }
+        }
+    }
+}

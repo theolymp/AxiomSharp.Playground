@@ -1,0 +1,5 @@
+local-feed/
+bin/
+obj/
+.vs/
+*.user

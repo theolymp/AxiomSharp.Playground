@@ -1,0 +1,8 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/AxiomPlayground.Engine/AxiomPlayground.Engine.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/AxiomPlayground.Tests/AxiomPlayground.Tests.csproj" />
+  </Folder>
+</Solution>

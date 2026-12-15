@@ -1,0 +1,124 @@
+using System.Globalization;
+using System.Text;
+
+namespace AxiomPlayground.Engine;
+
+/// <summary>A curve to draw: a label and a function of one real variable.</summary>
+public sealed record Curve(string Label, Func<double, double> Function);
+
+/// <summary>Renders function graphs as a self-contained SVG string (no scripts, themed through CSS variables).</summary>
+public static class SvgPlot
+{
+    private static int _counter;
+    private static readonly string[] Colors = ["#1f6fb2", "#c2410c", "#15803d", "#7e22ce", "#b45309", "#0f766e"];
+
+    public static string Render(IReadOnlyList<Curve> curves, double xMin, double xMax, int width = 640, int height = 380, int samples = 600)
+    {
+        if (!(xMax > xMin)) throw new ArgumentException("The plot range must have xMax > xMin.");
+        var series = new List<List<(double X, double Y)>>();
+        var ys = new List<double>();
+        foreach (var curve in curves)
+        {
+            var pts = new List<(double, double)>(samples + 1);
+            for (int i = 0; i <= samples; i++)
+            {
+                double x = xMin + (xMax - xMin) * i / samples;
+                double y;
+                try { y = curve.Function(x); } catch (Exception) { y = double.NaN; }
+                pts.Add((x, y));
+                if (double.IsFinite(y)) ys.Add(y);
+            }
+            series.Add(pts);
+        }
+
+        // y range: robust against poles (use the 2nd..98th percentile, then pad)
+        double yMin, yMax;
+        if (ys.Count == 0) { yMin = -1; yMax = 1; }
+        else
+        {
+            ys.Sort();
+            double lo = ys[(int)((ys.Count - 1) * 0.02)], hi = ys[(int)((ys.Count - 1) * 0.98)];
+            if (ys[0] >= lo - 1e-12 * Math.Abs(lo) && ys[^1] <= hi + 1e-12 * Math.Abs(hi)) { lo = ys[0]; hi = ys[^1]; }
+            if (hi - lo < 1e-9) { lo -= 1; hi += 1; }
+            double pad = (hi - lo) * 0.08;
+            yMin = lo - pad; yMax = hi + pad;
+        }
+
+        const int left = 48, right = 14, top = 14, bottom = 30;
+        double pw = width - left - right, ph = height - top - bottom;
+        double SX(double x) => left + (x - xMin) / (xMax - xMin) * pw;
+        double SY(double y) => top + (yMax - y) / (yMax - yMin) * ph;
+        static string F(double d) => d.ToString("0.##", CultureInfo.InvariantCulture);
+
+        int id = Interlocked.Increment(ref _counter);
+        var sb = new StringBuilder();
+        sb.Append($"<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 {width} {height}\" class=\"plot-svg\" role=\"img\" aria-label=\"Function plot\">");
+        sb.Append($"<rect x=\"{left}\" y=\"{top}\" width=\"{F(pw)}\" height=\"{F(ph)}\" class=\"plot-frame\"/>");
+
+        foreach (double t in Ticks(xMin, xMax, 8))
+        {
+            double px = SX(t);
+            sb.Append($"<line x1=\"{F(px)}\" y1=\"{top}\" x2=\"{F(px)}\" y2=\"{F(top + ph)}\" class=\"plot-grid\"/>");
+            sb.Append($"<text x=\"{F(px)}\" y=\"{F(top + ph + 18)}\" class=\"plot-tick\" text-anchor=\"middle\">{Label(t)}</text>");
+        }
+        foreach (double t in Ticks(yMin, yMax, 6))
+        {
+            double py = SY(t);
+            sb.Append($"<line x1=\"{left}\" y1=\"{F(py)}\" x2=\"{F(left + pw)}\" y2=\"{F(py)}\" class=\"plot-grid\"/>");
+            sb.Append($"<text x=\"{left - 6}\" y=\"{F(py + 4)}\" class=\"plot-tick\" text-anchor=\"end\">{Label(t)}</text>");
+        }
+        if (xMin < 0 && xMax > 0) sb.Append($"<line x1=\"{F(SX(0))}\" y1=\"{top}\" x2=\"{F(SX(0))}\" y2=\"{F(top + ph)}\" class=\"plot-axis\"/>");
+        if (yMin < 0 && yMax > 0) sb.Append($"<line x1=\"{left}\" y1=\"{F(SY(0))}\" x2=\"{F(left + pw)}\" y2=\"{F(SY(0))}\" class=\"plot-axis\"/>");
+
+        sb.Append($"<clipPath id=\"plot-clip-{id}\"><rect x=\"{left}\" y=\"{top}\" width=\"{F(pw)}\" height=\"{F(ph)}\"/></clipPath><g clip-path=\"url(#plot-clip-{id})\">");
+        double jump = (yMax - yMin) * 1.5;
+        for (int s = 0; s < series.Count; s++)
+        {
+            var d = new StringBuilder();
+            bool pen = false;
+            double prev = double.NaN;
+            foreach (var (x, y) in series[s])
+            {
+                if (!double.IsFinite(y) || (pen && Math.Abs(y - prev) > jump)) { pen = false; }
+                if (!double.IsFinite(y)) { prev = double.NaN; continue; }
+                d.Append(pen ? 'L' : 'M').Append(F(SX(x))).Append(' ').Append(F(Math.Clamp(SY(y), -1e5, 1e5)));
+                pen = true;
+                prev = y;
+            }
+            sb.Append($"<path d=\"{d}\" fill=\"none\" stroke=\"{Colors[s % Colors.Length]}\" stroke-width=\"2\" stroke-linejoin=\"round\"/>");
+        }
+        sb.Append("</g>");
+
+        if (curves.Count > 1)
+            for (int s = 0; s < curves.Count; s++)
+            {
+                double ly = top + 14 + s * 16;
+                sb.Append($"<line x1=\"{left + 10}\" y1=\"{F(ly - 4)}\" x2=\"{left + 28}\" y2=\"{F(ly - 4)}\" stroke=\"{Colors[s % Colors.Length]}\" stroke-width=\"2\"/>");
+                sb.Append($"<text x=\"{left + 34}\" y=\"{F(ly)}\" class=\"plot-legend\">{System.Net.WebUtility.HtmlEncode(curves[s].Label)}</text>");
+            }
+        sb.Append("</svg>");
+        return sb.ToString();
+    }
+
+    /// <summary>"Nice" tick positions (1, 2, 5 times a power of ten) inside [min, max].</summary>
+    public static IReadOnlyList<double> Ticks(double min, double max, int target)
+    {
+        double span = max - min;
+        double raw = span / Math.Max(1, target);
+        double mag = Math.Pow(10, Math.Floor(Math.Log10(raw)));
+        double norm = raw / mag;
+        double step = (norm < 1.5 ? 1 : norm < 3.5 ? 2 : norm < 7.5 ? 5 : 10) * mag;
+        var ticks = new List<double>();
+        for (double t = Math.Ceiling(min / step) * step; t <= max + step * 1e-9; t += step)
+            ticks.Add(Math.Abs(t) < step * 1e-9 ? 0 : t);
+        return ticks;
+    }
+
+    private static string Label(double v)
+    {
+        string s = Math.Abs(v) >= 1e6 || (Math.Abs(v) < 1e-3 && v != 0)
+            ? v.ToString("0.##e0", CultureInfo.InvariantCulture)
+            : v.ToString("0.####", CultureInfo.InvariantCulture);
+        return s.Replace("-", "−");
+    }
+}

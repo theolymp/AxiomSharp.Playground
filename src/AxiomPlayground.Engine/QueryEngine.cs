@@ -1,0 +1,245 @@
+using System.Globalization;
+using AxiomSharp.Calculus;
+using AxiomSharp.Core.Algebra;
+using AxiomSharp.Core.Expressions;
+using AxiomSharp.Core.NumberSystems;
+using AxiomSharp.Core.Solving;
+
+namespace AxiomPlayground.Engine;
+
+/// <summary>Runs a formula-line query: detects the intent, parses, calls AxiomSharp and assembles result pods.</summary>
+public sealed class QueryEngine(IFormulaParser? parser = null)
+{
+    private readonly IFormulaParser _parser = parser ?? FormulaParsers.Default;
+
+    public QueryResult Run(string input)
+    {
+        input ??= "";
+        if (string.IsNullOrWhiteSpace(input))
+            return new QueryResult(input, null, null, [], "Type a formula or a request, for example: integrate x^2 sin x");
+        var intent = IntentDetector.Detect(input);
+        try
+        {
+            return Execute(input, intent);
+        }
+        catch (FormulaSyntaxException ex)
+        {
+            return new QueryResult(input, intent, null, [], $"Could not read the formula: {ex.Message}");
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            return new QueryResult(input, intent, null, [], $"AxiomSharp could not do this: {ex.Message}");
+        }
+    }
+
+    private QueryResult Execute(string input, Intent intent) => intent.Kind switch
+    {
+        IntentKind.Differentiate => Differentiate(input, intent),
+        IntentKind.Integrate => Integrate(input, intent),
+        IntentKind.Solve => Solve(input, intent),
+        IntentKind.Plot => Plot(input, intent),
+        IntentKind.Factor => Factor(input, intent),
+        IntentKind.Expand => Transform(input, intent, "Expanded form", e => e.Expand()),
+        IntentKind.Simplify => Transform(input, intent, "Simplified form", e => e.Simplify()),
+        _ => Evaluate(input, intent),
+    };
+
+    // ---- operations ------------------------------------------------------------------------------------------
+
+    private QueryResult Differentiate(string input, Intent intent)
+    {
+        var f = _parser.Parse(intent.Operands[0]);
+        var v = ChooseVariable(f, intent.Variable);
+        var solution = Steps.Capture(() => f.Differentiate(v));
+        var result = solution.Value.Simplify();
+        var pods = new List<Pod>
+        {
+            Pod.Math("Derivative", $@"\frac{{d}}{{d{v.Name}}}\left({f.ToLatex()}\right) = {result.ToLatex()}"),
+        };
+        AddSteps(pods, solution.Steps);
+        return Card(input, intent, $@"\frac{{d}}{{d{v.Name}}}\left({f.ToLatex()}\right)", pods);
+    }
+
+    private QueryResult Integrate(string input, Intent intent)
+    {
+        var f = _parser.Parse(intent.Operands[0]);
+        var v = ChooseVariable(f, intent.Variable);
+        var pods = new List<Pod>();
+        if (intent.Lower is not null && intent.Upper is not null)
+        {
+            var lo = _parser.Parse(intent.Lower);
+            var hi = _parser.Parse(intent.Upper);
+            var solution = Steps.Capture(() => Integration.Integrate(f, v, lo, hi));
+            var value = solution.Value.Simplify();
+            string head = $@"\int_{{{lo.ToLatex()}}}^{{{hi.ToLatex()}}} {f.ToLatex()}\,d{v.Name}";
+            pods.Add(Pod.Math("Definite integral", $"{head} = {value.ToLatex()}"));
+            AddNumeric(pods, value);
+            AddSteps(pods, solution.Steps);
+            return Card(input, intent, head, pods);
+        }
+        else
+        {
+            var solution = Steps.Capture(() => f.Integrate(v));
+            var antiderivative = solution.Value;
+            string head = $@"\int {f.ToLatex()}\,d{v.Name}";
+            pods.Add(Pod.Math("Antiderivative", $"{head} = {antiderivative.ToLatex()} + C"));
+            AddSteps(pods, solution.Steps);
+            return Card(input, intent, head, pods);
+        }
+    }
+
+    private QueryResult Solve(string input, Intent intent)
+    {
+        var (l, r) = IntentDetector.SplitEquation(intent.Operands[0]);
+        var left = _parser.Parse(l);
+        var right = _parser.Parse(r);
+        var zero = right.IsZero ? left : left - right;
+        var v = ChooseVariable(zero, intent.Variable);
+        string eq = $"{left.ToLatex()} = {right.ToLatex()}";
+        var captured = Steps.Capture(() => new EquationSolver().Solve(zero, v));
+        var result = captured.Value;
+        var pods = new List<Pod>();
+        if (result.Solutions.IsEmpty)
+            pods.Add(Pod.Note("Solutions", "No solution found (the equation may have none, or this solver does not cover it yet)."));
+        else
+        {
+            var parts = result.Solutions.Select(s => $"{v.Name} = {s.ToLatex()}");
+            pods.Add(Pod.Math(result.Solutions.Length == 1 ? "Solution" : "Solutions", string.Join(@",\quad ", parts)));
+            var numeric = result.Solutions.Select(s => TryDouble(s)).ToList();
+            if (numeric.Any(n => n is not null) && result.Solutions.Any(s => s is not ConstantExpression c || c.Value.Denominator != 1))
+                pods.Add(Pod.Math("Numerical values", string.Join(@",\quad ", result.Solutions.Zip(numeric)
+                    .Where(p => p.Second is not null).Select(p => $@"{v.Name} \approx {Format(p.Second!.Value)}"))));
+        }
+        pods.Add(Pod.Note("Method", result.Method + (result.IsExact ? " (exact)" : " (numerical)")));
+        var steps = result.TransformationSteps.Select(t => new StepView(0, t, null)).ToList();
+        steps.AddRange(captured.Steps.Select(ToView));
+        if (steps.Count > 0) pods.Add(Pod.Worked("Worked steps", steps));
+        return Card(input, intent, eq, pods);
+    }
+
+    private QueryResult Plot(string input, Intent intent)
+    {
+        var exprs = intent.Operands.Select(_parser.Parse).ToList();
+        var all = exprs.SelectMany(e => e.GetVariables()).Distinct().Order().ToList();
+        string v = intent.Variable ?? (all.Contains("x") ? "x" : all.FirstOrDefault() ?? "x");
+        double lo = -10, hi = 10;
+        if (intent.Lower is not null && intent.Upper is not null)
+        {
+            lo = _parser.Parse(intent.Lower).EvaluateDouble();
+            hi = _parser.Parse(intent.Upper).EvaluateDouble();
+        }
+        else if (exprs.All(e => e.GetVariables().IsEmpty))
+            throw new ArgumentException("There is nothing to plot: the formula has no variable.");
+        else if (exprs.Any(e => e.ToString()!.Contains("sin") || e.ToString()!.Contains("cos")))
+        {
+            lo = -2 * Math.PI; hi = 2 * Math.PI;
+        }
+        var curves = exprs.Select(e => new Curve(e.ToString() ?? "", DoubleEvaluator.Compile(e, v))).ToList();
+        string svg = SvgPlot.Render(curves, lo, hi);
+        string head = string.Join(@",\; ", exprs.Select(e => e.ToLatex()));
+        var pods = new List<Pod> { Pod.Plot($"Plot for {v} from {Format(lo)} to {Format(hi)}", svg) };
+        return Card(input, intent, head, pods);
+    }
+
+    private QueryResult Factor(string input, Intent intent)
+    {
+        var f = _parser.Parse(intent.Operands[0]);
+        var v = ChooseVariable(f, intent.Variable);
+        var captured = Steps.Capture(() => PolynomialRoots.Factor(f, v.Name));
+        var factored = captured.Value;
+        var pods = new List<Pod> { Pod.Math("Factored form", $"{f.ToLatex()} = {FactoredLatex(factored, v.Name)}") };
+        if (!factored.IsComplete) pods.Add(Pod.Note("Note", "A search limit was reached, so a listed factor may still be reducible."));
+        AddSteps(pods, captured.Steps);
+        return Card(input, intent, f.ToLatex(), pods);
+    }
+
+    private QueryResult Transform(string input, Intent intent, string title, Func<Expression, Expression> operation)
+    {
+        var f = _parser.Parse(intent.Operands[0]);
+        var captured = Steps.Capture(() => operation(f));
+        var pods = new List<Pod> { Pod.Math(title, $"{f.ToLatex()} = {captured.Value.ToLatex()}") };
+        AddNumeric(pods, captured.Value);
+        AddSteps(pods, captured.Steps);
+        return Card(input, intent, f.ToLatex(), pods);
+    }
+
+    private QueryResult Evaluate(string input, Intent intent)
+    {
+        var f = _parser.Parse(intent.Operands[0]);
+        var captured = Steps.Capture(() => f.Simplify());
+        var result = captured.Value;
+        var pods = new List<Pod>();
+        bool changed = !result.Equals(f);
+        pods.Add(Pod.Math(f.GetVariables().IsEmpty ? "Exact value" : "Simplified form", changed ? $"{f.ToLatex()} = {result.ToLatex()}" : result.ToLatex()));
+        AddNumeric(pods, result);
+        AddSteps(pods, captured.Steps);
+        var vars = f.GetVariables();
+        if (vars.Count == 1)
+        {
+            try
+            {
+                var curve = new Curve(f.ToString() ?? "", DoubleEvaluator.Compile(f, vars.First()));
+                pods.Add(Pod.Plot("Graph", SvgPlot.Render([curve], -10, 10, height: 300)));
+            }
+            catch (Exception) { /* no graph for this expression */ }
+        }
+        return Card(input, intent, f.ToLatex(), pods);
+    }
+
+    // ---- helpers -----------------------------------------------------------------------------------------------
+
+    private static VariableExpression ChooseVariable(Expression e, string? requested)
+    {
+        if (requested is not null) return Expression.Variable(requested);
+        var names = e.GetVariables();
+        if (names.Contains("x") || names.IsEmpty) return Expression.Variable("x");
+        return Expression.Variable(names.Order().First());
+    }
+
+    private static QueryResult Card(string input, Intent intent, string interpretation, List<Pod> pods)
+        => new(input, intent, interpretation, pods, null);
+
+    private static void AddSteps(List<Pod> pods, Derivation steps)
+    {
+        if (steps.Count > 0) pods.Add(Pod.Worked("Worked steps", steps.Select(ToView).ToList()));
+    }
+
+    private static StepView ToView(DerivationStep s) => new(s.Depth, s.Description, s.Formula);
+
+    private static void AddNumeric(List<Pod> pods, Expression value)
+    {
+        if (!value.GetVariables().IsEmpty) return;
+        if (value is ConstantExpression c && c.Value.Denominator == 1) return;
+        var d = TryDouble(value);
+        if (d is not null) pods.Add(Pod.Math("Decimal approximation", $@"\approx {Format(d.Value)}"));
+    }
+
+    private static double? TryDouble(Expression e)
+    {
+        try
+        {
+            if (!e.GetVariables().IsEmpty) return null;
+            double d = e.EvaluateDouble();
+            return double.IsFinite(d) ? d : null;
+        }
+        catch (Exception) { return null; }
+    }
+
+    internal static string Format(double d) => d.ToString("G10", CultureInfo.InvariantCulture);
+
+    private static string FactoredLatex(Factored<Polynomial<Rational>, Rational> factored, string variable)
+    {
+        var parts = new List<string>();
+        if (factored.Unit != Rational.One || factored.Factors.Count == 0) parts.Add(RationalLatex(factored.Unit));
+        foreach (var (factor, m) in factored.Factors)
+        {
+            bool single = factor.ToLatex(variable).Length <= 1;
+            string body = single ? factor.ToLatex(variable) : $@"\left({factor.ToLatex(variable)}\right)";
+            parts.Add(m > 1 ? $"{body}^{{{m}}}" : body);
+        }
+        return string.Join(" ", parts);
+    }
+
+    private static string RationalLatex(Rational r)
+        => r.Denominator == 1 ? r.Numerator.ToString() : $@"\frac{{{r.Numerator}}}{{{r.Denominator}}}";
+}
