@@ -150,7 +150,9 @@ public sealed class SimpleFormulaParser : IFormulaParser
             var b = ParseAtom();
             if (!IsOp("^")) return b;
             Next();
-            return Expression.Pow(b, ParseExponent());
+            var exponent = ParseExponent();
+            // e^x is the exponential function, which differentiates and integrates without a logarithm of e
+            return b is FunctionExpression { FunctionName: "e" } ? Expression.Exp(exponent) : Expression.Pow(b, exponent);
         }
 
         private Expression ParseExponent()

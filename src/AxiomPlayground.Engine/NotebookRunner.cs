@@ -113,7 +113,8 @@ public sealed class NotebookRunner
                 [tree],
                 References(),
                 new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary, optimizationLevel: OptimizationLevel.Release,
-                    nullableContextOptions: NullableContextOptions.Disable, allowUnsafe: false));
+                    nullableContextOptions: NullableContextOptions.Disable, allowUnsafe: false,
+                    concurrentBuild: false));
             using var stream = new MemoryStream();
             var emit = compilation.Emit(stream);
             if (emit.Success) return (stream.ToArray(), []);

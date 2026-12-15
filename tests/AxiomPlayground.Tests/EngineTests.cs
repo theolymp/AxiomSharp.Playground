@@ -59,6 +59,22 @@ public class EngineTests
     }
 
     [Fact]
+    public void ExpandUnrollsPowersOfSums()
+    {
+        var r = _engine.Run("expand (x+1)^3");
+        Assert.False(r.IsError, r.Error);
+        Assert.Contains("x^{3} + 3 x^{2} + 3 x + 1", r.Pods[0].Latex);   // binomial theorem: 1, 3, 3, 1
+    }
+
+    [Fact]
+    public void ExponentialUsesExpFunctionSoDerivativeHasNoLogarithm()
+    {
+        var r = _engine.Run("derivative of e^x");
+        Assert.False(r.IsError, r.Error);
+        Assert.DoesNotContain(@"\ln", r.Pods[0].Latex);
+    }
+
+    [Fact]
     public void BadInputIsAnErrorCardNotAnException()
     {
         var r = _engine.Run("integrate ((");

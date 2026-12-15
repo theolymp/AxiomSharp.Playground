@@ -39,7 +39,7 @@ public sealed class QueryEngine(IFormulaParser? parser = null)
         IntentKind.Solve => Solve(input, intent),
         IntentKind.Plot => Plot(input, intent),
         IntentKind.Factor => Factor(input, intent),
-        IntentKind.Expand => Transform(input, intent, "Expanded form", e => e.Expand()),
+        IntentKind.Expand => Transform(input, intent, "Expanded form", ExpandFully),
         IntentKind.Simplify => Transform(input, intent, "Simplified form", e => e.Simplify()),
         _ => Evaluate(input, intent),
     };
@@ -80,7 +80,7 @@ public sealed class QueryEngine(IFormulaParser? parser = null)
         else
         {
             var solution = Steps.Capture(() => f.Integrate(v));
-            var antiderivative = solution.Value;
+            var antiderivative = Tidy(solution.Value);
             string head = $@"\int {f.ToLatex()}\,d{v.Name}";
             pods.Add(Pod.Math("Antiderivative", $"{head} = {antiderivative.ToLatex()} + C"));
             AddSteps(pods, solution.Steps);
@@ -111,8 +111,10 @@ public sealed class QueryEngine(IFormulaParser? parser = null)
                     .Where(p => p.Second is not null).Select(p => $@"{v.Name} \approx {Format(p.Second!.Value)}"))));
         }
         pods.Add(Pod.Note("Method", result.Method + (result.IsExact ? " (exact)" : " (numerical)")));
-        var steps = result.TransformationSteps.Select(t => new StepView(0, t, null)).ToList();
-        steps.AddRange(captured.Steps.Select(ToView));
+        // the solver reports its steps both as plain text and through Steps; prefer the typeset ones
+        var steps = captured.Steps.Count > 0
+            ? captured.Steps.Select(ToView).ToList()
+            : result.TransformationSteps.Select(t => new StepView(0, t, null)).ToList();
         if (steps.Count > 0) pods.Add(Pod.Worked("Worked steps", steps));
         return Card(input, intent, eq, pods);
     }
@@ -157,7 +159,9 @@ public sealed class QueryEngine(IFormulaParser? parser = null)
     {
         var f = _parser.Parse(intent.Operands[0]);
         var captured = Steps.Capture(() => operation(f));
-        var pods = new List<Pod> { Pod.Math(title, $"{f.ToLatex()} = {captured.Value.ToLatex()}") };
+        var same = captured.Value.ToLatex() == f.ToLatex();
+        var pods = new List<Pod> { Pod.Math(title, same ? f.ToLatex() : $"{f.ToLatex()} = {captured.Value.ToLatex()}") };
+        if (same) pods.Add(Pod.Note("Note", "The expression is already in this form."));
         AddNumeric(pods, captured.Value);
         AddSteps(pods, captured.Steps);
         return Card(input, intent, f.ToLatex(), pods);
@@ -170,6 +174,7 @@ public sealed class QueryEngine(IFormulaParser? parser = null)
         var result = captured.Value;
         var pods = new List<Pod>();
         bool changed = !result.Equals(f);
+        changed = changed && result.ToLatex() != f.ToLatex();
         pods.Add(Pod.Math(f.GetVariables().IsEmpty ? "Exact value" : "Simplified form", changed ? $"{f.ToLatex()} = {result.ToLatex()}" : result.ToLatex()));
         AddNumeric(pods, result);
         AddSteps(pods, captured.Steps);
@@ -187,6 +192,39 @@ public sealed class QueryEngine(IFormulaParser? parser = null)
     }
 
     // ---- helpers -----------------------------------------------------------------------------------------------
+
+    /// <summary>
+    /// Expand() distributes products but leaves integer powers of sums alone, so powers up to 32 are unrolled into
+    /// products first (temporary: belongs in the library).
+    /// </summary>
+    internal static Expression ExpandFully(Expression e)
+    {
+        Expression Unroll(Expression node)
+        {
+            var children = node.GetChildren();
+            if (children.Count > 0) node = node.WithChildren([.. children.Select(Unroll)]);
+            if (node is PowerExpression { Exponent: ConstantExpression { Value: var n } } p
+                && n.Denominator == 1 && n.Numerator >= 2 && n.Numerator <= 32 && p.Base is AddExpression or SubtractExpression)
+            {
+                Expression product = p.Base;
+                for (int i = 1; i < (int)n.Numerator; i++) product = (product * p.Base).Expand().Simplify();
+                return product;
+            }
+            return node;
+        }
+        return Unroll(e).Expand().Simplify();
+    }
+
+    /// <summary>Simplifies when that gives a shorter formula (integration results often contain "- -2 ..." leftovers).</summary>
+    private static Expression Tidy(Expression e)
+    {
+        try
+        {
+            var simplified = e.Simplify();
+            return simplified.ToLatex().Length < e.ToLatex().Length ? simplified : e;
+        }
+        catch (Exception) { return e; }
+    }
 
     private static VariableExpression ChooseVariable(Expression e, string? requested)
     {
