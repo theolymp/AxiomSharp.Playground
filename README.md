@@ -52,7 +52,7 @@ When hosting below a path (GitHub Pages project site), change `<base href="/" />
 ### Parser
 
 `IFormulaParser` is the seam; the default is `ExpressionParseAdapter`, a thin wrapper over AxiomSharp's
-`Expression.Parse` (it also rewrites `e^t` to `exp(t)` so derivatives carry no `ln(e)`). The intent detector
+`Expression.Parse` (which reads `e^t` as `exp(t)`, so derivatives carry no `ln(e)`). The intent detector
 strips keywords (`integrate`, `from a to b`, `=`) before the text reaches the parser.
 
 ## Known limits of this first version
