@@ -197,7 +197,7 @@ public sealed class QueryEngine(IFormulaParser? parser = null)
         var a = _parser.Parse(intent.Upper ?? "0").Simplify();
         int order = intent.Lower is { } o && int.TryParse(o, out var n) ? Math.Clamp(n, 0, 20) : 5;
         var solution = Steps.Capture(() => DifferentialCalculus.TaylorSeries(f, v, a, order));
-        var poly = solution.Value.Simplify();
+        var poly = solution.Value;
         string around = a is ConstantExpression { Value.IsZero: true } ? "" : $" around {v.Name} = ${a.ToLatex()}$";
         var pods = new List<Pod>
         {
