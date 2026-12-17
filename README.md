@@ -1,6 +1,6 @@
 # Axiom Playground
 
-A browser playground for [AxiomSharp](../AxiomSharp), the C# computer-algebra and numerics library. It runs
+A browser playground for [AxiomSharp](https://github.com/theolymp/AxiomSharp), the C# computer-algebra and numerics library. It runs
 entirely client-side (Blazor WebAssembly, .NET 10): no server, so it can be hosted as static files.
 
 * **Ask** tab: a formula line. Type `x^2 sin x`, `integrate x^2 sin x`, `derivative of e^x cos x`,
@@ -17,7 +17,8 @@ entirely client-side (Blazor WebAssembly, .NET 10): no server, so it can be host
 ## Build
 
 AxiomSharp is consumed as NuGet packages from a local feed (`local-feed/`, not committed; see `nuget.config`).
-Create the feed from the AxiomSharp sources (use its build lock when other workers build in parallel):
+Clone [AxiomSharp](https://github.com/theolymp/AxiomSharp) next to this repository (`../AxiomSharp`; it needs the .NET 11 SDK)
+and create the feed from its sources:
 
 ```bash
 export MSBUILDDISABLENODEREUSE=1
@@ -38,8 +39,10 @@ dotnet publish src/AxiomPlayground.Web -c Release -o out   # static files in out
 ```
 
 `global.json` pins SDK 10. The wasm-tools workload is not needed (no AOT).
-When hosting below a path (GitHub Pages project site), change `<base href="/" />` in
-`src/AxiomPlayground.Web/wwwroot/index.html` to the sub-path.
+When hosting below a path, change `<base href="/" />` in `out/wwwroot/index.html` to the sub-path.
+`.github/workflows/pages.yml` does all of this on every push to `main`: it checks out AxiomSharp next to the playground,
+packs the feed, runs the tests, publishes, sets the base path to `/AxiomSharp.Playground/`, adds `.nojekyll` and a
+`404.html` copy of `index.html` (so deep links reach the Blazor router) and deploys to GitHub Pages.
 
 ## Layout
 
@@ -73,4 +76,8 @@ strips keywords (`integrate`, `from a to b`, `=`) before the text reaches the pa
 * Run Roslyn and the solver in a web worker (needs multithreading or a separate worker app) for cancellation.
 * Expression-tree viewer, symbol table with domains and guards, embeddable "try it" links for the AxiomSharp docs.
 * Limits, series, systems of equations, matrices and more result kinds in the formula line.
-* A GitHub Pages workflow and a service worker for offline use; trimming once the library is trim-safe.
+* A service worker for offline use; trimming once the library is trim-safe.
+
+## License
+
+MIT, see [LICENSE](LICENSE). KaTeX under `wwwroot/lib/katex` keeps its own MIT license.
