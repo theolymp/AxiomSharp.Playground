@@ -1,25 +1,26 @@
-name: Pages
+name: CI
+
+# The playground is published as part of the AxiomSharp documentation site (https://theolymp.github.io/AxiomSharp/playground/),
+# built by the docs workflow of theolymp/AxiomSharp. This workflow only tests it against the current library and then
+# asks that workflow to rebuild the site, if the secret AXIOMSHARP_DISPATCH_TOKEN (a token allowed to trigger workflows
+# in theolymp/AxiomSharp) is set.
 
 on:
   push:
     branches: [main]
+  pull_request:
   workflow_dispatch:
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
-
-concurrency:
-  group: pages
-  cancel-in-progress: false
 
 jobs:
-  build:
+  test:
     runs-on: ubuntu-latest
     env:
       MSBUILDDISABLENODEREUSE: 1
       DOTNET_NOLOGO: 1
+      DISPATCH_TOKEN: ${{ secrets.AXIOMSHARP_DISPATCH_TOKEN }}
     steps:
       - name: Check out the playground
         uses: actions/checkout@v4
@@ -54,31 +55,8 @@ jobs:
         working-directory: AxiomSharp.Playground
         run: dotnet test -c Release -nodeReuse:false
 
-      - name: Publish
-        working-directory: AxiomSharp.Playground
-        run: dotnet publish src/AxiomPlayground.Web -c Release -nodeReuse:false -o out
-
-      - name: Prepare for GitHub Pages
-        working-directory: AxiomSharp.Playground/out/wwwroot
+      - name: Rebuild the documentation site
+        if: github.event_name == 'push' && env.DISPATCH_TOKEN != ''
         run: |
-          sed -i 's#<base href="/" />#<base href="/AxiomSharp.Playground/" />#' index.html
-          grep -q '<base href="/AxiomSharp.Playground/" />' index.html
-          rm -f index.html.br index.html.gz
-          cp index.html 404.html
-          touch .nojekyll
-
-      - name: Upload the site
-        uses: actions/upload-pages-artifact@v3
-        with:
-          path: AxiomSharp.Playground/out/wwwroot
-
-  deploy:
-    needs: build
-    runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    steps:
-      - name: Deploy to GitHub Pages
-        id: deployment
-        uses: actions/deploy-pages@v4
+          curl -fsS -X POST -H "Authorization: Bearer $DISPATCH_TOKEN" -H "Accept: application/vnd.github+json" \
+            https://api.github.com/repos/theolymp/AxiomSharp/dispatches -d '{"event_type":"playground"}'

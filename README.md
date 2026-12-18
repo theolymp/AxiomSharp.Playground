@@ -40,9 +40,10 @@ dotnet publish src/AxiomPlayground.Web -c Release -o out   # static files in out
 
 `global.json` pins SDK 10. The wasm-tools workload is not needed (no AOT).
 When hosting below a path, change `<base href="/" />` in `out/wwwroot/index.html` to the sub-path.
-`.github/workflows/pages.yml` does all of this on every push to `main`: it checks out AxiomSharp next to the playground,
-packs the feed, runs the tests, publishes, sets the base path to `/AxiomSharp.Playground/`, adds `.nojekyll` and a
-`404.html` copy of `index.html` (so deep links reach the Blazor router) and deploys to GitHub Pages.
+The published playground is part of the AxiomSharp documentation site, at https://theolymp.github.io/AxiomSharp/playground/:
+the docs workflow of the library builds it against the library of the same commit and sets the base path.
+`.github/workflows/ci.yml` here runs the tests against the current library on every push and then triggers that
+rebuild, if the secret `AXIOMSHARP_DISPATCH_TOKEN` is set.
 
 ## Layout
 
