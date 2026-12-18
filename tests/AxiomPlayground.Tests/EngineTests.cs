@@ -264,6 +264,8 @@ public class GalleryOutputTests
     [Xunit.Theory]
     [Xunit.InlineData("integrate ln(x)/(1 + x^2) from 0 to infinity", "= 0")]
     [Xunit.InlineData("solve x^3 - 3x + 1 = 0", @"2 \cos\left(\frac{2}{9}")]
+    [Xunit.InlineData("solve x^3 - 3x + 1 = 0", @"2 \cos\left(\frac{4}{9}")]
+    [Xunit.InlineData("solve x^3 - 3x + 1 = 0", @"2 \cos\left(\frac{8}{9}")]
     [Xunit.InlineData("simplify sqrt(5 + 2 sqrt(6))", @"= \sqrt{3} + \sqrt{2}")]
     [Xunit.InlineData("y' + y = x", @"x - 1 + C")]
     [Xunit.InlineData("y' = x y", @"C \cdot e^{\frac{1}{2} \cdot x^{2}}")]
