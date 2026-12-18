@@ -254,3 +254,33 @@ public class DifferentialEquationTests
         Xunit.Assert.Contains(r.Pods, p => p.Text?.StartsWith("Not elementary") == true);
     }
 }
+
+public class GalleryOutputTests
+{
+    private readonly AxiomPlayground.Engine.QueryEngine _engine = new();
+
+    // Known values: the integral is 0 (x -> 1/x symmetry); the roots of x^3 - 3x + 1 are 2cos(2pi/9) ~ 1.532;
+    // (sqrt3 + sqrt2)^2 = 5 + 2 sqrt6; y = x - 1 + Ce^-x; y = sinh x / sinh 1 solves y'' = y with y(0) = 0, y(1) = 1.
+    [Xunit.Theory]
+    [Xunit.InlineData("integrate ln(x)/(1 + x^2) from 0 to infinity", "= 0")]
+    [Xunit.InlineData("solve x^3 - 3x + 1 = 0", @"2 \cos\left(\frac{2}{9}")]
+    [Xunit.InlineData("simplify sqrt(5 + 2 sqrt(6))", @"= \sqrt{3} + \sqrt{2}")]
+    [Xunit.InlineData("y' + y = x", @"x - 1 + C")]
+    [Xunit.InlineData("y' = x y", @"C \cdot e^{\frac{1}{2} \cdot x^{2}}")]
+    [Xunit.InlineData("y'' - y = 0, y(0) = 0, y(1) = 1", @"\frac{\sinh x}{\sinh 1}")]
+    [Xunit.InlineData("integrate 1/(x sqrt(x^3 + 1))", @"\frac{1}{3} \cdot \ln")]
+    public void Gallery_queries_read_cleanly(string query, string expected)
+    {
+        var r = _engine.Run(query);
+        Xunit.Assert.Contains(r.Pods, p => p.Latex?.Contains(expected) == true);
+    }
+
+    [Xunit.Fact]
+    public void Symbolic_eigenvalues_split_off_the_rational_root()
+    {
+        var cell = new AxiomPlayground.Engine.NotebookRunner().Run(
+            "var a = Expression.Variable(\"a\");\nvar m = new Matrix(new Expression[,] { { a, 1, 0 }, { 1, a, 1 }, { 0, 1, a } });\nDecompositions.Eigenvalues(m).Eigenvalues");
+        Xunit.Assert.Contains(@"a - \sqrt{2}", cell.Latex);
+        Xunit.Assert.Contains(@"a + \sqrt{2}", cell.Latex);
+    }
+}
