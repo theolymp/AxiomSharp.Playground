@@ -80,4 +80,5 @@ strips keywords (`integrate`, `from a to b`, `=`) before the text reaches the pa
 
 ## License
 
-MIT, see [LICENSE](LICENSE). KaTeX under `wwwroot/lib/katex` keeps its own MIT license.
+MIT, see [LICENSE](LICENSE). KaTeX under `wwwroot/lib/katex` keeps its own MIT license. The AxiomSharp library that the
+playground runs has its own license (Business Source License 1.1, see the library repository).
