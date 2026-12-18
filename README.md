@@ -4,11 +4,14 @@ A browser playground for [AxiomSharp](https://github.com/theolymp/AxiomSharp), t
 entirely client-side (Blazor WebAssembly, .NET 10): no server, so it can be hosted as static files.
 
 * **Ask** tab: a formula line. Type `x^2 sin x`, `integrate x^2 sin x`, `derivative of e^x cos x`,
-  `solve x^2 - 5x + 6 = 0`, `plot sin x from 0 to 2pi`, `factor x^4 - 1`, `expand (x+1)^5`. A small rule-based intent
+  `solve x^2 - 5x + 6 = 0`, `plot sin x from 0 to 2pi`, `factor x^4 - 1`, `expand (x+1)^5`,
+  `y'' + y = 0, y(0) = 1, y'(0) = 0` (a differential equation: `y'`, `y''`, ... with optional initial or boundary values). A small rule-based intent
   detector picks the AxiomSharp call; the result card shows the interpreted input, the result typeset with KaTeX,
   worked steps (from `Steps.Capture`), a decimal approximation and an SVG plot where it fits.
 * **Notebook** tab: C# cells compiled with Roslyn in the browser. The last expression is the cell value and is
-  typeset when it is an `Expression`. `x`, `y`, `z`, `t`, `n` and `P("x^2 sin x")` are predefined.
+  typeset when it is an `Expression`. `x`, `y`, `z`, `t`, `n` and `P("x^2 sin x")` are predefined; the namespaces of Core, Calculus,
+  LinearAlgebra, Statistics and Units are imported. Cells are C# 14 (Roslyn 5), so extension members such as
+  `Solver.Differential(...)` work.
   Ctrl+Enter runs a cell.
 * **Share link**: the current input (formula line or notebook cells) is stored in the URL fragment (`#s=...`).
   Opening such a link restores the state and runs a formula-line query. Notebook cells are never run automatically.

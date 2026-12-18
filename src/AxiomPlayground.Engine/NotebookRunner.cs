@@ -29,7 +29,9 @@ public sealed class NotebookRunner
     private const string Header =
         "using System; using System.Linq; using System.Collections.Generic; using System.Numerics; " +
         "using AxiomSharp.Core.Expressions; using AxiomSharp.Core.NumberSystems; using AxiomSharp.Core.Algebra; " +
-        "using AxiomSharp.Core.Solving; using AxiomSharp.Calculus; using static AxiomPlayground.Engine.NotebookHelpers; " +
+        "using AxiomSharp.Core.Solving; using AxiomSharp.Calculus; using AxiomSharp.LinearAlgebra; using AxiomSharp.Statistics; " +
+        "using AxiomSharp.Units.Core; using AxiomSharp.Units.Quantities; using AxiomSharp.Units.Solving; " +
+        "using Vector = AxiomSharp.LinearAlgebra.Vector; using Matrix = AxiomSharp.LinearAlgebra.Matrix; using static AxiomPlayground.Engine.NotebookHelpers; " +
         "public static class __Cell { public static object __Run() {";
 
     private static readonly string[] SeedAssemblies =
@@ -85,6 +87,10 @@ public sealed class NotebookRunner
         switch (value)
         {
             case null: return (null, null);
+            // matrices and vectors are expressions without their own LaTeX form
+            case AxiomSharp.LinearAlgebra.Matrix m: return (QueryEngine.MatrixLatex(m), m.ToString());
+            case AxiomSharp.LinearAlgebra.Vector v:
+                return (@"\begin{pmatrix} " + string.Join(@" \\ ", v.Select(c => c.Simplify().ToLatex())) + @" \end{pmatrix}", v.ToString());
             case Expression e: return (e.ToLatex(), e.ToString());
             case AxiomSharp.Core.Solving.EquationSolver.SolutionResult r:
                 return (r.Solutions.IsEmpty ? null : string.Join(@",\quad ", r.Solutions.Select(s => s.ToLatex())),

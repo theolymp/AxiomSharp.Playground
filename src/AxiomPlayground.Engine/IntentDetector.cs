@@ -3,7 +3,7 @@ using System.Text.RegularExpressions;
 namespace AxiomPlayground.Engine;
 
 /// <summary>What the user wants done with the formula.</summary>
-public enum IntentKind { Evaluate, Simplify, Expand, Factor, Differentiate, Integrate, Solve, Plot, Reduce, Limit, Series, Matrix, Statistics }
+public enum IntentKind { Evaluate, Simplify, Expand, Factor, Differentiate, Integrate, Solve, Plot, Reduce, Limit, Series, Matrix, Statistics, Ode }
 
 /// <summary>
 /// A detected request. <see cref="Operands"/> are formula texts (several only for plots);
@@ -45,6 +45,7 @@ public static class IntentDetector
     // series of f at x = a to order n (order may also come first)
     private static readonly Regex SeriesOrder = Rx(@"\s+(?:to|up\s+to|of)?\s*(?:order|degree)\s+(\d+)$");
     private static readonly Regex SeriesPoint = Rx(@"\s+(?:at|around|about|near)\s+(?:([a-z])\s*=\s*)?(.+)$");
+    private static readonly Regex OdeDerivative = Rx(@"(?<![a-z_])y'");
     private static readonly Regex DerivativeOperator = Rx(@"^d\s*/\s*d\s*([a-z])\s*(?:of\s+)?");
     private static readonly Regex FromTo = Rx(@"\s+(?:from|between)\s+(.+?)\s+(?:to|and)\s+(.+)$");
     private static readonly Regex Bracket = Rx(@"\s+(?:for\s+)?[a-z]\s+in\s+[\[\(]\s*(.+?)\s*,\s*(.+?)\s*[\]\)]$");
@@ -85,6 +86,9 @@ public static class IntentDetector
         int open = text.IndexOf("[[", StringComparison.Ordinal);
         if (open >= 0 && text.LastIndexOf("]]", StringComparison.Ordinal) is var close and > 0 && close > open)
             return new Intent(IntentKind.Matrix, [text[open..(close + 2)]], null, null, lower[..open].Trim());
+        // y' or y'' in an equation (with or without "solve"): an ordinary differential equation; conditions follow after commas
+        if ((kind is null or IntentKind.Solve) && OdeDerivative.IsMatch(body))
+            return new Intent(IntentKind.Ode, [body.Trim()]);
         string? lo = null, hi = null;
         if (kind == IntentKind.Limit && LimitPoint.Match(body) is { Success: true } lp)
         {

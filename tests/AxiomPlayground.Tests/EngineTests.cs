@@ -216,3 +216,41 @@ public class StatisticsTests
         Xunit.Assert.Contains(r.Pods, p => p.Title == pod && (p.Latex ?? "").Contains(expected, System.StringComparison.Ordinal));
     }
 }
+
+public class DifferentialEquationTests
+{
+    private readonly AxiomPlayground.Engine.QueryEngine _engine = new();
+
+    [Xunit.Theory]
+    [Xunit.InlineData("y'' + y = 0", AxiomPlayground.Engine.IntentKind.Ode)]
+    [Xunit.InlineData("solve y'' + 2y' + 5y = 0", AxiomPlayground.Engine.IntentKind.Ode)]
+    [Xunit.InlineData("solve x^2 = 4", AxiomPlayground.Engine.IntentKind.Solve)]
+    public void Primes_on_y_make_a_differential_equation(string query, AxiomPlayground.Engine.IntentKind kind)
+        => Xunit.Assert.Equal(kind, AxiomPlayground.Engine.IntentDetector.Detect(query).Kind);
+
+    [Xunit.Fact]
+    public void Initial_values_pick_one_solution()
+    {
+        // y'' + y = 0 has C1 cos x + C2 sin x; y(0) = 1 gives C1 = 1, y'(0) = 0 gives C2 = 0
+        var r = _engine.Run("y'' + y = 0, y(0) = 1, y'(0) = 0");
+        Xunit.Assert.False(r.IsError, r.Error);
+        Xunit.Assert.Contains(r.Pods, p => p.Latex?.StartsWith(@"y = \cos x") == true);
+        Xunit.Assert.Contains(r.Pods, p => p.Kind == AxiomPlayground.Engine.PodKind.Plot);
+    }
+
+    [Xunit.Fact]
+    public void Other_independent_variable_is_kept()
+    {
+        // y'' + 4y = sin t: characteristic roots ±2i, particular solution sin(t)/3 (-1/3 + 4/3 = 1)
+        var r = _engine.Run("y'' + 4y = sin t");
+        Xunit.Assert.Contains(r.Pods, p => p.Latex?.Contains(@"\cos\left(2 t\right)") == true);
+    }
+
+    [Xunit.Fact]
+    public void Non_elementary_antiderivative_is_reported()
+    {
+        // e^(x^2): the Risch differential equation y' + 2xy = 1 has no rational solution
+        var r = _engine.Run("integrate e^(x^2)");
+        Xunit.Assert.Contains(r.Pods, p => p.Text?.StartsWith("Not elementary") == true);
+    }
+}

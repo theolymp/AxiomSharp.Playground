@@ -48,6 +48,7 @@ public sealed class QueryEngine(IFormulaParser? parser = null)
         IntentKind.Statistics => Describe(input, intent),
         IntentKind.Series => Series(input, intent),
         IntentKind.Reduce => Transform(input, intent, "Sum of multiple angles", e => e.TrigReduce()),
+        IntentKind.Ode => Ode(input, intent),
         _ => Evaluate(input, intent),
     };
 
@@ -287,10 +288,106 @@ public sealed class QueryEngine(IFormulaParser? parser = null)
             var solution = Steps.Capture(() => f.Integrate(v));
             var antiderivative = Tidy(solution.Value);
             string head = $@"\int {f.ToLatex()}\,d{v.Name}";
+            if (antiderivative is MultiArgFunctionExpression { FunctionName: "integral" })
+            {
+                // no closed form came back: say whether the Risch algorithm proves that none exists
+                var risch = RischIntegration.Integrate(f, v);
+                pods.Add(risch.Outcome == RischOutcome.NotElementary
+                    ? Pod.Note("Antiderivative", "Not elementary: the Risch algorithm proves that no function built from "
+                        + "rational functions, roots, exponentials, logarithms and trigonometric functions has this derivative.")
+                    : Pod.Note("Antiderivative", "No closed form found."));
+                AddSteps(pods, solution.Steps);
+                return Card(input, intent, head, pods);
+            }
             pods.Add(Pod.Math("Antiderivative", $"{head} = {antiderivative.ToLatex()} + C"));
             AddSteps(pods, solution.Steps);
             return Card(input, intent, head, pods);
         }
+    }
+
+    // y' -> y_1, y'' -> y_2, ...: names the parser keeps as one variable
+    private static readonly System.Text.RegularExpressions.Regex Primes = new(@"(?<![A-Za-z_])y('+)");
+    private static readonly System.Text.RegularExpressions.Regex OdeCondition = new(@"^y('*)\((.+)\)=(.+)$");
+
+    private static string Unprime(string text) => Primes.Replace(text, m => "y_" + m.Groups[1].Length);
+
+    private static string Reprime(string latex)
+    {
+        for (int k = 4; k >= 1; k--) latex = latex.Replace($"y_{{{k}}}", "y" + new string('\'', k));
+        return latex;
+    }
+
+    private QueryResult Ode(string input, Intent intent)
+    {
+        // "y'' + y = 0, y(0) = 1, y'(0) = 0": the equation first, then conditions
+        var parts = SplitTop(intent.Operands[0]).Select(p => p.Trim()).Where(p => p.Length > 0).ToList();
+        var (l, r) = IntentDetector.SplitEquation(parts[0]);
+        var left = _parser.Parse(Unprime(l));
+        var right = _parser.Parse(Unprime(r));
+        var f = right.IsZero ? left : left - right;
+        var names = f.GetVariables();
+        int order = names.Where(n => n.StartsWith("y_", StringComparison.Ordinal))
+            .Select(n => int.Parse(n[2..], CultureInfo.InvariantCulture)).DefaultIfEmpty(0).Max();
+        if (order == 0) throw new ArgumentException("The equation contains no derivative y'.");
+        // the independent variable: x, or the one other letter (t in y'' + y = sin t)
+        var others = names.Where(n => n != "y" && !n.StartsWith("y_", StringComparison.Ordinal)).ToList();
+        string free = others.Contains("x") || others.Count != 1 ? "x" : others[0];
+        string equationLatex = Reprime($"{left.ToLatex()} = {right.ToLatex()}");
+
+        DifferentialSolution general = Solver.Differential(order, (xv, ys) =>
+        {
+            var g = f.Substitute(free, xv).Substitute("y", ys[0]);
+            for (int k = 1; k <= order; k++) g = g.Substitute($"y_{k}", ys[k]);
+            return g;
+        });
+        string Rename(Expression e) => (free == "x" ? e : e.Substitute("x", Expression.Variable(free))).ToLatex();
+        string Family(DifferentialSolution s) => s.Cases.Length > 0
+            ? string.Join(@",\quad ", s.Cases.Select(Family))
+            : s.Solutions.Length > 0 ? string.Join(@",\quad ", s.Solutions.Select(e => "y = " + Rename(e)))
+            : s.Implicit is { } g ? Rename(g) + " = 0" : "";
+
+        var pods = new List<Pod>();
+        string family = Family(general);
+        pods.Add(family.Length == 0
+            ? Pod.Note("Solution", "No closed form found.")
+            : Pod.Math(general.Constants.IsEmpty ? "Solution" : "General solution", family));
+
+        var conditions = parts.Skip(1).Select(c => OdeCondition.Match(c.Replace(" ", "")))
+            .Select(m => m.Success
+                ? (Order: m.Groups[1].Length, At: _parser.Parse(m.Groups[2].Value), Value: _parser.Parse(m.Groups[3].Value))
+                : throw new ArgumentException("Conditions look like y(0) = 1 or y'(0) = 0."))
+            .ToList();
+        if (conditions.Count > 0)
+        {
+            bool initial = conditions.Select(c => c.Order).Order().SequenceEqual(Enumerable.Range(0, order))
+                && conditions.All(c => c.At.Equals(conditions[0].At));
+            bool boundary = !initial && conditions.Count == order && conditions.All(c => c.Order == 0);
+            if (!initial && !boundary)
+                throw new ArgumentException($"Give y, y', ... at one point ({order} values) or y at {order} points.");
+            var particular = initial
+                ? general.At(conditions[0].At, [.. conditions.OrderBy(c => c.Order).Select(c => c.Value)])
+                : general.Through([.. conditions.Select(c => (c.At, c.Value))]);
+            string given = string.Join(@",\; ", conditions.Select(c => $"y{new string('\'', c.Order)}({c.At.ToLatex()}) = {c.Value.ToLatex()}"));
+            pods.Add(particular.Solutions.Length == 1
+                ? Pod.Math(initial ? "Solution of the initial value problem" : "Solution of the boundary value problem",
+                    $@"y = {Rename(particular.Solutions[0])} \qquad ({given})")
+                : Pod.Note("Solution with these conditions", "No closed form; the solution exists only numerically."));
+            var points = conditions.Select(c => TryDouble(c.At)).ToList();
+            if (particular.Solutions.Length == 1 && points.All(p => p is not null))
+            {
+                try
+                {
+                    // from the initial point over ten units, or across the boundary points
+                    double x0 = points.Min()!.Value, x1 = initial ? x0 + 10 : points.Max()!.Value;
+                    var curve = new Curve("y", DoubleEvaluator.Compile(particular.Solutions[0], "x"));
+                    if (x1 > x0) pods.Add(Pod.Plot($"Graph for {free} from {Format(x0)} to {Format(x1)}", SvgPlot.Render([curve], x0, x1, height: 300)));
+                }
+                catch (Exception) { /* no graph for this solution */ }
+            }
+        }
+        pods.Add(Pod.Note("Method", general.Method));
+        AddSteps(pods, general.Steps);
+        return Card(input, intent, equationLatex, pods);
     }
 
     private QueryResult Solve(string input, Intent intent)
