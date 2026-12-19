@@ -286,3 +286,36 @@ public class GalleryOutputTests
         Xunit.Assert.Contains(@"a + \sqrt{2}", cell.Latex);
     }
 }
+
+public class RecentFeatureGalleryTests
+{
+    private static AxiomPlayground.Engine.CellResult Run(string title) =>
+        new AxiomPlayground.Engine.NotebookRunner().Run(AxiomPlayground.Engine.Examples.All.First(e => e.Title == title).Text);
+
+    [Xunit.Fact]
+    public void Four_by_four_eigenvalues_are_a_plus_minus_golden_ratio_parts()
+    {
+        var cell = Run("Symbolic eigenvalues, 4x4");
+        Xunit.Assert.True(cell.Errors.Count == 0, string.Join("; ", cell.Errors));
+        Xunit.Assert.Contains(@"\sqrt{5}", cell.Latex);
+        Xunit.Assert.Contains("a", cell.Latex);
+    }
+
+    [Xunit.Fact]
+    public void Elliptic_integral_prints_F_of_arcsin()
+    {
+        var cell = Run("An elliptic integral");
+        Xunit.Assert.True(cell.Errors.Count == 0, string.Join("; ", cell.Errors));
+        Xunit.Assert.Contains(@"\arcsin", cell.Latex);
+        Xunit.Assert.Contains("F", cell.Latex);
+    }
+
+    [Xunit.Fact]
+    public void Fourier_transforms_of_double_poles()
+    {
+        var cell = Run("Fourier transform with a double pole");
+        Xunit.Assert.True(cell.Errors.Count == 0, string.Join("; ", cell.Errors));
+        Xunit.Assert.Contains(@"\pi", cell.Latex);
+        Xunit.Assert.Contains(@"e^{-\left|w\right|}", cell.Latex);
+    }
+}

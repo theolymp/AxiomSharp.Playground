@@ -78,5 +78,11 @@ public static class Examples
             "var a = Expression.Variable(\"a\");\nvar m = new Matrix(new Expression[,] { { a, 1, 0 }, { 1, a, 1 }, { 0, 1, a } });\nDecompositions.Eigenvalues(m).Eigenvalues"),
         new("Certified roots", "All real roots of e^x = 3x, with a proof that there are no others; ln x = x has none.", "nb",
             "Console.WriteLine(\"ln x = x: \" + CertifiedRoots.Find(Expression.Function(\"ln\", x) - x, x));\nCertifiedRoots.Find(Expression.Exp(x) - 3 * x, x)"),
+        new("Symbolic eigenvalues, 4x4", "A tridiagonal 4x4 with a parameter: the eigenvalues are a ± (1 ± sqrt 5)/2.", "nb",
+            "var a = Expression.Variable(\"a\");\nvar m = new Matrix(new Expression[,] { { a, 1, 0, 0 }, { 1, a, 1, 0 }, { 0, 1, a, 1 }, { 0, 0, 1, a } });\nDecompositions.Eigenvalues(m).Eigenvalues"),
+        new("An elliptic integral", "The Legendre form: the integral of 1/sqrt((1 - x^2)(1 - k^2 x^2)) is F(arcsin x, k); 1/sqrt(1 - x^4) reduces to F as well.", "nb",
+            "var k = Expression.Variable(\"k\");\nConsole.WriteLine(\"1/sqrt(1 - x^4): \" + (1 / Expression.Sqrt(1 - x * x * x * x)).Integrate(x).ToLatex());\n(1 / Expression.Sqrt((1 - x * x) * (1 - k * k * x * x))).Integrate(x)"),
+        new("Fourier transform with a double pole", "1/(1 + t^2)^2 gives (pi/2)(1 + |w|) e^(-|w|); 1/t^2 has the Hadamard finite part -pi |w|.", "nb",
+            "var w = Expression.Variable(\"w\");\nConsole.WriteLine(\"1/t^2: \" + Transforms.Fourier.Transform(1 / (t * t), t, w));\nTransforms.Fourier.Transform(1 / Expression.Pow(1 + t * t, 2), t, w)"),
     ];
 }
