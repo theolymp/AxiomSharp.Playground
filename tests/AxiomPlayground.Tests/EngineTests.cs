@@ -307,6 +307,8 @@ public class RecentFeatureGalleryTests
         var cell = Run("An elliptic integral");
         Xunit.Assert.True(cell.Errors.Count == 0, string.Join("; ", cell.Errors));
         Xunit.Assert.Equal(@"F\left(\arcsin x, k\right)", cell.Latex);
+        // the lemniscate integral through the imaginary-modulus transformation
+        Xunit.Assert.Contains(@"\frac{1}{\sqrt{2}} \cdot F\left(\arcsin\left(\frac{\sqrt{2} \cdot x}{\sqrt{1 + x^{2}}}\right)", cell.Console);
     }
 
     [Xunit.Fact]
@@ -315,6 +317,8 @@ public class RecentFeatureGalleryTests
         var cell = Run("Fourier transform with a double pole");
         Xunit.Assert.True(cell.Errors.Count == 0, string.Join("; ", cell.Errors));
         // (pi/2)(1 + |w|) e^(-|w|), printed expanded
+        Xunit.Assert.Contains(@"\pi \cdot \left|w\right|", cell.Console);   // 1/t^2 has the finite part -pi |w|
+        Xunit.Assert.Contains("1/t^2: -", cell.Console);
         Xunit.Assert.Equal(@"\frac{1}{2} \cdot \pi \cdot e^{-\left|w\right|} + \frac{1}{2} \cdot \pi \cdot \left|w\right| \cdot e^{-\left|w\right|}", cell.Latex);
     }
 }
