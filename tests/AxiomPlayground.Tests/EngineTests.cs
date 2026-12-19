@@ -306,8 +306,7 @@ public class RecentFeatureGalleryTests
     {
         var cell = Run("An elliptic integral");
         Xunit.Assert.True(cell.Errors.Count == 0, string.Join("; ", cell.Errors));
-        Xunit.Assert.Contains(@"\arcsin", cell.Latex);
-        Xunit.Assert.Contains("F", cell.Latex);
+        Xunit.Assert.Equal(@"F\left(\arcsin x, k\right)", cell.Latex);
     }
 
     [Xunit.Fact]
@@ -315,7 +314,7 @@ public class RecentFeatureGalleryTests
     {
         var cell = Run("Fourier transform with a double pole");
         Xunit.Assert.True(cell.Errors.Count == 0, string.Join("; ", cell.Errors));
-        Xunit.Assert.Contains(@"\pi", cell.Latex);
-        Xunit.Assert.Contains(@"e^{-\left|w\right|}", cell.Latex);
+        // (pi/2)(1 + |w|) e^(-|w|), printed expanded
+        Xunit.Assert.Equal(@"\frac{1}{2} \cdot \pi \cdot e^{-\left|w\right|} + \frac{1}{2} \cdot \pi \cdot \left|w\right| \cdot e^{-\left|w\right|}", cell.Latex);
     }
 }
