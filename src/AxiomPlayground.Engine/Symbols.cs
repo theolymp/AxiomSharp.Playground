@@ -72,6 +72,9 @@ public sealed class SymbolTable
         return result with { Pods = [Pod.Math("Notebook symbols used", used), .. result.Pods] };
     }
 
+    /// <summary>Cooperative <see cref="Query"/>, see <see cref="QueryEngine.RunAsync"/>.</summary>
+    public Task<QueryResult> QueryAsync(string input, RunBudget budget) => new QueryEngine().RunAsync(input, budget, Query);
+
     private static string LatexName(string name) => name.Length == 1 ? name : $@"\mathrm{{{name}}}";
 }
 

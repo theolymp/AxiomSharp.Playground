@@ -28,6 +28,7 @@
             <input class="formula" type="text" @bind="_query" @bind:event="oninput" spellcheck="false" autocomplete="off"
                    placeholder="Try: integrate x^2 sin x   or   solve x^2 - 5x + 6 = 0   or   plot sin x from 0 to 2pi" />
             <button class="btn primary" type="submit" disabled="@_busy">@(_busy ? "Working..." : "Compute")</button>
+            @if (_busy) { <button class="btn" type="button" @onclick="Stop" title="Cancels at the next safe point">Stop</button> }
         </form>
         <p class="hint">
             Keywords: <code>integrate</code>, <code>derivative of</code>, <code>solve</code>, <code>plot ... from a to b</code>,
@@ -42,7 +43,7 @@
         {
             int index = i;
             <NotebookCell Index="index + 1" Source="@_cells[index]" SourceChanged="s => _cells[index] = s"
-                          Result="@_results[index]" Busy="@(_runningCell == index)"
+                          Result="@_results[index]" Busy="@(_runningCell == index)" OnStop="Stop"
                           OnRun="() => RunCellAsync(index)" OnRemove="() => RemoveCell(index)" />
         }
         <div class="nb-actions">
@@ -105,22 +106,27 @@
 
     private void UseSymbol(string name) => _query = string.IsNullOrWhiteSpace(_query) ? name : _query.TrimEnd() + " " + name;
 
+    private CancellationTokenSource? _cts;
+
+    private void Stop() => _cts?.Cancel();
+
     private async Task RunQueryAsync()
     {
         _busy = true;
+        _cts = new CancellationTokenSource();
         StateHasChanged();
-        await Task.Yield();
-        await Task.Delay(15);
-        _result = _symbols.Query(_query);
+        await Task.Delay(15); // let the browser paint the busy state (and take a Stop click) before the computation blocks the thread
+        _result = await _symbols.QueryAsync(_query, new RunBudget(_cts.Token));
         _busy = false;
     }
 
     private async Task RunCellAsync(int index)
     {
         _runningCell = index;
+        _cts = new CancellationTokenSource();
         StateHasChanged();
-        await Task.Delay(30); // let the browser paint the busy state before the compile blocks the thread
-        _results[index] = _runner.Run(_cells[index], _results.Take(index));
+        await Task.Delay(30); // let the browser paint the busy state (and take a Stop click) before the compile blocks the thread
+        _results[index] = await _runner.RunAsync(_cells[index], _results.Take(index).ToList(), new RunBudget(_cts.Token));
         _symbols = SymbolTable.From(_results);
         _runningCell = -1;
     }

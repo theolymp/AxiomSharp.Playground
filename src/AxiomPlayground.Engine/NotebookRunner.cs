@@ -63,16 +63,63 @@ public sealed class NotebookRunner
     /// </summary>
     public CellResult Run(string code, IEnumerable<CellResult?>? above = null)
     {
+        var prepared = Prepare(code, above, out var failure);
+        return failure ?? Execute(prepared!);
+    }
+
+    /// <summary>
+    /// Like <see cref="Run"/>, but cooperative: it yields to the host before compiling and before running (so a UI can
+    /// repaint and handle a Stop click), stops when <paramref name="budget"/> is cancelled or exhausted, and lets the cell
+    /// code poll the budget with <c>CheckBudget()</c>. A cell that is already running (a tight loop) cannot be interrupted
+    /// on a single thread; a budget that ran out meanwhile is reported after the cell returned.
+    /// </summary>
+    public async Task<CellResult> RunAsync(string code, IEnumerable<CellResult?>? above, RunBudget budget)
+    {
+        await Task.Delay(1);
+        if (budget.Stopped is { } early) return Stopped(early, budget);
+        var prepared = Prepare(code, above, out var failure);
+        if (failure is not null) return failure;
+        await Task.Delay(1);
+        if (budget.Stopped is { } beforeRun) return Stopped(beforeRun, budget);
+        NotebookHelpers.Budget = budget;
+        try
+        {
+            var result = Execute(prepared!);
+            return budget.Stopped is { } late && result.Succeeded ? Stopped(late, budget) : result;
+        }
+        finally { NotebookHelpers.Budget = null; }
+    }
+
+    private static CellResult Stopped(string reason, RunBudget budget)
+        => new(null, null, "", [reason], budget.Elapsed);
+
+    private sealed record Prepared(byte[] Bytes, DateTime Started, IReadOnlyList<(NotebookSymbol Symbol, string Source)> Functions, Inherited Inherited);
+
+    private static Prepared? Prepare(string code, IEnumerable<CellResult?>? above, out CellResult? failure)
+    {
         var started = DateTime.UtcNow;
+        failure = null;
         code ??= "";
         if (string.IsNullOrWhiteSpace(code))
-            return new CellResult(null, null, "", ["The cell is empty."], TimeSpan.Zero);
+        {
+            failure = new CellResult(null, null, "", ["The cell is empty."], TimeSpan.Zero);
+            return null;
+        }
 
         var (names, functions, declared) = Analyze(code);
         var inherited = Inherit(above, declared);
         var (assemblyBytes, errors) = Compile(code, names, inherited.Prelude);
-        if (assemblyBytes is null) return new CellResult(null, null, "", errors, DateTime.UtcNow - started);
+        if (assemblyBytes is null)
+        {
+            failure = new CellResult(null, null, "", errors, DateTime.UtcNow - started);
+            return null;
+        }
+        return new Prepared(assemblyBytes, started, functions, inherited);
+    }
 
+    private static CellResult Execute(Prepared p)
+    {
+        var (assemblyBytes, started, functions, inherited) = (p.Bytes, p.Started, p.Functions, p.Inherited);
         var writer = new StringWriter();
         var previous = Console.Out;
         object? value = null;
@@ -83,6 +130,10 @@ public sealed class NotebookRunner
             NotebookHelpers.Scope = inherited.Values;
             var assembly = Assembly.Load(assemblyBytes);
             value = assembly.GetType("__Cell")!.GetMethod("__Run")!.Invoke(null, null);
+        }
+        catch (TargetInvocationException ex) when (ex.InnerException is OperationCanceledException)
+        {
+            return new CellResult(null, null, writer.ToString(), [NotebookHelpers.Budget?.Stopped ?? "The cell was cancelled."], DateTime.UtcNow - started);
         }
         catch (TargetInvocationException ex)
         {

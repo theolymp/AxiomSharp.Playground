@@ -3,6 +3,7 @@
         <span class="cell-index">In [@Index]</span>
         <span class="spacer"></span>
         <button class="btn small primary" @onclick="RunAsync" disabled="@Busy">@(Busy ? "Running..." : "Run")</button>
+        @if (Busy) { <button class="btn small" @onclick="() => OnStop.InvokeAsync()" title="Cancels at the next safe point">Stop</button> }
         <button class="btn small" @onclick="() => OnRemove.InvokeAsync()" title="Remove this cell">Remove</button>
     </div>
     <textarea class="code" rows="@Math.Max(3, Source.Count(c => c == '\n') + 2)" spellcheck="false"
@@ -46,6 +47,7 @@
     [Parameter] public string Source { get; set; } = "";
     [Parameter] public EventCallback<string> SourceChanged { get; set; }
     [Parameter] public EventCallback OnRemove { get; set; }
+    [Parameter] public EventCallback OnStop { get; set; }
     [Parameter] public EventCallback OnRun { get; set; }
     [Parameter] public CellResult? Result { get; set; }
     [Parameter] public bool Busy { get; set; }

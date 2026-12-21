@@ -104,10 +104,19 @@ declares itself shadows the inherited one; assignments to an inherited variable 
 never-run cell contributes nothing and does not disturb the others. Changing a cell does not re-run the cells below it:
 run them again to pick up the change (they stay stale until then).
 
+## Time budget and Stop
+
+Cell and formula-line runs have a cooperative time budget of 10 s (`RunBudget.DefaultLimit`) and a Stop button. The run
+yields to the browser before compiling and before executing, so a Stop click (or the budget) is honoured at those
+points; a run that exceeds the budget while it computes is reported as exceeded after it returns. Cell code can poll in
+long loops with `CheckBudget()`, which throws when Stop was pressed or the budget is used up. Honest limit: the browser
+runs .NET on one thread, so a tight loop inside user code (or a long solver call) without `CheckBudget()` cannot be
+interrupted; that needs a Web Worker, which is not implemented.
+
 ## Next
 
 * IntelliSense (Roslyn completion service) in the cell editor.
-* Run Roslyn and the solver in a web worker (needs multithreading or a separate worker app) for cancellation.
+* Run Roslyn and the solver in a web worker (needs multithreading or a separate worker app) for hard cancellation.
 * Domains and guards in the symbol table (it lists names, types and values only), embeddable "try it" links for the AxiomSharp docs.
 * Limits, series, systems of equations, matrices and more result kinds in the formula line.
 * Trimming once the library is trim-safe.

@@ -34,6 +34,20 @@ public sealed class QueryEngine(IFormulaParser? parser = null)
         }
     }
 
+    /// <summary>
+    /// Cooperative variant of <see cref="Run"/>: yields to the host before and after the computation (UI repaint, Stop
+    /// click), honours <paramref name="budget"/> before it starts, and reports a budget that ran out meanwhile instead of
+    /// the result. The computation itself runs on the calling thread and cannot be interrupted.
+    /// </summary>
+    public async Task<QueryResult> RunAsync(string input, RunBudget budget, Func<string, QueryResult>? run = null)
+    {
+        await Task.Delay(1);
+        if (budget.Stopped is { } early) return new QueryResult(input, null, null, [], early);
+        var result = (run ?? Run)(input);
+        await Task.Delay(1);
+        return budget.Stopped is { } late && !result.IsError ? new QueryResult(input, result.Intent, null, [], late) : result;
+    }
+
     private QueryResult Execute(string input, Intent intent) => intent.Kind switch
     {
         IntentKind.Differentiate => Differentiate(input, intent),

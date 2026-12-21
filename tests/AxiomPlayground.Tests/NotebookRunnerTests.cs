@@ -87,4 +87,40 @@ public class NotebookRunnerTests
         Assert.Equal("7", c.Text);
         Assert.DoesNotContain(SymbolTable.From([a, bad, c]).Defined, s => s.Name == "q");
     }
+
+    [Fact]
+    public async Task AsyncRunMatchesSyncRun()
+    {
+        var r = await _runner.RunAsync("var a = 20;\na + 22", null, new RunBudget(CancellationToken.None));
+        Assert.True(r.Succeeded, string.Join("; ", r.Errors));
+        Assert.Equal("42", r.Text);
+    }
+
+    [Fact]
+    public async Task CancelledBeforeStartDoesNotRun()
+    {
+        using var cts = new CancellationTokenSource();
+        cts.Cancel();
+        var r = await _runner.RunAsync("1 + 1", null, new RunBudget(cts.Token));
+        Assert.False(r.Succeeded);
+        Assert.Equal("Stopped.", r.Errors[0]);
+        var q = await new SymbolTable().QueryAsync("integrate x^2", new RunBudget(cts.Token));
+        Assert.True(q.IsError);
+    }
+
+    [Fact]
+    public async Task CellPollingTheBudgetStopsWhenTimeIsUp()
+    {
+        var r = await _runner.RunAsync("while (true) { CheckBudget(); }", null, new RunBudget(CancellationToken.None, TimeSpan.FromMilliseconds(300)));
+        Assert.False(r.Succeeded);
+        Assert.Contains("time budget", r.Errors[0]);
+    }
+
+    [Fact]
+    public async Task BudgetExceededByAFiniteCellIsReported()
+    {
+        var r = await _runner.RunAsync("System.Threading.Thread.Sleep(200); 1", null, new RunBudget(CancellationToken.None, TimeSpan.FromMilliseconds(50)));
+        Assert.False(r.Succeeded);
+        Assert.Contains("time budget", r.Errors[0]);
+    }
 }
