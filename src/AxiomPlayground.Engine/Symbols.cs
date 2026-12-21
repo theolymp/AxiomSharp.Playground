@@ -9,8 +9,8 @@ public sealed record NotebookSymbol(string Name, SymbolKind Kind, string Type, s
 
 /// <summary>
 /// The names defined by the notebook cells: every top-level local variable and local function of a cell that ran
-/// successfully, plus the predefined names. The values are a snapshot taken when the cell ran; cells stay independent
-/// of each other, but the formula line can use the expression-valued symbols (<c>f</c> defined in a cell, then
+/// successfully, plus the predefined names. The values are a snapshot taken when the cell ran; cells below see them
+/// (see <see cref="NotebookRunner.Run"/>), and the formula line can use the expression-valued symbols (<c>f</c> defined in a cell, then
 /// <c>integrate f</c> in the formula line).
 /// </summary>
 public sealed class SymbolTable

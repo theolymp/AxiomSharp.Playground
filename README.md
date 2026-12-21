@@ -96,9 +96,17 @@ strips keywords (`integrate`, `from a to b`, `=`) before the text reaches the pa
 * Compiler error messages for cells that end in an unfinished expression can mention the generated `return`.
 * Results are only as good as the alpha library.
 
+## Shared state between cells
+
+A cell sees the top-level variables and local functions of the cells above it, as they were the last time those
+cells ran successfully (the symbol table shows them). Rules: later cells override earlier ones; a name a cell
+declares itself shadows the inherited one; assignments to an inherited variable stay local to the cell; a failed or
+never-run cell contributes nothing and does not disturb the others. Changing a cell does not re-run the cells below it:
+run them again to pick up the change (they stay stale until then).
+
 ## Next
 
-* Monaco editor with IntelliSense (Roslyn completion service) and a notebook that shares state between cells.
+* IntelliSense (Roslyn completion service) in the cell editor.
 * Run Roslyn and the solver in a web worker (needs multithreading or a separate worker app) for cancellation.
 * Domains and guards in the symbol table (it lists names, types and values only), embeddable "try it" links for the AxiomSharp docs.
 * Limits, series, systems of equations, matrices and more result kinds in the formula line.

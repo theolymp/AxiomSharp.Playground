@@ -53,4 +53,38 @@ public class NotebookRunnerTests
         var r = _runner.Run("P(\"x^2 sin x\").Integrate(x)");
         Assert.True(r.Succeeded, string.Join("; ", r.Errors));
     }
+
+    [Fact]
+    public void LaterCellSeesVariablesAndFunctionsOfEarlierCells()
+    {
+        var a = _runner.Run("var a = 20;\nint Twice(int v) => v * 2;\nvar f = x * x;");
+        var b = _runner.Run("Twice(a) + 2", [a]);
+        Assert.True(b.Succeeded, string.Join("; ", b.Errors));
+        Assert.Equal("42", b.Text);
+        var c = _runner.Run("f.Differentiate(x)", [a, b]);
+        Assert.True(c.Succeeded, string.Join("; ", c.Errors));
+    }
+
+    [Fact]
+    public void RedefinitionInALaterCellShadowsAndLastDefinitionWins()
+    {
+        var a = _runner.Run("var a = 1;");
+        var b = _runner.Run("var a = 5;\na", [a]);
+        Assert.Equal("5", b.Text);
+        var c = _runner.Run("a", [a, b]);
+        Assert.Equal("5", c.Text);
+        Assert.Equal("1", _runner.Run("a", [a]).Text);
+    }
+
+    [Fact]
+    public void FailedMiddleCellDoesNotPoisonTheState()
+    {
+        var a = _runner.Run("var a = 7;");
+        var bad = _runner.Run("var q = a / 0;\nq", [a]);
+        Assert.False(bad.Succeeded);
+        var c = _runner.Run("a", [a, bad]);
+        Assert.True(c.Succeeded, string.Join("; ", c.Errors));
+        Assert.Equal("7", c.Text);
+        Assert.DoesNotContain(SymbolTable.From([a, bad, c]).Defined, s => s.Name == "q");
+    }
 }

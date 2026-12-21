@@ -47,7 +47,7 @@
         }
         <div class="nb-actions">
             <button class="btn" @onclick="AddCell">Add cell</button>
-            <span class="hint">Ctrl+Enter runs a cell. Cells are C# bodies: the last expression is the result. <code>x</code>, <code>y</code>, <code>z</code> and <code>P("x^2")</code> are predefined.</span>
+            <span class="hint">Ctrl+Enter runs a cell. Cells see the variables and functions of the cells above (as of their last run; re-run the cells below after a change). Cells are C# bodies: the last expression is the result. <code>x</code>, <code>y</code>, <code>z</code> and <code>P("x^2")</code> are predefined.</span>
         </div>
         <SymbolPanel Table="_symbols" />
     }
@@ -120,7 +120,7 @@
         _runningCell = index;
         StateHasChanged();
         await Task.Delay(30); // let the browser paint the busy state before the compile blocks the thread
-        _results[index] = _runner.Run(_cells[index]);
+        _results[index] = _runner.Run(_cells[index], _results.Take(index));
         _symbols = SymbolTable.From(_results);
         _runningCell = -1;
     }

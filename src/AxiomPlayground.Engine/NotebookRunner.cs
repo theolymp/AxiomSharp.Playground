@@ -20,6 +20,12 @@ public sealed record CellResult(string? Latex, string? Text, string Console, IRe
 
     /// <summary>Top-level variables and local functions the cell defines, with the values they had at the end of the cell.</summary>
     public IReadOnlyList<NotebookSymbol> Symbols { get; init; } = [];
+
+    /// <summary>Values of <see cref="Symbols"/> that later cells can use (only variables with a public runtime type).</summary>
+    internal IReadOnlyDictionary<string, object?> Values { get; init; } = new Dictionary<string, object?>();
+
+    /// <summary>Source of the local functions the cell defines; later cells get them in front of their own code.</summary>
+    internal IReadOnlyList<(string Name, string Source)> FunctionSources { get; init; } = [];
 }
 
 /// <summary>
@@ -50,15 +56,21 @@ public sealed class NotebookRunner
     private static IReadOnlyList<MetadataReference>? _references;
     private static readonly object Gate = new();
 
-    public CellResult Run(string code)
+    /// <summary>
+    /// Runs a cell. <paramref name="above"/> are the results of the cells above it (null entries: not run or failed);
+    /// their variables and local functions are visible to this cell, later cells override earlier ones, and a name the
+    /// cell declares itself shadows the inherited one. Assignments to an inherited variable stay local to the cell.
+    /// </summary>
+    public CellResult Run(string code, IEnumerable<CellResult?>? above = null)
     {
         var started = DateTime.UtcNow;
         code ??= "";
         if (string.IsNullOrWhiteSpace(code))
             return new CellResult(null, null, "", ["The cell is empty."], TimeSpan.Zero);
 
-        var (names, functions) = Analyze(code);
-        var (assemblyBytes, errors) = Compile(code, names);
+        var (names, functions, declared) = Analyze(code);
+        var inherited = Inherit(above, declared);
+        var (assemblyBytes, errors) = Compile(code, names, inherited.Prelude);
         if (assemblyBytes is null) return new CellResult(null, null, "", errors, DateTime.UtcNow - started);
 
         var writer = new StringWriter();
@@ -68,6 +80,7 @@ public sealed class NotebookRunner
         {
             Console.SetOut(writer);
             NotebookHelpers.Captured.Clear();
+            NotebookHelpers.Scope = inherited.Values;
             var assembly = Assembly.Load(assemblyBytes);
             value = assembly.GetType("__Cell")!.GetMethod("__Run")!.Invoke(null, null);
         }
@@ -87,7 +100,10 @@ public sealed class NotebookRunner
         ExprNode? tree = value is Expression expr and not (AxiomSharp.LinearAlgebra.Matrix or AxiomSharp.LinearAlgebra.Vector) ? ExprTree.Build(expr) : null;
         return new CellResult(latex, text, writer.ToString(), [], DateTime.UtcNow - started, tree)
         {
-            Symbols = [.. NotebookHelpers.Captured.Select(c => Symbol(c.Name, c.Value)), .. functions],
+            Symbols = [.. NotebookHelpers.Captured.Select(c => Symbol(c.Name, c.Value)), .. functions.Select(f => f.Symbol)],
+            Values = NotebookHelpers.Captured.Where(c => c.Value is not null && CSharpTypeName(c.Value.GetType()) is not null)
+                .GroupBy(c => c.Name).ToDictionary(g => g.Key, g => g.Last().Value),
+            FunctionSources = [.. functions.Select(f => (f.Symbol.Name, f.Source))],
         };
     }
 
@@ -117,27 +133,82 @@ public sealed class NotebookRunner
         => string.Concat(names.Select(n => $"__Capture(\"{n}\", (object)({n}));"));
 
     /// <summary>Names of the top-level variables (with initializer) and the local functions of a cell.</summary>
-    private static (IReadOnlyList<string> Variables, IReadOnlyList<NotebookSymbol> Functions) Analyze(string code)
+    private static (IReadOnlyList<string> Variables, IReadOnlyList<(NotebookSymbol Symbol, string Source)> Functions, ISet<string> Declared) Analyze(string code)
     {
         var tree = CSharpSyntaxTree.ParseText("class C { object M() {\n" + code + "\n} }", new CSharpParseOptions(LanguageVersion.Latest));
         var body = tree.GetRoot().DescendantNodes().OfType<MethodDeclarationSyntax>().FirstOrDefault()?.Body;
         var variables = new List<string>();
-        var functions = new List<NotebookSymbol>();
-        if (body is null) return (variables, functions);
+        var functions = new List<(NotebookSymbol, string)>();
+        var declared = new HashSet<string>(StringComparer.Ordinal);
+        if (body is null) return (variables, functions, declared);
         foreach (var statement in body.Statements)
         {
             if (statement is LocalDeclarationStatementSyntax { UsingKeyword.RawKind: 0 } local)
             {
+                foreach (var d in local.Declaration.Variables) declared.Add(d.Identifier.ValueText);
                 foreach (var d in local.Declaration.Variables)
                     if (d.Initializer is not null && !variables.Contains(d.Identifier.ValueText)) variables.Add(d.Identifier.ValueText);
             }
             else if (statement is LocalFunctionStatementSyntax fn)
             {
                 var signature = $"{fn.ReturnType} {fn.Identifier.ValueText}{fn.ParameterList}";
-                functions.Add(new NotebookSymbol(fn.Identifier.ValueText, SymbolKind.Function, "Function", signature, null, 0));
+                declared.Add(fn.Identifier.ValueText);
+                functions.Add((new NotebookSymbol(fn.Identifier.ValueText, SymbolKind.Function, "Function", signature, null, 0), fn.ToFullString()));
             }
         }
-        return (variables, functions);
+        return (variables, functions, declared);
+    }
+
+    private sealed record Inherited(string Prelude, IReadOnlyDictionary<string, object?> Values);
+
+    /// <summary>Builds the declarations (functions first, then variables read from <see cref="NotebookHelpers.Scope"/>) of the cells above.</summary>
+    private static Inherited Inherit(IEnumerable<CellResult?>? above, ISet<string> declared)
+    {
+        var values = new Dictionary<string, object?>(StringComparer.Ordinal);
+        var functions = new Dictionary<string, string>(StringComparer.Ordinal);
+        foreach (var r in above ?? [])
+        {
+            if (r is null || !r.Succeeded) continue;
+            foreach (var (name, value) in r.Values) { values[name] = value; functions.Remove(name); }
+            foreach (var (name, source) in r.FunctionSources) { functions[name] = source; values.Remove(name); }
+        }
+        var sb = new StringBuilder();
+        foreach (var (name, source) in functions)
+            if (!declared.Contains(name)) sb.Append(source).Append('\n');
+        var kept = new Dictionary<string, object?>(StringComparer.Ordinal);
+        foreach (var (name, value) in values)
+        {
+            if (declared.Contains(name) || value is null || CSharpTypeName(value.GetType()) is not { } type) continue;
+            kept[name] = value;
+            sb.Append(type).Append(' ').Append(name).Append(" = (").Append(type).Append(")__Get(\"").Append(name).Append("\");");
+        }
+        return new Inherited(sb.ToString(), kept);
+    }
+
+    /// <summary>C# name of a type cell code can spell, or null for non-public and compiler-generated types.</summary>
+    private static string? CSharpTypeName(Type t)
+    {
+        if (!t.IsVisible || t.IsPointer || t.IsByRef) return null;
+        if (t.IsArray) return CSharpTypeName(t.GetElementType()!) is { } e ? e + "[" + new string(',', t.GetArrayRank() - 1) + "]" : null;
+        var args = t.IsGenericType ? t.GetGenericArguments() : [];
+        var names = new List<string>();
+        foreach (var a in args)
+        {
+            if (CSharpTypeName(a) is not { } n) return null;
+            names.Add(n);
+        }
+        if (t.IsNested)
+        {
+            if (CSharpTypeName(t.DeclaringType!) is not { } outer) return null;
+            return outer + "." + Simple(t);
+        }
+        return "global::" + t.Namespace + "." + Simple(t);
+
+        string Simple(Type x)
+        {
+            int tick = x.Name.IndexOf('`');
+            return tick < 0 ? x.Name : x.Name[..tick] + "<" + string.Join(", ", names) + ">";
+        }
     }
 
     private static NotebookSymbol Symbol(string name, object? value)
@@ -165,15 +236,15 @@ public sealed class NotebookRunner
         return name[..tick] + "<" + string.Join(", ", t.GetGenericArguments().Select(a => a.Name)) + ">";
     }
 
-    private static (byte[]? Bytes, IReadOnlyList<string> Errors) Compile(string code, IReadOnlyList<string> names)
+    private static (byte[]? Bytes, IReadOnlyList<string> Errors) Compile(string code, IReadOnlyList<string> names, string prelude)
     {
         // with the capture of the variables first; a cell the capture code does not fit (ref structs, ...) runs without it
-        var withCapture = names.Count > 0 ? TryCompile(code, CaptureStatement(names)) : (null, []);
+        var withCapture = names.Count > 0 ? TryCompile(code, CaptureStatement(names), prelude) : (null, []);
         if (withCapture.Bytes is not null) return withCapture;
-        return TryCompile(code, "");
+        return TryCompile(code, "", prelude);
     }
 
-    private static (byte[]? Bytes, IReadOnlyList<string> Errors) TryCompile(string code, string capture)
+    private static (byte[]? Bytes, IReadOnlyList<string> Errors) TryCompile(string code, string capture, string prelude)
     {
         var candidates = new List<string>();
         var rewritten = ReturnLastExpression(code, capture);
@@ -183,7 +254,7 @@ public sealed class NotebookRunner
         IReadOnlyList<string> lastErrors = [];
         foreach (var body in candidates)
         {
-            var tree = CSharpSyntaxTree.ParseText(Header + "\n" + body + "\n} }", new CSharpParseOptions(LanguageVersion.Latest));
+            var tree = CSharpSyntaxTree.ParseText(Header + prelude + "\n" + body + "\n} }", new CSharpParseOptions(LanguageVersion.Latest));
             var compilation = CSharpCompilation.Create(
                 "Cell" + Guid.NewGuid().ToString("N"),
                 [tree],
