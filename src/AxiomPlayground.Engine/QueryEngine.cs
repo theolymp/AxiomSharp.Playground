@@ -39,6 +39,7 @@ public sealed class QueryEngine(IFormulaParser? parser = null)
         IntentKind.Differentiate => Differentiate(input, intent),
         IntentKind.Integrate => Integrate(input, intent),
         IntentKind.Solve => Solve(input, intent),
+        IntentKind.System => EquationSystem(input, intent),
         IntentKind.Plot => Plot(input, intent),
         IntentKind.Factor => Factor(input, intent),
         IntentKind.Expand => Transform(input, intent, "Expanded form", e => HasTrig(e) ? e.TrigExpand() : e.Expand().Simplify()),
@@ -419,6 +420,26 @@ public sealed class QueryEngine(IFormulaParser? parser = null)
             : result.TransformationSteps.Select(t => new StepView(0, t, null)).ToList();
         if (steps.Count > 0) pods.Add(Pod.Worked("Worked steps", steps));
         return Card(input, intent, eq, pods);
+    }
+
+    private QueryResult EquationSystem(string input, Intent intent)
+    {
+        var sides = intent.Operands.Select(o => IntentDetector.SplitEquation(o)).Select(p => (L: _parser.Parse(p.Left), R: _parser.Parse(p.Right))).ToArray();
+        var zeros = sides.Select(p => p.R.IsZero ? p.L : p.L - p.R).ToArray();
+        var names = zeros.SelectMany(e => e.GetVariables()).Distinct().Order().ToArray();
+        if (names.Length != zeros.Length)
+            throw new ArgumentException($"A system needs as many unknowns as equations ({zeros.Length} equations, {names.Length} unknowns).");
+        string head = string.Join(@",\quad ", sides.Select(p => $"{p.L.ToLatex()} = {p.R.ToLatex()}"));
+        var captured = Steps.Capture(() => new EquationSolver().SolveSystem(zeros, names));
+        var result = captured.Value;
+        var pods = new List<Pod>();
+        if (result.Solutions.IsEmpty || result.Solutions.Length != names.Length)
+            pods.Add(Pod.Note("Solution", "No unique solution found (the system may be singular, inconsistent or outside this solver)."));
+        else
+            pods.Add(Pod.Math("Solution", string.Join(@",\quad ", names.Zip(result.Solutions, (n, s) => $"{n} = {s.Simplify().ToLatex()}"))));
+        pods.Add(Pod.Note("Method", result.Method));
+        if (captured.Steps.Count > 0) pods.Add(Pod.Worked("Worked steps", captured.Steps.Select(ToView).ToList()));
+        return Card(input, intent, head, pods);
     }
 
     private QueryResult Plot(string input, Intent intent)

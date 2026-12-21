@@ -3,7 +3,7 @@ using System.Text.RegularExpressions;
 namespace AxiomPlayground.Engine;
 
 /// <summary>What the user wants done with the formula.</summary>
-public enum IntentKind { Evaluate, Simplify, Expand, Factor, Differentiate, Integrate, Solve, Plot, Reduce, Limit, Series, Matrix, Statistics, Ode }
+public enum IntentKind { Evaluate, Simplify, Expand, Factor, Differentiate, Integrate, Solve, Plot, Reduce, Limit, Series, Matrix, Statistics, Ode, System }
 
 /// <summary>
 /// A detected request. <see cref="Operands"/> are formula texts (several only for plots);
@@ -89,6 +89,12 @@ public static class IntentDetector
         // y' or y'' in an equation (with or without "solve"): an ordinary differential equation; conditions follow after commas
         if ((kind is null or IntentKind.Solve) && OdeDerivative.IsMatch(body))
             return new Intent(IntentKind.Ode, [body.Trim()]);
+        // several equations separated by commas or semicolons (solve x + y = 3, x - y = 1): a system
+        if (kind is null or IntentKind.Solve)
+        {
+            var eqs = SplitTopLevel(body.Replace(';', ','), ',');
+            if (eqs.Count >= 2 && eqs.All(IsEquation)) return new Intent(IntentKind.System, eqs);
+        }
         string? lo = null, hi = null;
         if (kind == IntentKind.Limit && LimitPoint.Match(body) is { Success: true } lp)
         {

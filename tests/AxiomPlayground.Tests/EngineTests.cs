@@ -199,6 +199,32 @@ public class MatrixTests
     }
 }
 
+public class SystemAndGalleryCommandTests
+{
+    private readonly AxiomPlayground.Engine.QueryEngine _engine = new();
+
+    // x + y = 3 and x - y = 1: adding gives x = 2, so y = 1. det [[1,2],[3,4]] = 4 - 6 = -2; eigenvalues of [[2,1],[1,2]] are 1 and 3;
+    // inverse of [[1,2],[3,4]] = (1/-2)[[4,-2],[-3,1]] = [[-2,1],[3/2,-1/2]]; sin x / x -> 1.
+    [Xunit.Theory]
+    [Xunit.InlineData("solve x + y = 3, x - y = 1", "Solution", @"x = 2,\quad y = 1")]
+    [Xunit.InlineData("2x + y = 5; x - y = 1", "Solution", @"x = 2,\quad y = 1")]
+    [Xunit.InlineData("det [[1, 2], [3, 4]]", "Determinant", @"\det A = -2")]
+    [Xunit.InlineData("eigenvalues [[2, 1], [1, 2]]", "Eigenvalues", @"\lambda = 3,\quad \lambda = 1")]
+    [Xunit.InlineData("limit sin(x)/x as x -> 0", "Limit", "= 1")]
+    public void Exact_results(string query, string pod, string expected)
+    {
+        var r = _engine.Run(query);
+        Xunit.Assert.Contains(r.Pods, p => p.Title == pod && (p.Latex ?? "").Contains(expected, System.StringComparison.Ordinal));
+    }
+
+    [Xunit.Fact]
+    public void Gallery_inverse_example_runs()
+    {
+        var r = _engine.Run(AxiomPlayground.Engine.Examples.All.First(e => e.Title == "Inverse matrix").Text);
+        Xunit.Assert.Contains(r.Pods, p => p.Title == "Inverse" && (p.Latex ?? "").Contains(@"\frac{3}{2}", System.StringComparison.Ordinal));
+    }
+}
+
 public class StatisticsTests
 {
     private readonly AxiomPlayground.Engine.QueryEngine _engine = new();

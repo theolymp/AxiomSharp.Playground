@@ -5,6 +5,8 @@ entirely client-side (Blazor WebAssembly, .NET 10): no server, so it can be host
 
 * **Ask** tab: a formula line. Type `x^2 sin x`, `integrate x^2 sin x`, `derivative of e^x cos x`,
   `solve x^2 - 5x + 6 = 0`, `plot sin x from 0 to 2pi`, `factor x^4 - 1`, `expand (x+1)^5`,
+  `limit sin(x)/x as x -> 0`, `taylor series of e^x at 0 to order 5`, `solve x + y = 3, x - y = 1` (a system of equations),
+  `det [[1, 2], [3, 4]]`, `inverse [[1, 2], [3, 4]]`, `eigenvalues [[2, 1], [1, 2]]` (matrices),
   `y'' + y = 0, y(0) = 1, y'(0) = 0` (a differential equation: `y'`, `y''`, ... with optional initial or boundary values). A small rule-based intent
   detector picks the AxiomSharp call; the result card shows the interpreted input, the result typeset with KaTeX,
   worked steps (from `Steps.Capture`), a decimal approximation and an SVG plot where it fits.
