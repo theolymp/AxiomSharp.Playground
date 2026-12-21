@@ -1,0 +1,50 @@
+// Offline support: caches every published asset listed in the generated manifest (service-worker-assets.js).
+// The cache name carries the manifest version, which changes with every deployment whose files differ, so a new
+// deployment installs a fresh cache and the activate step deletes the old ones.
+// Paths are resolved against the scope of this worker, so the app works under any base path
+// (the docs site serves it below /<repository>/playground/ and rewrites <base href> in index.html after the build).
+self.importScripts('./service-worker-assets.js');
+self.addEventListener('install', event => event.waitUntil(onInstall(event)));
+self.addEventListener('activate', event => event.waitUntil(onActivate(event)));
+self.addEventListener('fetch', event => event.respondWith(onFetch(event)));
+
+const cacheNamePrefix = 'offline-cache-';
+const cacheName = `${cacheNamePrefix}${self.assetsManifest.version}`;
+const offlineAssetsInclude = [/\.dll$/, /\.pdb$/, /\.wasm$/, /\.html$/, /\.js$/, /\.json$/, /\.css$/, /\.woff2?$/, /\.png$/, /\.jpe?g$/, /\.gif$/, /\.ico$/, /\.svg$/, /\.blat$/, /\.dat$/, /\.webmanifest$/];
+const offlineAssetsExclude = [/^service-worker\.js$/];
+
+const baseUrl = new URL(self.registration.scope);
+const manifestUrlList = self.assetsManifest.assets.map(asset => new URL(asset.url, baseUrl).href);
+
+async function onInstall(event) {
+    console.info('Service worker: install', cacheName);
+    // No integrity check: index.html is rewritten (base path) after the manifest was generated, and the framework files
+    // carry their content hash in their names.
+    const assetsRequests = self.assetsManifest.assets
+        .filter(asset => offlineAssetsInclude.some(pattern => pattern.test(asset.url)))
+        .filter(asset => !offlineAssetsExclude.some(pattern => pattern.test(asset.url)))
+        .map(asset => new Request(new URL(asset.url, baseUrl), { cache: 'no-cache' }));
+    const cache = await caches.open(cacheName);
+    await cache.addAll(assetsRequests);
+}
+
+async function onActivate(event) {
+    console.info('Service worker: activate', cacheName);
+    const cacheKeys = await caches.keys();
+    await Promise.all(cacheKeys
+        .filter(key => key.startsWith(cacheNamePrefix) && key !== cacheName)
+        .map(key => caches.delete(key)));
+}
+
+async function onFetch(event) {
+    if (event.request.method !== 'GET') return fetch(event.request);
+    let request = event.request;
+    if (request.mode === 'navigate') {
+        // single-page app: every navigation inside the scope is answered with the cached index.html
+        const url = new URL(request.url);
+        if (url.href.startsWith(baseUrl.href)) request = new Request(new URL('index.html', baseUrl));
+    }
+    const cache = await caches.open(cacheName);
+    const cached = await cache.match(request);
+    return cached || fetch(event.request);
+}

@@ -4,9 +4,14 @@
     <InvariantGlobalization>true</InvariantGlobalization>
     <!-- Roslyn and AxiomSharp reflect over assemblies at run time and the notebook needs their full metadata. -->
     <PublishTrimmed>false</PublishTrimmed>
+    <ServiceWorkerAssetsManifest>service-worker-assets.js</ServiceWorkerAssetsManifest>
     <BlazorEnableTimeZoneSupport>false</BlazorEnableTimeZoneSupport>
     <BlazorWebAssemblyJiterpreter>true</BlazorWebAssemblyJiterpreter>
   </PropertyGroup>
+  <ItemGroup>
+    <!-- Offline use: publish generates service-worker-assets.js (the manifest) and ships service-worker.published.js as service-worker.js. -->
+    <ServiceWorker Include="wwwroot/service-worker.js" PublishedContent="wwwroot/service-worker.published.js" />
+  </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly" />
     <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly.DevServer" PrivateAssets="all" />

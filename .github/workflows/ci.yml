@@ -55,6 +55,12 @@ jobs:
         working-directory: AxiomSharp.Playground
         run: dotnet test -c Release -nodeReuse:false
 
+      - name: Publish and check the offline manifest
+        working-directory: AxiomSharp.Playground
+        run: |
+          dotnet publish src/AxiomPlayground.Web -c Release -nodeReuse:false -o out
+          bash tools/check-offline.sh out/wwwroot
+
       - name: Rebuild the documentation site
         if: github.event_name == 'push' && env.DISPATCH_TOKEN != ''
         run: |

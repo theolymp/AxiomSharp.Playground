@@ -21,6 +21,12 @@ entirely client-side (Blazor WebAssembly, .NET 10): no server, so it can be host
   Variables that hold an expression can be used by name in the formula line: after a cell `var f = x * x * Expression.Sin(x);`,
   `derivative of f` differentiates it and the card lists the symbols used. Values are a snapshot from the cell's last run;
   cells still do not see each other's variables.
+* **Offline use**: the published site installs a service worker (`wwwroot/service-worker.published.js`, shipped as
+  `service-worker.js`) that caches every file of the build, listed in the manifest `service-worker-assets.js` that
+  `dotnet publish` generates. After one visit the playground starts without a network. The cache name carries the manifest
+  version, so a new deployment installs a fresh cache and the activate step deletes the old one; the new version takes over
+  when all tabs of the old one are closed (or after a reload once the new worker is installed). Paths are resolved against
+  the worker's scope, so it works below any base path. `dotnet run` uses a development worker that caches nothing.
 * **Share link**: the current input (formula line or notebook cells) is stored in the URL fragment (`#s=...`).
   Opening such a link restores the state and runs a formula-line query. Notebook cells are never run automatically.
 * **Examples** tab: a gallery of ready-made inputs.
@@ -48,6 +54,14 @@ dotnet test                                   # parser, intent detector, engine,
 dotnet run --project src/AxiomPlayground.Web  # http://localhost:5000 (see the console for the port)
 dotnet publish src/AxiomPlayground.Web -c Release -o out   # static files in out/wwwroot
 ```
+
+`bash tools/check-offline.sh out/wwwroot` verifies the offline parts of a publish (manifest present, versioned worker,
+every listed file exists); CI runs it after the tests.
+
+Manual offline check (Chromium): open the site once and wait for the console message `Service worker: install`; in DevTools,
+Application > Service Workers shows it as activated and Application > Cache Storage holds one `offline-cache-<version>`.
+Tick "Offline" (Network tab) and reload: the page, a formula-line query and the notebook still work. After a new deployment
+reload twice (or close all tabs once): Cache Storage then holds only the new `offline-cache-<version>`.
 
 `global.json` pins SDK 10. The wasm-tools workload is not needed (no AOT).
 When hosting below a path, change `<base href="/" />` in `out/wwwroot/index.html` to the sub-path.
@@ -88,7 +102,7 @@ strips keywords (`integrate`, `from a to b`, `=`) before the text reaches the pa
 * Run Roslyn and the solver in a web worker (needs multithreading or a separate worker app) for cancellation.
 * Domains and guards in the symbol table (it lists names, types and values only), embeddable "try it" links for the AxiomSharp docs.
 * Limits, series, systems of equations, matrices and more result kinds in the formula line.
-* A service worker for offline use; trimming once the library is trim-safe.
+* Trimming once the library is trim-safe.
 
 ## License
 

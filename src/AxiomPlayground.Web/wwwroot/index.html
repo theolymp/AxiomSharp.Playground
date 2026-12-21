@@ -22,5 +22,9 @@
     <script src="lib/katex/katex.min.js"></script>
     <script src="js/interop.js"></script>
     <script src="_framework/blazor.webassembly.js"></script>
+    <script>
+        // offline use: the service worker caches the published files (the dev server serves a no-op worker)
+        if ('serviceWorker' in navigator) navigator.serviceWorker.register('service-worker.js', { updateViaCache: 'none' });
+    </script>
 </body>
 </html>
