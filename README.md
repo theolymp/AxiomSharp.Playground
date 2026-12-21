@@ -15,7 +15,7 @@ entirely client-side (Blazor WebAssembly, .NET 10): no server, so it can be host
   typeset when it is an `Expression`, with the same collapsible expression tree below it. `x`, `y`, `z`, `t`, `n` and `P("x^2 sin x")` are predefined; the namespaces of Core, Calculus,
   LinearAlgebra, Statistics and Units are imported. Cells are C# 14 (Roslyn 5), so extension members such as
   `Solver.Differential(...)` work.
-  Ctrl+Enter runs a cell.
+  Shift+Enter (or Ctrl+Enter) runs a cell, Tab inserts four spaces. The cell editor (`wwwroot/js/editor.js`, about 5 KB) is a textarea over a highlight layer with C# colouring and bracket matching; Monaco was rejected as too large for the offline cache.
 * **Symbols** panel (below the formula line and the notebook cells): the predefined names and every top-level variable and
   local function the notebook cells define, with type, short value (typeset when it is an expression) and defining cell.
   Variables that hold an expression can be used by name in the formula line: after a cell `var f = x * x * Expression.Sin(x);`,

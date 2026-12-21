@@ -59,7 +59,16 @@ details summary { cursor: pointer; color: var(--accent); }
 .cell { background: var(--panel); border: 1px solid var(--line); border-radius: .8rem; margin-bottom: .9rem; overflow: hidden; }
 .cell-bar { display: flex; gap: .4rem; align-items: center; padding: .35rem .6rem; background: var(--code); }
 .cell-index { font: .8rem var(--mono); color: var(--muted); }
-.code { display: block; width: 100%; border: 0; resize: vertical; background: transparent; color: var(--ink); font: .95rem/1.5 var(--mono); padding: .7rem .9rem; tab-size: 4; }
+.editor { position: relative; }
+.editor .hl, .code { font: .95rem/1.5 var(--mono); padding: .7rem .9rem; tab-size: 4; white-space: pre; letter-spacing: 0; }
+.editor .hl { position: absolute; inset: 0; margin: 0; overflow: hidden; pointer-events: none; color: var(--ink); }
+.editor .hl code { font: inherit; }
+.code { display: block; position: relative; width: 100%; border: 0; resize: vertical; background: transparent; color: transparent; caret-color: var(--ink); overflow: auto; }
+.code::selection { background: color-mix(in srgb, var(--accent) 35%, transparent); }
+.tk-k { color: #8a3b9e; } .tk-t { color: #0f6a8a; } .tk-s { color: #9a4a12; } .tk-n { color: #2b7a3b; } .tk-c { color: var(--muted); font-style: italic; }
+.tk-b { background: color-mix(in srgb, var(--accent) 30%, transparent); outline: 1px solid var(--accent); border-radius: 2px; }
+.tk-x { background: color-mix(in srgb, var(--warn) 35%, transparent); }
+@media (prefers-color-scheme: dark) { .tk-k { color: #d9a0ee; } .tk-t { color: #7fd0ea; } .tk-s { color: #f0b27a; } .tk-n { color: #8fd49c; } }
 .cell-out { padding: .6rem .9rem; border-top: 1px dashed var(--line); position: relative; }
 .cell-out pre { margin: 0 0 .4rem; font: .9rem var(--mono); white-space: pre-wrap; }
 .cell-out .err { color: var(--warn); }

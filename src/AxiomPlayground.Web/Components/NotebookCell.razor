@@ -1,3 +1,5 @@
+@implements IDisposable
+@inject IJSRuntime Js
 <section class="cell">
     <div class="cell-bar">
         <span class="cell-index">In [@Index]</span>
@@ -6,8 +8,11 @@
         @if (Busy) { <button class="btn small" @onclick="() => OnStop.InvokeAsync()" title="Cancels at the next safe point">Stop</button> }
         <button class="btn small" @onclick="() => OnRemove.InvokeAsync()" title="Remove this cell">Remove</button>
     </div>
-    <textarea class="code" rows="@Math.Max(3, Source.Count(c => c == '\n') + 2)" spellcheck="false"
-              value="@Source" @oninput="OnInput" @onkeydown="OnKey"></textarea>
+    <div class="editor">
+        <pre class="hl" aria-hidden="true"><code></code></pre>
+        <textarea class="code" rows="@Math.Max(3, Source.Count(c => c == '\n') + 2)" spellcheck="false" wrap="off"
+                  @ref="_editor" value="@Source" @oninput="OnInput"></textarea>
+    </div>
     @if (Result is not null)
     {
         <div class="cell-out">
@@ -56,6 +61,21 @@
 
     private Task RunAsync() => OnRun.InvokeAsync();
 
-    private Task OnKey(KeyboardEventArgs e)
-        => e.CtrlKey && e.Key == "Enter" ? RunAsync() : Task.CompletedTask;
+    private ElementReference _editor;
+    private DotNetObjectReference<NotebookCell>? _self;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            _self = DotNetObjectReference.Create(this);
+            await Js.InvokeVoidAsync("axiomEditor.attach", _editor, _self);
+        }
+        else await Js.InvokeVoidAsync("axiomEditor.refresh", _editor);
+    }
+
+    /// <summary>Shift+Enter and Ctrl+Enter in the editor.</summary>
+    [JSInvokable] public Task RunFromEditor() => Busy ? Task.CompletedTask : RunAsync();
+
+    public void Dispose() => _self?.Dispose();
 }

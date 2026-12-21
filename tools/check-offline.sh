@@ -16,7 +16,7 @@ grep -q "Manifest version: $version" "$root/service-worker.js" || fail "service-
 grep -q "service-worker.js" "$root/index.html" || fail "index.html does not register the service worker"
 
 urls=$(sed -n 's/.*"url": *"\([^"]*\)".*/\1/p' "$manifest")
-for must in index.html '_framework/dotnet\.js\|_framework/dotnet\.[a-z0-9]*\.js' 'AxiomPlayground\.Web\.[a-z0-9]*\.wasm' 'AxiomSharp\.Core\.[a-z0-9]*\.wasm' 'lib/katex/katex\.min\.js'; do
+for must in index.html '_framework/dotnet\.js\|_framework/dotnet\.[a-z0-9]*\.js' 'AxiomPlayground\.Web\.[a-z0-9]*\.wasm' 'AxiomSharp\.Core\.[a-z0-9]*\.wasm' 'lib/katex/katex\.min\.js' 'js/editor\.js'; do
   echo "$urls" | grep -q "$must" || fail "the manifest lists nothing for $must"
 done
 count=0
