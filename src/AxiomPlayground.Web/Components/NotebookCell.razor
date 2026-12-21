@@ -28,6 +28,13 @@
                 {
                     <pre class="value">@Result.Text</pre>
                 }
+                @if (Result.Tree is not null)
+                {
+                    <details class="tree-pod">
+                        <summary>Expression tree (@Result.Tree.Count nodes)</summary>
+                        <ExprTreeView Node="Result.Tree" />
+                    </details>
+                }
                 <span class="timing">@($"{Result.Elapsed.TotalMilliseconds:0} ms")</span>
             }
         </div>

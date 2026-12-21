@@ -13,7 +13,8 @@ namespace AxiomPlayground.Engine;
 /// <param name="Text">Plain-text value (also set when <paramref name="Latex"/> is).</param>
 /// <param name="Console">Text the cell wrote to <see cref="Console"/>.</param>
 /// <param name="Errors">Compiler or runtime errors; empty on success.</param>
-public sealed record CellResult(string? Latex, string? Text, string Console, IReadOnlyList<string> Errors, TimeSpan Elapsed)
+/// <param name="Tree">Node tree of the value when it is an expression (not a matrix or vector).</param>
+public sealed record CellResult(string? Latex, string? Text, string Console, IReadOnlyList<string> Errors, TimeSpan Elapsed, ExprNode? Tree = null)
 {
     public bool Succeeded => Errors.Count == 0;
 }
@@ -78,7 +79,8 @@ public sealed class NotebookRunner
             Console.SetOut(previous);
         }
         var (latex, text) = Describe(value);
-        return new CellResult(latex, text, writer.ToString(), [], DateTime.UtcNow - started);
+        ExprNode? tree = value is Expression expr and not (AxiomSharp.LinearAlgebra.Matrix or AxiomSharp.LinearAlgebra.Vector) ? ExprTree.Build(expr) : null;
+        return new CellResult(latex, text, writer.ToString(), [], DateTime.UtcNow - started, tree);
     }
 
     /// <summary>Latex (for math objects) and plain text of a cell value.</summary>

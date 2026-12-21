@@ -28,6 +28,12 @@ else
                     case PodKind.Plot:
                         <div class="plot">@((MarkupString)pod.Svg!)</div>
                         break;
+                    case PodKind.Tree:
+                        <details class="tree-pod">
+                            <summary>@pod.Tree!.Count nodes</summary>
+                            <ExprTreeView Node="pod.Tree" />
+                        </details>
+                        break;
                     case PodKind.Steps:
                         <details>
                             <summary>@pod.Steps!.Count steps</summary>

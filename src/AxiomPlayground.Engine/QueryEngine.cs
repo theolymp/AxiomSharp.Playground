@@ -220,6 +220,7 @@ public sealed class QueryEngine(IFormulaParser? parser = null)
         {
             Pod.Math("Derivative", $@"\frac{{d}}{{d{v.Name}}}\left({f.ToLatex()}\right) = {result.ToLatex()}"),
         };
+        pods.Add(Pod.ExpressionTree("Expression tree", ExprTree.Build(result)));
         AddSteps(pods, solution.Steps);
         return Card(input, intent, $@"\frac{{d}}{{d{v.Name}}}\left({f.ToLatex()}\right)", pods);
     }
@@ -301,6 +302,7 @@ public sealed class QueryEngine(IFormulaParser? parser = null)
                 return Card(input, intent, head, pods);
             }
             pods.Add(Pod.Math("Antiderivative", $"{head} = {antiderivative.ToLatex()} + C"));
+            pods.Add(Pod.ExpressionTree("Expression tree of the antiderivative", ExprTree.Build(antiderivative)));
             AddSteps(pods, solution.Steps);
             return Card(input, intent, head, pods);
         }
@@ -486,6 +488,7 @@ public sealed class QueryEngine(IFormulaParser? parser = null)
         var pods = new List<Pod> { Pod.Math(title, same ? f.ToLatex() : $"{f.ToLatex()} = {captured.Value.ToLatex()}") };
         if (same) pods.Add(Pod.Note("Note", "The expression is already in this form."));
         AddNumeric(pods, captured.Value);
+        pods.Add(Pod.ExpressionTree("Expression tree", ExprTree.Build(captured.Value)));
         AddSteps(pods, captured.Steps);
         return Card(input, intent, f.ToLatex(), pods);
     }
@@ -500,6 +503,7 @@ public sealed class QueryEngine(IFormulaParser? parser = null)
         changed = changed && result.ToLatex() != f.ToLatex();
         pods.Add(Pod.Math(f.GetVariables().IsEmpty ? "Exact value" : "Simplified form", changed ? $"{f.ToLatex()} = {result.ToLatex()}" : result.ToLatex()));
         AddNumeric(pods, result);
+        pods.Add(Pod.ExpressionTree("Expression tree", ExprTree.Build(result)));
         AddSteps(pods, captured.Steps);
         var vars = f.GetVariables();
         if (vars.Count == 1)

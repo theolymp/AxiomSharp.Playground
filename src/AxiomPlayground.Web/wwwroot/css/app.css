@@ -80,3 +80,12 @@ details summary { cursor: pointer; color: var(--accent); }
 @keyframes pulse { 50% { opacity: .35; } }
 #blazor-error-ui { background: #fde2e1; color: #7f1d1d; bottom: 0; display: none; left: 0; padding: .6rem 1.2rem; position: fixed; width: 100%; z-index: 1000; }
 #blazor-error-ui .dismiss { cursor: pointer; position: absolute; right: .75rem; top: .5rem; }
+
+/* expression tree viewer */
+.tree-pod > summary { cursor: pointer; color: var(--muted, #556); }
+.etree { list-style: none; margin: 0; padding-left: 1.1rem; font-size: 0.9rem; }
+.etree.etree-root { padding-left: 0.2rem; }
+.etree li { margin: 0.1rem 0; }
+.etree details > summary { cursor: pointer; }
+.en-kind { font-weight: 600; }
+.en-label, .en-leaf { margin-left: 0.4rem; padding: 0 0.3rem; background: rgba(15, 92, 92, 0.08); border-radius: 3px; }

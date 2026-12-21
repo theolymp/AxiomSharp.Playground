@@ -9,9 +9,10 @@ entirely client-side (Blazor WebAssembly, .NET 10): no server, so it can be host
   `det [[1, 2], [3, 4]]`, `inverse [[1, 2], [3, 4]]`, `eigenvalues [[2, 1], [1, 2]]` (matrices),
   `y'' + y = 0, y(0) = 1, y'(0) = 0` (a differential equation: `y'`, `y''`, ... with optional initial or boundary values). A small rule-based intent
   detector picks the AxiomSharp call; the result card shows the interpreted input, the result typeset with KaTeX,
-  worked steps (from `Steps.Capture`), a decimal approximation and an SVG plot where it fits.
+  worked steps (from `Steps.Capture`), a collapsible expression tree of the result (node kind and operands, leaves with their values;
+  built by `ExprTree` in the engine), a decimal approximation and an SVG plot where it fits.
 * **Notebook** tab: C# cells compiled with Roslyn in the browser. The last expression is the cell value and is
-  typeset when it is an `Expression`. `x`, `y`, `z`, `t`, `n` and `P("x^2 sin x")` are predefined; the namespaces of Core, Calculus,
+  typeset when it is an `Expression`, with the same collapsible expression tree below it. `x`, `y`, `z`, `t`, `n` and `P("x^2 sin x")` are predefined; the namespaces of Core, Calculus,
   LinearAlgebra, Statistics and Units are imported. Cells are C# 14 (Roslyn 5), so extension members such as
   `Solver.Differential(...)` work.
   Ctrl+Enter runs a cell.
@@ -80,7 +81,7 @@ strips keywords (`integrate`, `from a to b`, `=`) before the text reaches the pa
 
 * Monaco editor with IntelliSense (Roslyn completion service) and a notebook that shares state between cells.
 * Run Roslyn and the solver in a web worker (needs multithreading or a separate worker app) for cancellation.
-* Expression-tree viewer, symbol table with domains and guards, embeddable "try it" links for the AxiomSharp docs.
+* Domains and guards in the symbol table, embeddable "try it" links for the AxiomSharp docs.
 * Limits, series, systems of equations, matrices and more result kinds in the formula line.
 * A service worker for offline use; trimming once the library is trim-safe.
 

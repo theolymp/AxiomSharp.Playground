@@ -1,0 +1,26 @@
+@using AxiomPlayground.Engine
+@* Collapsible tree of an expression: inner nodes are <details>, leaves plain list items. *@
+<ul class="etree@(Root ? " etree-root" : "")">
+    <li>
+        @if (Node.IsLeaf)
+        {
+            <span class="en-kind">@Node.Kind</span> <code class="en-leaf">@Node.Label</code>
+        }
+        else
+        {
+            <details open="@(Depth < 3)">
+                <summary><span class="en-kind">@Node.Kind</span>@if (Node.Label.Length > 0){<code class="en-label">@Node.Label</code>}</summary>
+                @foreach (var child in Node.Children)
+                {
+                    <ExprTreeView Node="child" Depth="Depth + 1" Root="false" />
+                }
+            </details>
+        }
+    </li>
+</ul>
+
+@code {
+    [Parameter, EditorRequired] public ExprNode Node { get; set; } = default!;
+    [Parameter] public int Depth { get; set; }
+    [Parameter] public bool Root { get; set; } = true;
+}
