@@ -13,4 +13,10 @@ public static class NotebookHelpers
 
     /// <summary>Parses plain math text with the playground's active formula parser: <c>P("x^2 sin x")</c>.</summary>
     public static Expression P(string text) => FormulaParsers.Default.Parse(text);
+
+    /// <summary>Values of the top-level variables of the running cell, collected by the code the runner appends to the cell.</summary>
+    public static readonly List<(string Name, object? Value)> Captured = [];
+
+    /// <summary>Called by the generated code at the end of a cell; not meant for cell authors.</summary>
+    public static void __Capture(string name, object? value) => Captured.Add((name, value));
 }

@@ -34,6 +34,7 @@
             <code>factor</code>, <code>expand</code>, <code>simplify</code>, <code>reduce</code>, <code>limit … as x -> a</code>, <code>taylor series of … at a to order n</code>, a matrix <code>[[1, 2], [3, 4]]</code>, <code>statistics 1, 2, 3</code>. Anything else is simplified and evaluated.
         </p>
         @if (_result is not null) { <ResultCard Result="_result" /> }
+        <SymbolPanel Table="_symbols" OnUse="UseSymbol" />
     }
     else if (_mode == "nb")
     {
@@ -48,6 +49,7 @@
             <button class="btn" @onclick="AddCell">Add cell</button>
             <span class="hint">Ctrl+Enter runs a cell. Cells are C# bodies: the last expression is the result. <code>x</code>, <code>y</code>, <code>z</code> and <code>P("x^2")</code> are predefined.</span>
         </div>
+        <SymbolPanel Table="_symbols" />
     }
     else
     {
@@ -79,7 +81,7 @@
     private int _runningCell = -1;
     private readonly List<string> _cells = ["var f = x * x * Expression.Sin(x);\nf.Differentiate(x)"];
     private readonly List<CellResult?> _results = [null];
-    private readonly QueryEngine _engine = new();
+    private SymbolTable _symbols = new();
     private readonly NotebookRunner _runner = new();
 
     protected override async Task OnInitializedAsync()
@@ -101,13 +103,15 @@
 
     private void Switch(string mode) => _mode = mode;
 
+    private void UseSymbol(string name) => _query = string.IsNullOrWhiteSpace(_query) ? name : _query.TrimEnd() + " " + name;
+
     private async Task RunQueryAsync()
     {
         _busy = true;
         StateHasChanged();
         await Task.Yield();
         await Task.Delay(15);
-        _result = _engine.Run(_query);
+        _result = _symbols.Query(_query);
         _busy = false;
     }
 
@@ -117,6 +121,7 @@
         StateHasChanged();
         await Task.Delay(30); // let the browser paint the busy state before the compile blocks the thread
         _results[index] = _runner.Run(_cells[index]);
+        _symbols = SymbolTable.From(_results);
         _runningCell = -1;
     }
 
@@ -127,6 +132,7 @@
         _cells.RemoveAt(index);
         _results.RemoveAt(index);
         if (_cells.Count == 0) AddCell();
+        _symbols = SymbolTable.From(_results);
     }
 
     private async Task OpenExampleAsync(Example ex)

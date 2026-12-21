@@ -16,6 +16,11 @@ entirely client-side (Blazor WebAssembly, .NET 10): no server, so it can be host
   LinearAlgebra, Statistics and Units are imported. Cells are C# 14 (Roslyn 5), so extension members such as
   `Solver.Differential(...)` work.
   Ctrl+Enter runs a cell.
+* **Symbols** panel (below the formula line and the notebook cells): the predefined names and every top-level variable and
+  local function the notebook cells define, with type, short value (typeset when it is an expression) and defining cell.
+  Variables that hold an expression can be used by name in the formula line: after a cell `var f = x * x * Expression.Sin(x);`,
+  `derivative of f` differentiates it and the card lists the symbols used. Values are a snapshot from the cell's last run;
+  cells still do not see each other's variables.
 * **Share link**: the current input (formula line or notebook cells) is stored in the URL fragment (`#s=...`).
   Opening such a link restores the state and runs a formula-line query. Notebook cells are never run automatically.
 * **Examples** tab: a gallery of ready-made inputs.
@@ -55,7 +60,7 @@ rebuild, if the secret `AXIOMSHARP_DISPATCH_TOKEN` is set.
 
 * `src/AxiomPlayground.Engine` - everything testable without a browser: `IFormulaParser` (the single seam for the
   text parser), `ExpressionParseAdapter`, `IntentDetector`, `QueryEngine`, `SvgPlot`, `DoubleEvaluator`
-  (fast double evaluation for plots), `NotebookRunner` (Roslyn), `ShareLink`, `Examples`.
+  (fast double evaluation for plots), `NotebookRunner` (Roslyn), `ExprTree`, `SymbolTable`, `ShareLink`, `Examples`.
 * `src/AxiomPlayground.Web` - the Blazor WebAssembly UI. KaTeX 0.16 is vendored under `wwwroot/lib/katex` (MIT).
 * `tests/AxiomPlayground.Tests` - xUnit.
 
@@ -69,7 +74,7 @@ strips keywords (`integrate`, `from a to b`, `=`) before the text reaches the pa
 
 * Roslyn runs on the UI thread; a long compile or an endless loop in a cell blocks the page (no cancellation or timeout).
   The first cell run takes about a second (metadata setup), later runs a few hundred ms.
-* Notebook cells are independent: variables do not carry over from one cell to the next.
+* Notebook cells are independent: variables do not carry over from one cell to the next (the Symbols panel only reports them).
 * Download size is about 20 MB on the first visit (Roslyn and AxiomSharp, untrimmed).
 * The plain `textarea` editor has no highlighting or IntelliSense.
 * The `AxiomSharp.Visualization` module is not used: it depends on SkiaSharp and System.Drawing, which do not run in
@@ -81,7 +86,7 @@ strips keywords (`integrate`, `from a to b`, `=`) before the text reaches the pa
 
 * Monaco editor with IntelliSense (Roslyn completion service) and a notebook that shares state between cells.
 * Run Roslyn and the solver in a web worker (needs multithreading or a separate worker app) for cancellation.
-* Domains and guards in the symbol table, embeddable "try it" links for the AxiomSharp docs.
+* Domains and guards in the symbol table (it lists names, types and values only), embeddable "try it" links for the AxiomSharp docs.
 * Limits, series, systems of equations, matrices and more result kinds in the formula line.
 * A service worker for offline use; trimming once the library is trim-safe.
 

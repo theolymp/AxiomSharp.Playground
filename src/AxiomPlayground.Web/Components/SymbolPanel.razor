@@ -1,0 +1,35 @@
+@using AxiomPlayground.Engine
+@* The names of the notebook session: predefined ones and the variables and functions the cells define. *@
+<details class="symbols" open="@(Table.Defined.Count > 0)">
+    <summary>Symbols (@Table.Defined.Count defined in the notebook)</summary>
+    <table class="sym-table">
+        <thead><tr><th>Name</th><th>Type</th><th>Value</th><th>Cell</th><th></th></tr></thead>
+        <tbody>
+            @foreach (var s in Table.Snapshot())
+            {
+                <tr class="sym-@s.Kind.ToString().ToLowerInvariant()">
+                    <td><code>@s.Name</code></td>
+                    <td>@s.Type</td>
+                    <td>
+                        @if (s.Latex is not null && s.Kind == SymbolKind.Variable) { <MathView Latex="@s.Latex" Display="false" /> }
+                        else { <code class="sym-text">@s.Text</code> }
+                    </td>
+                    <td>@(s.Cell == 0 ? "built in" : s.Cell.ToString())</td>
+                    <td>
+                        @if (OnUse.HasDelegate)
+                        {
+                            <button class="btn small" title="Add this name to the formula line" @onclick="() => OnUse.InvokeAsync(s.Name)">Use</button>
+                        }
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+    <p class="hint">Variables that hold an expression can be used by name in the formula line, for example
+        <code>integrate f</code> after a cell defined <code>var f = ...</code>. The values are those at the end of the cell's last run.</p>
+</details>
+
+@code {
+    [Parameter, EditorRequired] public SymbolTable Table { get; set; } = default!;
+    [Parameter] public EventCallback<string> OnUse { get; set; }
+}

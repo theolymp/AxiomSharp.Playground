@@ -17,6 +17,9 @@ namespace AxiomPlayground.Engine;
 public sealed record CellResult(string? Latex, string? Text, string Console, IReadOnlyList<string> Errors, TimeSpan Elapsed, ExprNode? Tree = null)
 {
     public bool Succeeded => Errors.Count == 0;
+
+    /// <summary>Top-level variables and local functions the cell defines, with the values they had at the end of the cell.</summary>
+    public IReadOnlyList<NotebookSymbol> Symbols { get; init; } = [];
 }
 
 /// <summary>
@@ -54,7 +57,8 @@ public sealed class NotebookRunner
         if (string.IsNullOrWhiteSpace(code))
             return new CellResult(null, null, "", ["The cell is empty."], TimeSpan.Zero);
 
-        var (assemblyBytes, errors) = Compile(code);
+        var (names, functions) = Analyze(code);
+        var (assemblyBytes, errors) = Compile(code, names);
         if (assemblyBytes is null) return new CellResult(null, null, "", errors, DateTime.UtcNow - started);
 
         var writer = new StringWriter();
@@ -63,6 +67,7 @@ public sealed class NotebookRunner
         try
         {
             Console.SetOut(writer);
+            NotebookHelpers.Captured.Clear();
             var assembly = Assembly.Load(assemblyBytes);
             value = assembly.GetType("__Cell")!.GetMethod("__Run")!.Invoke(null, null);
         }
@@ -80,7 +85,10 @@ public sealed class NotebookRunner
         }
         var (latex, text) = Describe(value);
         ExprNode? tree = value is Expression expr and not (AxiomSharp.LinearAlgebra.Matrix or AxiomSharp.LinearAlgebra.Vector) ? ExprTree.Build(expr) : null;
-        return new CellResult(latex, text, writer.ToString(), [], DateTime.UtcNow - started, tree);
+        return new CellResult(latex, text, writer.ToString(), [], DateTime.UtcNow - started, tree)
+        {
+            Symbols = [.. NotebookHelpers.Captured.Select(c => Symbol(c.Name, c.Value)), .. functions],
+        };
     }
 
     /// <summary>Latex (for math objects) and plain text of a cell value.</summary>
@@ -105,12 +113,72 @@ public sealed class NotebookRunner
         }
     }
 
-    private static (byte[]? Bytes, IReadOnlyList<string> Errors) Compile(string code)
+    private static string CaptureStatement(IReadOnlyList<string> names)
+        => string.Concat(names.Select(n => $"__Capture(\"{n}\", (object)({n}));"));
+
+    /// <summary>Names of the top-level variables (with initializer) and the local functions of a cell.</summary>
+    private static (IReadOnlyList<string> Variables, IReadOnlyList<NotebookSymbol> Functions) Analyze(string code)
+    {
+        var tree = CSharpSyntaxTree.ParseText("class C { object M() {\n" + code + "\n} }", new CSharpParseOptions(LanguageVersion.Latest));
+        var body = tree.GetRoot().DescendantNodes().OfType<MethodDeclarationSyntax>().FirstOrDefault()?.Body;
+        var variables = new List<string>();
+        var functions = new List<NotebookSymbol>();
+        if (body is null) return (variables, functions);
+        foreach (var statement in body.Statements)
+        {
+            if (statement is LocalDeclarationStatementSyntax { UsingKeyword.RawKind: 0 } local)
+            {
+                foreach (var d in local.Declaration.Variables)
+                    if (d.Initializer is not null && !variables.Contains(d.Identifier.ValueText)) variables.Add(d.Identifier.ValueText);
+            }
+            else if (statement is LocalFunctionStatementSyntax fn)
+            {
+                var signature = $"{fn.ReturnType} {fn.Identifier.ValueText}{fn.ParameterList}";
+                functions.Add(new NotebookSymbol(fn.Identifier.ValueText, SymbolKind.Function, "Function", signature, null, 0));
+            }
+        }
+        return (variables, functions);
+    }
+
+    private static NotebookSymbol Symbol(string name, object? value)
+    {
+        string? latex = null, text;
+        try
+        {
+            (latex, text) = Describe(value);
+        }
+        catch (Exception) { text = value?.ToString(); }
+        text ??= value is null ? "null" : "";
+        if (text.Length > 120) text = text[..117] + "...";
+        // a plain-text value needs no LaTeX copy; very long formulas are not worth typesetting in a table
+        if (latex is { Length: > 300 }) latex = null;
+        return new NotebookSymbol(name, SymbolKind.Variable, TypeName(value), text, latex, 0, value as Expression);
+    }
+
+    private static string TypeName(object? value)
+    {
+        if (value is null) return "null";
+        var t = value.GetType();
+        var name = t.Name;
+        int tick = name.IndexOf('`');
+        if (tick < 0) return name;
+        return name[..tick] + "<" + string.Join(", ", t.GetGenericArguments().Select(a => a.Name)) + ">";
+    }
+
+    private static (byte[]? Bytes, IReadOnlyList<string> Errors) Compile(string code, IReadOnlyList<string> names)
+    {
+        // with the capture of the variables first; a cell the capture code does not fit (ref structs, ...) runs without it
+        var withCapture = names.Count > 0 ? TryCompile(code, CaptureStatement(names)) : (null, []);
+        if (withCapture.Bytes is not null) return withCapture;
+        return TryCompile(code, "");
+    }
+
+    private static (byte[]? Bytes, IReadOnlyList<string> Errors) TryCompile(string code, string capture)
     {
         var candidates = new List<string>();
-        var rewritten = ReturnLastExpression(code);
+        var rewritten = ReturnLastExpression(code, capture);
         if (rewritten is not null) candidates.Add(rewritten);
-        candidates.Add(code + "\nreturn null;");
+        candidates.Add(code + "\n" + capture + "return null;");
 
         IReadOnlyList<string> lastErrors = [];
         foreach (var body in candidates)
@@ -135,7 +203,7 @@ public sealed class NotebookRunner
     }
 
     /// <summary>Turns a trailing expression statement into <c>return expr;</c>; null if the cell does not end in one.</summary>
-    private static string? ReturnLastExpression(string code)
+    private static string? ReturnLastExpression(string code, string capture)
     {
         var tree = CSharpSyntaxTree.ParseText("class C { object M() {\n" + code + "\n} }", new CSharpParseOptions(LanguageVersion.Latest));
         var body = tree.GetRoot().DescendantNodes().OfType<MethodDeclarationSyntax>().FirstOrDefault()?.Body;
@@ -143,7 +211,8 @@ public sealed class NotebookRunner
         if (body.Statements[^1] is not ExpressionStatementSyntax last) return null;
         var sb = new StringBuilder();
         foreach (var s in body.Statements.Take(body.Statements.Count - 1)) sb.Append(s.ToFullString());
-        sb.Append("return (object)(").Append(last.Expression.ToFullString().Trim()).Append(");");
+        // the value is computed before the capture so that the capture sees the state after the last expression
+        sb.Append("var __value = (object)(").Append(last.Expression.ToFullString().Trim()).Append(");").Append(capture).Append("return __value;");
         return sb.ToString();
     }
 
