@@ -25,7 +25,27 @@
     <script src="_framework/blazor.webassembly.js"></script>
     <script>
         // offline use: the service worker caches the published files (the dev server serves a no-op worker)
-        if ('serviceWorker' in navigator) navigator.serviceWorker.register('service-worker.js', { updateViaCache: 'none' });
+        // A new deployment waits until the reader asks for it: reloading on its own would drop what is being typed.
+        if ('serviceWorker' in navigator) navigator.serviceWorker.register('service-worker.js', { updateViaCache: 'none' }).then(reg => {
+            const offer = worker => {
+                if (!navigator.serviceWorker.controller || document.getElementById('update-bar')) return;
+                const bar = document.createElement('div'), button = document.createElement('button');
+                bar.id = 'update-bar';
+                bar.setAttribute('role', 'status');
+                button.textContent = 'Reload';
+                button.onclick = () => {
+                    navigator.serviceWorker.addEventListener('controllerchange', () => location.reload(), { once: true });
+                    worker.postMessage('activate');
+                };
+                bar.append('A new version is available (reloading clears the notebook). ', button);
+                document.body.append(bar);
+            };
+            if (reg.waiting) offer(reg.waiting);
+            reg.addEventListener('updatefound', () => {
+                const worker = reg.installing;
+                worker.addEventListener('statechange', () => { if (worker.state === 'installed') offer(worker); });
+            });
+        });
     </script>
 </body>
 </html>

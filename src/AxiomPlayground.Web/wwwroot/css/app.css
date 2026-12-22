@@ -106,3 +106,5 @@ details summary { cursor: pointer; color: var(--accent); }
 .sym-table th, .sym-table td { text-align: left; padding: 0.2rem 0.6rem; border-bottom: 1px solid rgba(0, 0, 0, 0.08); vertical-align: middle; }
 .sym-builtin { opacity: 0.75; }
 .sym-text { white-space: pre-wrap; word-break: break-word; }
+
+#update-bar { position: fixed; left: 50%; bottom: 1rem; transform: translateX(-50%); z-index: 100; padding: .5rem .9rem; border: 1px solid var(--line); border-radius: .5rem; background: var(--panel); color: var(--ink); }
