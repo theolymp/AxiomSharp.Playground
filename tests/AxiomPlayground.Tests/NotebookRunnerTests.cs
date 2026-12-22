@@ -123,4 +123,22 @@ public class NotebookRunnerTests
         Assert.False(r.Succeeded);
         Assert.Contains("time budget", r.Errors[0]);
     }
+
+    [Fact]
+    public async Task EndlessLoopWithoutPollingStopsAtTheBudget()
+    {
+        // the loop body gets a budget check inserted by the runner, so a plain while (true) { } ends at the limit
+        var r = await _runner.RunAsync("while (true) { }", null, new RunBudget(CancellationToken.None, TimeSpan.FromMilliseconds(300)));
+        Assert.False(r.Succeeded);
+        Assert.Contains("time budget", r.Errors[0]);
+    }
+
+    [Fact]
+    public async Task LoopWithoutBracesAndNestedLoopsStillRun()
+    {
+        // 3 * 4 = 12 iterations; a brace-less body and a for loop in a foreach both get checks and keep their meaning
+        var r = await _runner.RunAsync("int n = 0; for (int i = 0; i < 3; i++) foreach (var j in new[] { 1, 2, 3, 4 }) n++; n", null, new RunBudget(CancellationToken.None));
+        Assert.True(r.Succeeded, string.Join("; ", r.Errors));
+        Assert.Equal("12", r.Text);
+    }
 }

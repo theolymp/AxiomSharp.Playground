@@ -62,7 +62,7 @@ details summary { cursor: pointer; color: var(--accent); }
 .editor { position: relative; }
 .editor .hl, .code { font: .95rem/1.5 var(--mono); padding: .7rem .9rem; tab-size: 4; white-space: pre; letter-spacing: 0; }
 .editor .hl { position: absolute; inset: 0; margin: 0; overflow: hidden; pointer-events: none; color: var(--ink); }
-.editor .hl code { font: inherit; }
+.editor .hl code { font: inherit; padding: 0; background: none; border-radius: 0; }
 .code { display: block; position: relative; width: 100%; border: 0; resize: vertical; background: transparent; color: transparent; caret-color: var(--ink); overflow: auto; }
 .code::selection { background: color-mix(in srgb, var(--accent) 35%, transparent); }
 .tk-k { color: #8a3b9e; } .tk-t { color: #0f6a8a; } .tk-s { color: #9a4a12; } .tk-n { color: #2b7a3b; } .tk-c { color: var(--muted); font-style: italic; }

@@ -106,6 +106,7 @@ public sealed class NotebookRunner
             return null;
         }
 
+        code = InsertBudgetChecks(code);
         var (names, functions, declared) = Analyze(code);
         var inherited = Inherit(above, declared);
         var (assemblyBytes, errors) = Compile(code, names, inherited.Prelude);
@@ -115,6 +116,65 @@ public sealed class NotebookRunner
             return null;
         }
         return new Prepared(assemblyBytes, started, functions, inherited);
+    }
+
+    private const string BudgetPrefix = "class C { object M() {\n";
+    private const string BudgetSuffix = "\n} }";
+
+    /// <summary>
+    /// Puts a <c>CheckBudget()</c> call at the start of every loop body, so a runaway loop in a cell stops at the time
+    /// budget (or the Stop button) instead of blocking the browser tab for good. Lines and columns after the inserted
+    /// call shift only within the same line; the source is otherwise unchanged.
+    /// </summary>
+    internal static string InsertBudgetChecks(string code)
+    {
+        var tree = CSharpSyntaxTree.ParseText(BudgetPrefix + code + BudgetSuffix, new CSharpParseOptions(LanguageVersion.Latest));
+        var root = tree.GetRoot();
+        var rewritten = new LoopGuard().Visit(root).ToFullString();
+        if (!rewritten.StartsWith(BudgetPrefix, StringComparison.Ordinal) || !rewritten.EndsWith(BudgetSuffix, StringComparison.Ordinal))
+            return code;
+        return rewritten[BudgetPrefix.Length..^BudgetSuffix.Length];
+    }
+
+    private sealed class LoopGuard : CSharpSyntaxRewriter
+    {
+        private static StatementSyntax Guard(StatementSyntax body)
+        {
+            var check = SyntaxFactory.ParseStatement("CheckBudget();");
+            return body is BlockSyntax block
+                ? block.WithStatements(block.Statements.Insert(0, check))
+                : SyntaxFactory.Block(check, body);
+        }
+
+        public override SyntaxNode? VisitWhileStatement(WhileStatementSyntax node)
+        {
+            var w = (WhileStatementSyntax)base.VisitWhileStatement(node)!;
+            return w.WithStatement(Guard(w.Statement));
+        }
+
+        public override SyntaxNode? VisitDoStatement(DoStatementSyntax node)
+        {
+            var d = (DoStatementSyntax)base.VisitDoStatement(node)!;
+            return d.WithStatement(Guard(d.Statement));
+        }
+
+        public override SyntaxNode? VisitForStatement(ForStatementSyntax node)
+        {
+            var f = (ForStatementSyntax)base.VisitForStatement(node)!;
+            return f.WithStatement(Guard(f.Statement));
+        }
+
+        public override SyntaxNode? VisitForEachStatement(ForEachStatementSyntax node)
+        {
+            var f = (ForEachStatementSyntax)base.VisitForEachStatement(node)!;
+            return f.WithStatement(Guard(f.Statement));
+        }
+
+        public override SyntaxNode? VisitForEachVariableStatement(ForEachVariableStatementSyntax node)
+        {
+            var f = (ForEachVariableStatementSyntax)base.VisitForEachVariableStatement(node)!;
+            return f.WithStatement(Guard(f.Statement));
+        }
     }
 
     private static CellResult Execute(Prepared p)
