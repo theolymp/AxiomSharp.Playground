@@ -5,9 +5,11 @@ entirely client-side (Blazor WebAssembly, .NET 10): no server, so it can be host
 
 * **Ask** tab: a formula line. Type `x^2 sin x`, `integrate x^2 sin x`, `derivative of e^x cos x`,
   `solve x^2 - 5x + 6 = 0`, `plot sin x from 0 to 2pi`, `factor x^4 - 1`, `expand (x+1)^5`,
-  `limit sin(x)/x as x -> 0`, `taylor series of e^x at 0 to order 5`, `solve x + y = 3, x - y = 1` (a system of equations),
+  `limit sin(x)/x as x -> 0` (also `lim_{x->0} ...`, `limit of ... at 0`, `... from the right`),
+  `sum k^2 from k = 1 to 10`, `sum 2^n/n! from n = 0 to infinity` (finite sums exactly, infinite series with a convergence test), `taylor series of e^x at 0 to order 5`, `solve x + y = 3, x - y = 1` (a system of equations),
   `det [[1, 2], [3, 4]]`, `inverse [[1, 2], [3, 4]]`, `eigenvalues [[2, 1], [1, 2]]` (matrices),
-  `y'' + y = 0, y(0) = 1, y'(0) = 0` (a differential equation: `y'`, `y''`, ... with optional initial or boundary values). A small rule-based intent
+  `y'' + y = 0, y(0) = 1, y'(0) = 0` (a differential equation: `y'`, `y''`, ... or `dy/dx`, with optional initial or boundary values, also written
+  `y' = y with y(0) = 1`). Input that the formula line cannot serve (matrix arithmetic, a sum without a range, ...) gets a message saying what to write instead. A small rule-based intent
   detector picks the AxiomSharp call; the result card shows the interpreted input, the result typeset with KaTeX,
   a collapsed Typst source to copy under each formula, worked steps (from `Steps.Capture`), a collapsible expression tree of the result (node kind and operands, leaves with their values;
   built by `ExprTree` in the engine), a decimal approximation and an SVG plot where it fits.
@@ -133,7 +135,7 @@ maps do not apply in workers, so the worker and the page use relative URLs only 
 
 * IntelliSense (Roslyn completion service) in the cell editor.
 * Domains and guards in the symbol table (it lists names, types and values only), embeddable "try it" links for the AxiomSharp docs.
-* Limits, series, systems of equations, matrices and more result kinds in the formula line.
+* Products, sums with a symbolic upper bound and matrix arithmetic in the formula line.
 * Trimming once the library is trim-safe.
 
 ## License

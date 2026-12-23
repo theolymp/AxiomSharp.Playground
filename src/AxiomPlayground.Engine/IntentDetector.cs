@@ -3,12 +3,13 @@ using System.Text.RegularExpressions;
 namespace AxiomPlayground.Engine;
 
 /// <summary>What the user wants done with the formula.</summary>
-public enum IntentKind { Evaluate, Simplify, Expand, Factor, Differentiate, Integrate, Solve, Plot, Reduce, Limit, Series, Matrix, Statistics, Ode, System }
+public enum IntentKind { Evaluate, Simplify, Expand, Factor, Differentiate, Integrate, Solve, Plot, Reduce, Limit, Series, Matrix, Statistics, Ode, System, Sum, Unsupported }
 
 /// <summary>
 /// A detected request. <see cref="Operands"/> are formula texts (several only for plots);
 /// <see cref="Variable"/> is null when the engine should choose one; <see cref="Lower"/> and <see cref="Upper"/>
-/// are formula texts for a definite integral or a plot range.
+/// are formula texts for a definite integral, a sum or a plot range. An <see cref="IntentKind.Unsupported"/>
+/// request carries the message for the user as its only operand.
 /// </summary>
 public sealed record Intent(
     IntentKind Kind,
@@ -35,10 +36,26 @@ public static class IntentDetector
         (Rx(@"^(?:please\s+)?simplify\s+"), IntentKind.Simplify),
         (Rx(@"^(?:please\s+)?(?:reduce|linearize|linearise)\s+"), IntentKind.Reduce),
         (Rx(@"^(?:please\s+)?(?:the\s+)?(?:statistics|stats|describe|data|mean|average|median|mode|variance|standard\s+deviation)\s+(?:of\s+)?(?=[\[{(]?\s*[-+]?[\d.])"), IntentKind.Statistics),
-        (Rx(@"^(?:please\s+)?(?:the\s+)?(?:limit|lim)\s+(?:of\s+)?"), IntentKind.Limit),
+        (Rx(@"^(?:please\s+)?(?:the\s+)?(?:limit|lim)(?:\s+(?:of\s+)?|(?=_))"), IntentKind.Limit),
         (Rx(@"^(?:please\s+)?(?:the\s+)?(?:taylor\s+(?:series|expansion|polynomial)|maclaurin\s+series|series(?:\s+expansion)?)\s+(?:of\s+)?"), IntentKind.Series),
         (Rx(@"^(?:please\s+)?(?:evaluate|calculate|compute|eval|what\s+is)\s+"), IntentKind.Evaluate),
     ];
+
+    // sum of a_n: "sum 1/n^2 from n = 1 to infinity", "sum k^2 for k from 1 to 10", "sum_{n=0}^{infinity} 1/2^n"
+    private static readonly Regex SumWord = Rx(@"^(?:please\s+)?(?:(?:evaluate|calculate|compute|what\s+is)\s+)?(?:the\s+)?(?:infinite\s+)?(?:(?:sum|summation|series\s+sum)(?:\s+(?:of|over)\s+(?:the\s+series\s+)?|\s+|(?=_))|sum\s+of\s+the\s+series\s+|[∑Σ]\s*)");
+    private static readonly Regex SumIndexFirst = Rx(@"^_\s*[\{\(]\s*([a-z])\s*=\s*([^\}\)]+?)\s*[\}\)]\s*\^\s*(?:\{([^\}]+)\}|\(([^\)]+)\)|([^\s\{\(]+))\s*(.+)$");
+    private static readonly Regex SumRange = Rx(@"(?:\s*,)?\s+(?:(?:for|with|where)\s+)?(?:(?<v>[a-z])\s+)?from\s+(?:(?<v2>[a-z])\s*=\s*)?(?<lo>.+?)\s+to\s+(?<hi>.+)$");
+    private static readonly Regex SumDots = Rx(@"(?:\s*,)?\s+(?:(?:for|with|where)\s+)?(?<v>[a-z])\s*=\s*(?<lo>[^=,]+?)\s*(?:\.\.+|…|\s+to\s+)\s*(?<hi>.+)$");
+    // limit written "lim x->0 f", "limit as x -> 0 of f", "lim_{x->0} f" or "limit of f at 0"
+    private static readonly Regex LimitPointFirst = Rx(@"^(?:_\s*[\{\(]\s*|as\s+)?([a-z])\s*(?:->|→|approaches\s|tends\s+to\s)\s*([^\s\}\)]+(?:\s+from\s+the\s+(?:left|right))?)\s*[\}\)]?\s+(?:of\s+)?(.+)$");
+    private static readonly Regex LimitAt = Rx(@"\s+(?:at|near)\s+(?:([a-z])\s*=\s*)?([^=]+)$");
+    private static readonly Regex Side = Rx(@"\s*(?:from\s+the\s+)?\b(left|right)(?:\s+side)?$");
+    // words that may introduce an ODE and its conditions
+    private static readonly Regex OdeIntro = Rx(@"^(?:(?:please\s+)?(?:solve\s+)?(?:the\s+)?(?:differential\s+equation|initial\s+value\s+problem|boundary\s+value\s+problem|ode|ivp|bvp)\s*:?\s+)");
+    private static readonly Regex OdeGiven = Rx(@"\s*[,;]?\s+(?:with|where|given|subject\s+to|and)\s+(?:(?:the\s+)?(?:initial|boundary)\s+(?:value|condition)s?\s*:?\s+)?(?=y'*\s*\()|\s*;\s*|\s*[,;]\s*(?:initial|boundary)\s+(?:value|condition)s?\s*:?\s+");
+    private static readonly Regex Leibniz = Rx(@"\bd(?:\^?(\d))?\s*y\s*/\s*d\s*[xt](?:\^?\1)?(?![a-z])");
+    // words allowed in front of a matrix literal
+    private static readonly Regex MatrixWords = Rx(@"^(?:(?:please|compute|calculate|find|what\s+is|show|the|of|a|matrix|det|determinant|inv|inverse|invert|eigen|eigenvalues|eigenvalue|rank|transpose|rref|row|reduce|reduced|echelon|form|characteristic|polynomial)\b\s*|[\(:=]\s*|a\s*=\s*)*$");
 
     // limit f as x -> a (also: x to a, x approaches a, x → a); the point goes to Upper
     private static readonly Regex LimitPoint = Rx(@"\s+(?:as|when|for)\s+([a-z])\s*(?:->|→|to|approaches|tends\s+to)\s*(.+)$");
@@ -57,6 +74,7 @@ public static class IntentDetector
     {
         string text = (input ?? "").Trim().TrimEnd('?', '.').Trim();
         text = text.Replace('−', '-');
+        if (SumWord.Match(text) is { Success: true } sw) return DetectSum(text[sw.Length..].Trim());
         string lower = text.ToLowerInvariant();
 
         IntentKind? kind = null;
@@ -84,8 +102,16 @@ public static class IntentDetector
 
         // a matrix literal [[a, b], [c, d]] anywhere: the leading word (det, inverse, eigenvalues, ...) is only a hint
         int open = text.IndexOf("[[", StringComparison.Ordinal);
-        if (open >= 0 && text.LastIndexOf("]]", StringComparison.Ordinal) is var close and > 0 && close > open)
-            return new Intent(IntentKind.Matrix, [text[open..(close + 2)]], null, null, lower[..open].Trim());
+        if (open >= 0) return DetectMatrix(text, open);
+        // dy/dx is y', d^2y/dx^2 is y''
+        if (Leibniz.IsMatch(body))
+            body = Leibniz.Replace(body, m => "y" + new string('\'', m.Groups[1].Success ? Math.Clamp(m.Groups[1].Value[0] - '0', 1, 4) : 1));
+        if (OdeDerivative.IsMatch(body))
+        {
+            var intro = OdeIntro.Match(body);
+            if (intro.Success) { body = body[intro.Length..]; if (kind is IntentKind.Evaluate) kind = null; }
+            body = OdeGiven.Replace(body, ", ");
+        }
         // y' or y'' in an equation (with or without "solve"): an ordinary differential equation; conditions follow after commas
         if ((kind is null or IntentKind.Solve) && OdeDerivative.IsMatch(body))
             return new Intent(IntentKind.Ode, [body.Trim()]);
@@ -96,13 +122,7 @@ public static class IntentDetector
             if (eqs.Count >= 2 && eqs.All(IsEquation)) return new Intent(IntentKind.System, eqs);
         }
         string? lo = null, hi = null;
-        if (kind == IntentKind.Limit && LimitPoint.Match(body) is { Success: true } lp)
-        {
-            variable = lp.Groups[1].Value.ToLowerInvariant();
-            hi = lp.Groups[2].Value.Trim();
-            body = body[..lp.Index];
-            return new Intent(kind.Value, [body.Trim()], variable, null, hi);
-        }
+        if (kind == IntentKind.Limit) return DetectLimit(body.Trim());
         if (kind == IntentKind.Statistics) return new Intent(kind.Value, [body.Trim()]);
         if (kind == IntentKind.Series)
         {
@@ -153,6 +173,86 @@ public static class IntentDetector
         var operands = kind == IntentKind.Plot ? SplitTopLevel(body, ',') : [body];
         if (kind != IntentKind.Integrate && kind != IntentKind.Plot) { lo = hi = null; }
         return new Intent(kind.Value, operands, variable, lo, hi);
+    }
+
+    private static Intent Unsupported(string message) => new(IntentKind.Unsupported, [message]);
+
+    private static Intent DetectSum(string body)
+    {
+        string? variable = null, lo = null, hi = null;
+        if (SumIndexFirst.Match(body) is { Success: true } first)
+        {
+            variable = first.Groups[1].Value;
+            lo = first.Groups[2].Value;
+            hi = first.Groups[3].Success ? first.Groups[3].Value : first.Groups[4].Success ? first.Groups[4].Value : first.Groups[5].Value;
+            body = first.Groups[6].Value;
+        }
+        else if (SumRange.Match(body) is { Success: true } range)
+        {
+            variable = range.Groups["v2"].Success ? range.Groups["v2"].Value : range.Groups["v"].Success ? range.Groups["v"].Value : null;
+            lo = range.Groups["lo"].Value;
+            hi = range.Groups["hi"].Value;
+            body = body[..range.Index];
+        }
+        else if (SumDots.Match(body) is { Success: true } dots)
+        {
+            variable = dots.Groups["v"].Value;
+            lo = dots.Groups["lo"].Value;
+            hi = dots.Groups["hi"].Value;
+            body = body[..dots.Index];
+        }
+        if (lo is null || body.Trim().Length == 0)
+            return Unsupported("A sum needs a term and a range, for example: sum 1/n^2 from n = 1 to infinity, or sum k^2 from k = 1 to 10.");
+        return new Intent(IntentKind.Sum, [body.Trim()], variable?.ToLowerInvariant(), lo.Trim(), hi!.Trim());
+    }
+
+    private static Intent DetectLimit(string body)
+    {
+        string? variable = null, point = null;
+        if (LimitPointFirst.Match(body) is { Success: true } first)
+        {
+            variable = first.Groups[1].Value;
+            point = first.Groups[2].Value;
+            body = first.Groups[3].Value;
+        }
+        else if (LimitPoint.Match(body) is { Success: true } last)
+        {
+            variable = last.Groups[1].Value;
+            point = last.Groups[2].Value;
+            body = body[..last.Index];
+        }
+        else if (LimitAt.Match(body) is { Success: true } at)
+        {
+            variable = at.Groups[1].Success ? at.Groups[1].Value : null;
+            point = at.Groups[2].Value;
+            body = body[..at.Index];
+        }
+        if (point is null)
+            return Unsupported("A limit needs the point the variable tends to, for example: limit sin(x)/x as x -> 0.");
+        if (Side.Match(point) is { Success: true } side)
+            point = point[..side.Index].Trim() + (side.Groups[1].Value.Equals("left", StringComparison.OrdinalIgnoreCase) ? "-" : "+");
+        return new Intent(IntentKind.Limit, [body.Trim()], variable?.ToLowerInvariant(), null, point.Trim());
+    }
+
+    // one matrix literal, optionally preceded by the operation (det, inverse, ...) and followed by ^-1, ^T or ")"
+    private static Intent DetectMatrix(string text, int open)
+    {
+        int depth = 0, end = -1;
+        for (int i = open; i < text.Length && end < 0; i++)
+        {
+            if (text[i] == '[') depth++;
+            else if (text[i] == ']' && --depth == 0) end = i + 1;
+        }
+        if (end < 0)
+            return Unsupported("The brackets of the matrix do not match. Write it row by row, for example [[1, 2], [3, 4]].");
+        string hint = text[..open].Trim().ToLowerInvariant();
+        string rest = text[end..].Replace(" ", "").TrimStart(')').ToLowerInvariant();
+        if (rest is "^-1" or "^(-1)") (hint, rest) = ("inverse", "");
+        else if (rest is "^t") (hint, rest) = ("transpose", "");
+        if (rest.Length > 0 || !MatrixWords.IsMatch(hint))
+            return Unsupported("The formula line analyses one matrix at a time (det, inverse, eigenvalues, rank, rref, transpose). "
+                + "For sums, products and other matrix arithmetic use a notebook cell.");
+        return new Intent(IntentKind.Matrix, [text[open..end]], null, null, hint);
     }
 
     /// <summary>True if the text has a single top-level '=' (not part of &lt;=, &gt;=, ==).</summary>

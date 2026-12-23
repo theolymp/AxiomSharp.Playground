@@ -82,6 +82,69 @@ public class EngineTests
         Assert.True(r.IsError);
     }
 
+    [Theory]
+    [InlineData("sum k^2 from k = 1 to 10", "= 385")]                       // 10*11*21/6
+    [InlineData("sum of k for k from 1 to 100", "= 5050")]                  // 100*101/2
+    [InlineData("sum k, k = 1..4", "= 10")]                                 // 1+2+3+4
+    [InlineData("∑_(k=1)^5 k x", "= 15 x")]                                 // (1+...+5) x
+    [InlineData("sum k! from k = 1 to 4", "= 33")]                          // 1+2+6+24
+    [InlineData("sum k from 5 to 1", "= 0")]                                // empty range
+    [InlineData("sum 1/n^2 from n = 1 to infinity", @"\pi^{2}")]            // Basel: pi^2/6
+    [InlineData("sum_{n=0}^{infinity} 1/2^n", "= 2")]                       // geometric, 1/(1-1/2)
+    [InlineData("sum 2^n/n! from 0 to inf", "= e^{2}")]                     // exponential series
+    [InlineData("sum 2^n/n! from 0 to inf", "n!")]
+    [InlineData("sum (-1)^(n+1)/n from n = 1 to infinity", @"\ln 2")]       // alternating harmonic series
+    [InlineData("lim x->0 sin(x)/x", "= 1")]
+    [InlineData("lim_{x->0} (1 - cos x)/x^2", @"= \frac{1}{2}")]            // cos x = 1 - x^2/2 + ...
+    [InlineData("limit as x -> 0 of sin(x)/x", "= 1")]
+    [InlineData("limit of sin(x)/x at 0", "= 1")]
+    [InlineData("limit 1/x as x -> 0 from the right", @"0^{+}")]
+    [InlineData("limit of 1/x at infinity", "= 0")]
+    [InlineData("dy/dx = y, y(0) = 1", "y = e^{x}")]
+    [InlineData("y' = y with y(0) = 2", "y = 2 e^{x}")]
+    [InlineData("y'(x) = y(x); y(0) = 3", "y = 3 e^{x}")]
+    [InlineData("solve the differential equation y' = y with initial condition y(0) = 4", "y = 4 e^{x}")]
+    [InlineData("d^2y/dx^2 + y = 0 where y(0) = 0 and y'(0) = 1", @"y = \sin x")]
+    [InlineData("determinant of the matrix [[1, 2], [3, 4]]", @"\det A = -2")]
+    [InlineData("det([[1, 2], [3, 4]])", @"\det A = -2")]
+    [InlineData("[[1, 2], [3, 4]]^-1", @"A^{-1} = \begin{pmatrix} -2 & 1")]
+    [InlineData("eigenvalues of [[2, 1], [1, 2]]", @"\lambda = 3")]
+    public void NaturalInputForms(string input, string expected)
+    {
+        var r = _engine.Run(input);
+        Assert.False(r.IsError, r.Error);
+        Assert.Contains(expected, string.Join("\n", r.Pods.Select(p => p.Latex)));
+    }
+
+    [Fact]
+    public void DivergentSeriesAndNonSquareMatrixSayWhy()
+    {
+        Assert.Contains("diverges", _engine.Run("sum 1/n from 1 to infinity").Pods[0].Text);
+        Assert.Contains(_engine.Run("det [[1, 2, 3], [4, 5, 6]]").Pods, p => p.Text?.Contains("square") == true);
+    }
+
+    [Theory]
+    [InlineData("sum k", "range")]
+    [InlineData("sum k from 1 to n", "symbolic upper bound")]
+    [InlineData("sum 1/n from 0 to 5", "not defined at n = 0")]
+    [InlineData("sum 1/n^2 from 0 to infinity", "start the sum later")]
+    [InlineData("sum x^n from 0 to infinity", "only contain the summation variable")]
+    [InlineData("sum 1+2+...+n from 1 to 3", "general term")]
+    [InlineData("sum k from 1 to 1000000", "at most")]
+    [InlineData("limit sin x", "tends to")]
+    [InlineData("y' + y", "'=' sign")]
+    [InlineData("y' = y, y(0)", "Conditions look like")]
+    [InlineData("[[1, 2], [3, 4]] * [[1, 0], [0, 1]]", "one matrix at a time")]
+    [InlineData("trace [[1, 2], [3, 4]]", "one matrix at a time")]
+    [InlineData("det [[1, 2], [3, 4]", "brackets")]
+    [InlineData("det [[1, 2], [3]]", "same number of entries")]
+    public void UnsupportedInputGetsAClearMessage(string input, string expected)
+    {
+        var r = _engine.Run(input);
+        Assert.True(r.IsError);
+        Assert.Contains(expected, r.Error);
+    }
+
     [Fact]
     public void ShareLinkRoundTrips()
     {

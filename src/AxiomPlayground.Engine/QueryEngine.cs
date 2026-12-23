@@ -9,6 +9,9 @@ using AxiomSharp.Core.Solving;
 
 namespace AxiomPlayground.Engine;
 
+/// <summary>A request the formula line cannot serve; the message is shown to the user as it is.</summary>
+internal sealed class InputException(string message) : Exception(message);
+
 /// <summary>Runs a formula-line query: detects the intent, parses, calls AxiomSharp and assembles result pods.</summary>
 public sealed class QueryEngine(IFormulaParser? parser = null)
 {
@@ -23,6 +26,10 @@ public sealed class QueryEngine(IFormulaParser? parser = null)
         try
         {
             return Execute(input, intent);
+        }
+        catch (InputException ex)
+        {
+            return new QueryResult(input, intent, null, [], ex.Message);
         }
         catch (FormulaSyntaxException ex)
         {
@@ -64,6 +71,8 @@ public sealed class QueryEngine(IFormulaParser? parser = null)
         IntentKind.Series => Series(input, intent),
         IntentKind.Reduce => Transform(input, intent, "Sum of multiple angles", e => e.TrigReduce()),
         IntentKind.Ode => Ode(input, intent),
+        IntentKind.Sum => Sum(input, intent),
+        IntentKind.Unsupported => new QueryResult(input, intent, null, [], intent.Operands[0]),
         _ => Evaluate(input, intent),
     };
 
@@ -121,7 +130,7 @@ public sealed class QueryEngine(IFormulaParser? parser = null)
             else if (ch == ')') depth--;
         }
         if (rows.Count == 0 || rows.Any(r => r.Length != rows[0].Length))
-            throw new ArgumentException("Every row of the matrix needs the same number of entries.");
+            throw new InputException("Every row of the matrix needs the same number of entries.");
         return new Matrix(rows.ToArray());
     }
 
@@ -156,12 +165,12 @@ public sealed class QueryEngine(IFormulaParser? parser = null)
             var det = Steps.Capture(() => m.Determinant);
             var d = det.Value.Simplify();
             pods.Add(Pod.Math("Determinant", $@"\det A = {d.ToLatex()}"));
-            if (hint.StartsWith("det", StringComparison.Ordinal)) steps.AddRange(det.Steps.Select(ToView));
+            if (hint.Contains("det", StringComparison.Ordinal)) steps.AddRange(det.Steps.Select(ToView));
             if (!d.IsZero)
             {
                 var inv = Steps.Capture(() => m.Inverse);
                 pods.Add(Pod.Math("Inverse", $@"A^{{-1}} = {MatrixLatex(inv.Value)}"));
-                if (hint.StartsWith("inv", StringComparison.Ordinal)) steps.AddRange(inv.Steps.Select(ToView));
+                if (hint.Contains("inv", StringComparison.Ordinal)) steps.AddRange(inv.Steps.Select(ToView));
             }
             else pods.Add(Pod.Note("Inverse", "The matrix is singular (determinant 0), so it has no inverse."));
             var lambda = Expression.Variable("lambda");
@@ -170,8 +179,12 @@ public sealed class QueryEngine(IFormulaParser? parser = null)
             var eig = Steps.Capture(() => new EquationSolver().Solve(p, lambda));
             if (!eig.Value.Solutions.IsEmpty)
                 pods.Add(Pod.Math("Eigenvalues", string.Join(@",\quad ", eig.Value.Solutions.Select(s => $@"\lambda = {s.ToLatex()}"))));
-            if (hint.StartsWith("eigen", StringComparison.Ordinal)) steps.AddRange(eig.Steps.Select(ToView));
+            else pods.Add(Pod.Note("Eigenvalues", "The solver found no closed form for the roots of the characteristic polynomial."));
+            if (hint.Contains("eigen", StringComparison.Ordinal)) steps.AddRange(eig.Steps.Select(ToView));
         }
+        else if (hint.Contains("det", StringComparison.Ordinal) || hint.Contains("inv", StringComparison.Ordinal)
+            || hint.Contains("eigen", StringComparison.Ordinal) || hint.Contains("characteristic", StringComparison.Ordinal))
+            pods.Add(Pod.Note("Not defined", $"Determinant, inverse and eigenvalues need a square matrix; this one is {m.Rows} x {m.Columns}."));
         pods.Add(Pod.Math("Rank", $@"\operatorname{{rank}} A = {m.Rank.ToLatex()}"));
         pods.Add(Pod.Math("Reduced row echelon form", MatrixLatex(m.Rref())));
         pods.Add(Pod.Math("Transpose", $@"A^{{T}} = {MatrixLatex(m.Transpose())}"));
@@ -223,6 +236,125 @@ public sealed class QueryEngine(IFormulaParser? parser = null)
         AddSteps(pods, solution.Steps);
         return Card(input, intent, $@"\text{{series of }} {f.ToLatex()}", pods);
     }
+
+    private const int MaxTerms = 10000, MaxSymbolicTerms = 200;
+
+    private QueryResult Sum(string input, Intent intent)
+    {
+        string text = intent.Operands[0];
+        if (text.Contains("..", StringComparison.Ordinal) || text.Contains('…'))
+            throw new InputException("Give the general term, not dots: sum k from k = 1 to 100.");
+        var term = ParseTerm(text);
+        var names = term.GetVariables();
+        string name = intent.Variable ?? new[] { "n", "k", "i", "j", "m" }.FirstOrDefault(names.Contains)
+            ?? (names.Count == 1 ? names.First() : names.IsEmpty ? "n" : throw new InputException("Say which variable is summed, for example: sum ... from k = 1 to 10."));
+        var v = Expression.Variable(name);
+        int from = IntegerBound(intent.Lower!);
+        string Head(string upper) => $@"\sum_{{{name}={from}}}^{{{upper}}} {ExpressionDisplay.Operand(term)}";
+
+        if (InfinitySign(intent.Upper!) > 0)
+        {
+            if (names.Any(n => n != name)) throw new InputException("An infinite sum may only contain the summation variable.");
+            string head = Head(@"\infty");
+            try { TermAt(term, name, from); }
+            catch (DivideByZeroException) { throw new InputException($"The term is not defined at {name} = {from}; start the sum later."); }
+            var test = SeriesAnalysis.Test(term, v, from);
+            var pods = new List<Pod>();
+            if (test.Convergence == Convergence.Divergent)
+                pods.Add(Pod.Note("Series", $"The series diverges ({test.Test})."));
+            else
+            {
+                var solution = Steps.Capture(() => SeriesAnalysis.Sum(term, v, from));
+                if (solution.Value is { } value)
+                {
+                    pods.Add(Pod.Math("Sum of the series", $"{head} = {value.ToLatex()}"));
+                    AddNumeric(pods, value);
+                }
+                else pods.Add(Pod.Note("Sum of the series", test.Convergence == Convergence.Convergent
+                    ? "The series converges, but no closed form is known for its sum."
+                    : "No closed form is known, and convergence could not be decided."));
+                if (test.Convergence == Convergence.Convergent)
+                    pods.Add(Pod.Note("Convergence", $"{(test.Absolute ? "Absolutely convergent" : "Convergent")} ({test.Test})."));
+                AddSteps(pods, solution.Steps);
+            }
+            return WithFactorialSigns(Card(input, intent, head, pods));
+        }
+
+        int to = IntegerBound(intent.Upper!);
+        string finite = Head(to.ToString(CultureInfo.InvariantCulture));
+        long count = Math.Max(0L, (long)to - from + 1);
+        bool symbolic = names.Any(n => n != name);
+        if (count > (symbolic ? MaxSymbolicTerms : MaxTerms))
+            throw new InputException($"The formula line adds at most {(symbolic ? MaxSymbolicTerms : MaxTerms)} terms{(symbolic ? " with other letters in them" : "")}.");
+        Rational numbers = Rational.Zero;
+        Expression rest = Expression.Constant(Rational.Zero);
+        for (int i = 0; i < count; i++)
+        {
+            int k = from + i;
+            Expression t;
+            try { t = TermAt(term, name, k); }
+            catch (DivideByZeroException) { throw new InputException($"The term is not defined at {name} = {k}."); }
+            if (t is ConstantExpression c) numbers += c.Value;
+            else rest = (rest + t).Simplify();
+        }
+        var total = rest is ConstantExpression { Value.IsZero: true } ? Expression.Constant(numbers) : (rest + Expression.Constant(numbers)).Simplify();
+        var result = new List<Pod> { Pod.Math("Sum", $"{finite} = {total.ToLatex()}") };
+        AddNumeric(result, total);
+        result.Add(Pod.Note("Method", $"Added exactly, term by term ({count} {(count == 1 ? "term" : "terms")})."));
+        return WithFactorialSigns(Card(input, intent, finite, result));
+    }
+
+    // the parser does not know factorials: n! and factorial(n) are read as placeholders and put back afterwards
+    private static readonly System.Text.RegularExpressions.Regex Factorials = new(@"\bfactorial\(\s*([a-z]|\d+)\s*\)|\b([a-z]|\d+)!");
+
+    private Expression ParseTerm(string text)
+    {
+        var arguments = new List<string>();
+        var term = _parser.Parse(Factorials.Replace(text, m =>
+        {
+            arguments.Add(m.Groups[1].Success ? m.Groups[1].Value : m.Groups[2].Value);
+            return $"q_{arguments.Count}";
+        }));
+        for (int i = 0; i < arguments.Count; i++)
+            term = term.Substitute($"q_{i + 1}", Expression.Function("factorial", _parser.Parse(arguments[i])));
+        return term;
+    }
+
+    // the library typesets factorial as a named function; show it as n!
+    private static QueryResult WithFactorialSigns(QueryResult r)
+    {
+        static string? Signs(string? latex) => latex is null ? null
+            : System.Text.RegularExpressions.Regex.Replace(latex, @"\\operatorname\{factorial\} ?([a-z]|\d+)", "$1!");
+        return r with
+        {
+            InterpretationLatex = Signs(r.InterpretationLatex),
+            Pods = [.. r.Pods.Select(p => p.Kind == PodKind.Math ? p with { Latex = Signs(p.Latex), Typst = TypstSource.FromLatex(Signs(p.Latex)) } : p)],
+        };
+    }
+
+    private static Expression TermAt(Expression term, string name, int k)
+        => FoldFactorials(term.Substitute(name, Expression.Constant(new Rational(k))).Simplify()).Simplify();
+
+    // Simplify keeps factorial(5) as it is; the finite sum needs the number
+    private static Expression FoldFactorials(Expression e)
+    {
+        if (e is FunctionExpression { FunctionName: "factorial" } f
+            && f.Argument.Simplify() is ConstantExpression { Value: var n } && n.Denominator == 1 && n >= 0)
+        {
+            if (n > 1000) throw new InputException("Factorials in a finite sum go up to 1000!.");
+            var product = System.Numerics.BigInteger.One;
+            for (int i = 2; i <= (int)n.Numerator; i++) product *= i;
+            return Expression.Constant(new Rational(product));
+        }
+        var children = e.GetChildren();
+        return children.Count == 0 ? e : e.WithChildren([.. children.Select(FoldFactorials)]);
+    }
+
+    private int IntegerBound(string text)
+        => InfinitySign(text) == 0 && _parser.Parse(text).Simplify() is ConstantExpression { Value: var r } && r.Denominator == 1
+            && r.Numerator >= -1_000_000_000 && r.Numerator <= 1_000_000_000
+            ? (int)r.Numerator
+            : throw new InputException("The bounds of a sum are whole numbers (the upper one may also be infinity); a symbolic upper bound is not supported.");
 
     private QueryResult Differentiate(string input, Intent intent)
     {
@@ -326,6 +458,9 @@ public sealed class QueryEngine(IFormulaParser? parser = null)
     private static readonly System.Text.RegularExpressions.Regex Primes = new(@"(?<![A-Za-z_])y('+)");
     private static readonly System.Text.RegularExpressions.Regex OdeCondition = new(@"^y('*)\((.+)\)=(.+)$");
 
+    // y(x), y'(t): the argument says nothing more than the name
+    private static readonly System.Text.RegularExpressions.Regex ArgumentOfY = new(@"(?<=(?<![A-Za-z_])y'*)\(\s*[xt]\s*\)");
+
     private static string Unprime(string text) => Primes.Replace(text, m => "y_" + m.Groups[1].Length);
 
     private static string Reprime(string latex)
@@ -338,7 +473,9 @@ public sealed class QueryEngine(IFormulaParser? parser = null)
     {
         // "y'' + y = 0, y(0) = 1, y'(0) = 0": the equation first, then conditions
         var parts = SplitTop(intent.Operands[0]).Select(p => p.Trim()).Where(p => p.Length > 0).ToList();
-        var (l, r) = IntentDetector.SplitEquation(parts[0]);
+        if (!IntentDetector.IsEquation(parts[0]))
+            throw new InputException("A differential equation needs one '=' sign, for example: y' = y, y(0) = 1.");
+        var (l, r) = IntentDetector.SplitEquation(ArgumentOfY.Replace(parts[0], ""));
         var left = _parser.Parse(Unprime(l));
         var right = _parser.Parse(Unprime(r));
         var f = right.IsZero ? left : left - right;
