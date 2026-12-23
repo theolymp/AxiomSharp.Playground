@@ -12,7 +12,8 @@ entirely client-side (Blazor WebAssembly, .NET 10): no server, so it can be host
   worked steps (from `Steps.Capture`), a collapsible expression tree of the result (node kind and operands, leaves with their values;
   built by `ExprTree` in the engine), a decimal approximation and an SVG plot where it fits.
 * **Notebook** tab: C# cells compiled with Roslyn in the browser. The last expression is the cell value and is
-  typeset when it is an `Expression`, with the same collapsible expression tree below it. When `Simplify()` changes the form,
+  typeset when it is an `Expression`, with the same collapsible expression tree below it. A `KarnaughMap` is shown as its SVG plot
+  with copyable Typst and LaTeX source. When `Simplify()` changes the form,
   the value shows `original = simplified` (the long forms only the simplified one); the value itself is unchanged. `x`, `y`, `z`, `t`, `n` and `P("x^2 sin x")` are predefined; the namespaces of Core, Calculus,
   LinearAlgebra, Statistics, Units, Logic, SignalProcessing and Control are imported. Cells are C# 14 (Roslyn 5), so extension members such as
   `Solver.Differential(...)` work.

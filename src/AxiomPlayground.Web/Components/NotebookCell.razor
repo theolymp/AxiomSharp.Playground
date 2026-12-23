@@ -26,7 +26,11 @@
                 {
                     <pre class="console">@Result.Console</pre>
                 }
-                @if (Result.Latex is not null)
+                @if (Result.Picture is not null)
+                {
+                    <PictureView Picture="Result.Picture" />
+                }
+                else if (Result.Latex is not null)
                 {
                     <MathView Latex="@Result.Latex" />
                 }

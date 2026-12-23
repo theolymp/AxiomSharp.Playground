@@ -1,0 +1,26 @@
+@inject IJSRuntime Js
+<div class="picture">@((MarkupString)Picture.Svg)</div>
+@foreach (var (name, source) in new[] { ("Typst", Picture.Typst), ("LaTeX", Picture.Latex) })
+{
+    <details class="source" open>
+        <summary>@name source</summary>
+        <button class="btn small" @onclick="() => CopyAsync(name, source)">@(_copied == name ? "Copied" : "Copy")</button>
+        <pre>@source</pre>
+    </details>
+}
+
+@code {
+    [Parameter, EditorRequired] public Picture Picture { get; set; } = default!;
+
+    private string? _copied;
+
+    protected override void OnParametersSet() => _copied = null;
+
+    private async Task CopyAsync(string name, string source)
+    {
+        if (await Js.InvokeAsync<bool>("axiomClipboard.copy", source))
+        {
+            _copied = name;
+        }
+    }
+}

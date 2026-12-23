@@ -21,6 +21,9 @@ public sealed record CellResult(string? Latex, string? Text, string Console, IRe
     /// <summary>Worked steps when the value is a <see cref="Solution{T}"/> (the value shown is then its result).</summary>
     public IReadOnlyList<StepView> Steps { get; init; } = [];
 
+    /// <summary>Plot and sources when the value is drawn as a picture; the page shows it instead of the typeset value.</summary>
+    public Picture? Picture { get; init; }
+
     /// <summary>Top-level variables and local functions the cell defines, with the values they had at the end of the cell.</summary>
     public IReadOnlyList<NotebookSymbol> Symbols { get; init; } = [];
 
@@ -225,12 +228,20 @@ public sealed class NotebookRunner
         return new CellResult(latex, text, writer.ToString(), [], DateTime.UtcNow - started, tree)
         {
             Steps = steps,
+            Picture = Draw(value),
             Symbols = [.. NotebookHelpers.Captured.Select(c => Symbol(c.Name, c.Value)), .. functions.Select(f => f.Symbol)],
             Values = NotebookHelpers.Captured.Where(c => c.Value is not null && CSharpTypeName(c.Value.GetType()) is not null)
                 .GroupBy(c => c.Name).ToDictionary(g => g.Key, g => g.Last().Value),
             FunctionSources = [.. functions.Select(f => (f.Symbol.Name, f.Source))],
         };
     }
+
+    // listed by type: a lookup of ToSvg/ToTypst by reflection would not survive trimming
+    private static Picture? Draw(object? value) => value switch
+    {
+        AxiomSharp.Logic.KarnaughMap map => new(map.ToSvg(), map.ToTypst(), map.ToLatex()),
+        _ => null,
+    };
 
     /// <summary>Latex (for math objects) and plain text of a cell value.</summary>
     public static (string? Latex, string? Text) Describe(object? value)

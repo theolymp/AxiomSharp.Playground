@@ -428,6 +428,12 @@ public class LogicControlSampleTests
         Xunit.Assert.Contains(@"egin{array}", cell.Latex);
         Xunit.Assert.Contains(@"\mathrm{C}:", cell.Latex);
         Xunit.Assert.DoesNotContain(@"\mathrm{D}:", cell.Latex);
+        Xunit.Assert.NotNull(cell.Picture);
+        Xunit.Assert.StartsWith("<svg", cell.Picture.Svg);
+        Xunit.Assert.StartsWith("#table(", cell.Picture.Typst);
+        Xunit.Assert.Equal(cell.Latex, cell.Picture.Latex);
+        var sent = AxiomPlayground.Engine.PlaygroundProtocol.FromDto(AxiomPlayground.Engine.PlaygroundProtocol.ToDto(cell));
+        Xunit.Assert.Equal(cell.Picture, sent.Picture);
         var dnf = cell.Console.Split('\n')[0];
         Xunit.Assert.Equal("DNF: (((NOT(b) AND NOT(d)) OR (NOT(b) AND NOT(c))) OR ((NOT(a) AND NOT(c)) AND d))", dnf.TrimEnd());
     }

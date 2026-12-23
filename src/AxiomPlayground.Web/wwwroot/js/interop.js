@@ -19,3 +19,15 @@ window.axiomShare = {
     }
   },
 };
+
+window.axiomClipboard = {
+  async copy(text) {
+    try {
+      await navigator.clipboard.writeText(text);
+      return true;
+    } catch (e) {
+      // clipboard may be unavailable (insecure context); the source stays selectable
+      return false;
+    }
+  },
+};

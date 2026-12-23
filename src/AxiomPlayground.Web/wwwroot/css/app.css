@@ -52,6 +52,9 @@ code { font-family: var(--mono); background: var(--code); padding: .05rem .3rem;
 .step-text { margin-right: .6rem; }
 details summary { cursor: pointer; color: var(--accent); }
 .plot svg { width: 100%; height: auto; max-width: 42rem; }
+.picture { overflow-x: auto; }
+.picture svg { max-width: 100%; height: auto; }
+.source pre { max-height: 14rem; overflow: auto; margin: .4rem 0; padding: .5rem .7rem; background: var(--code); border-radius: .4rem; white-space: pre; }
 .plot-frame { fill: var(--plot-frame); stroke: var(--plot-axis); stroke-width: 1; }
 .plot-grid { stroke: var(--plot-grid); stroke-width: 1; }
 .plot-axis { stroke: var(--plot-axis); stroke-width: 1.3; }
