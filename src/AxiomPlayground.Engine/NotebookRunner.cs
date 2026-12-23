@@ -228,7 +228,7 @@ public sealed class NotebookRunner
             case AxiomSharp.LinearAlgebra.Matrix m: return (QueryEngine.MatrixLatex(m), m.ToString());
             case AxiomSharp.LinearAlgebra.Vector v:
                 return (@"\begin{pmatrix} " + string.Join(@" \\ ", v.Select(c => c.Simplify().ToLatex())) + @" \end{pmatrix}", v.ToString());
-            case Expression e: return (e.ToLatex(), e.ToString());
+            case Expression e: return (ExpressionDisplay.Show(e), e.ToString());
             case AxiomSharp.Core.Solving.EquationSolver.SolutionResult r:
                 return (r.Solutions.IsEmpty ? null : string.Join(@",\quad ", r.Solutions.Select(s => s.ToLatex())),
                         r.Solutions.IsEmpty ? "no solution found" : string.Join(", ", r.Solutions));
@@ -340,6 +340,7 @@ public sealed class NotebookRunner
     private static string TypeName(object? value)
     {
         if (value is null) return "null";
+        if (value is Expression) return "Expression";
         var t = value.GetType();
         var name = t.Name;
         int tick = name.IndexOf('`');

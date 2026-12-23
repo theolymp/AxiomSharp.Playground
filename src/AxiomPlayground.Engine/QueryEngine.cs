@@ -232,11 +232,11 @@ public sealed class QueryEngine(IFormulaParser? parser = null)
         var result = solution.Value.Simplify();
         var pods = new List<Pod>
         {
-            Pod.Math("Derivative", $@"\frac{{d}}{{d{v.Name}}}\left({f.ToLatex()}\right) = {result.ToLatex()}"),
+            Pod.Math("Derivative", $@"\frac{{d}}{{d{v.Name}}}\left({ExpressionDisplay.Operand(f)}\right) = {result.ToLatex()}"),
         };
         pods.Add(Pod.ExpressionTree("Expression tree", ExprTree.Build(result)));
         AddSteps(pods, solution.Steps);
-        return Card(input, intent, $@"\frac{{d}}{{d{v.Name}}}\left({f.ToLatex()}\right)", pods);
+        return Card(input, intent, $@"\frac{{d}}{{d{v.Name}}}\left({ExpressionDisplay.Operand(f)}\right)", pods);
     }
 
     /// <summary>+1 for <c>infinity</c>, <c>inf</c>, <c>oo</c> or <c>∞</c> (optionally with a plus sign), -1 with a minus sign, 0 otherwise.</summary>
@@ -293,7 +293,7 @@ public sealed class QueryEngine(IFormulaParser? parser = null)
             var hi = _parser.Parse(intent.Upper);
             var solution = Steps.Capture(() => Integration.Integrate(f, v, lo, hi));
             var value = solution.Value.Simplify();
-            string head = $@"\int_{{{lo.ToLatex()}}}^{{{hi.ToLatex()}}} {f.ToLatex()}\,d{v.Name}";
+            string head = $@"\int_{{{lo.ToLatex()}}}^{{{hi.ToLatex()}}} {ExpressionDisplay.Operand(f)}\,d{v.Name}";
             pods.Add(Pod.Math("Definite integral", $"{head} = {value.ToLatex()}"));
             AddNumeric(pods, value);
             AddSteps(pods, solution.Steps);
@@ -303,7 +303,7 @@ public sealed class QueryEngine(IFormulaParser? parser = null)
         {
             var solution = Steps.Capture(() => f.Integrate(v));
             var antiderivative = Tidy(solution.Value);
-            string head = $@"\int {f.ToLatex()}\,d{v.Name}";
+            string head = $@"\int {ExpressionDisplay.Operand(f)}\,d{v.Name}";
             if (antiderivative is MultiArgFunctionExpression { FunctionName: "integral" })
             {
                 // no closed form came back: say whether the Risch algorithm proves that none exists
@@ -529,7 +529,7 @@ public sealed class QueryEngine(IFormulaParser? parser = null)
             }
             catch (Exception) { /* no graph for this expression */ }
         }
-        return Card(input, intent, f.ToLatex(), pods);
+        return Card(input, intent, ExpressionDisplay.Show(f), pods);
     }
 
     // ---- helpers -----------------------------------------------------------------------------------------------

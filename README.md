@@ -12,7 +12,8 @@ entirely client-side (Blazor WebAssembly, .NET 10): no server, so it can be host
   worked steps (from `Steps.Capture`), a collapsible expression tree of the result (node kind and operands, leaves with their values;
   built by `ExprTree` in the engine), a decimal approximation and an SVG plot where it fits.
 * **Notebook** tab: C# cells compiled with Roslyn in the browser. The last expression is the cell value and is
-  typeset when it is an `Expression`, with the same collapsible expression tree below it. `x`, `y`, `z`, `t`, `n` and `P("x^2 sin x")` are predefined; the namespaces of Core, Calculus,
+  typeset when it is an `Expression`, with the same collapsible expression tree below it. When `Simplify()` changes the form,
+  the value shows `original = simplified` (the long forms only the simplified one); the value itself is unchanged. `x`, `y`, `z`, `t`, `n` and `P("x^2 sin x")` are predefined; the namespaces of Core, Calculus,
   LinearAlgebra, Statistics and Units are imported. Cells are C# 14 (Roslyn 5), so extension members such as
   `Solver.Differential(...)` work.
   Shift+Enter (or Ctrl+Enter) runs a cell, Tab inserts four spaces. The cell editor (`wwwroot/js/editor.js`, about 5 KB) is a textarea over a highlight layer with C# colouring and bracket matching; Monaco was rejected as too large for the offline cache.

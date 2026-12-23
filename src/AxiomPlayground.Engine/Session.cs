@@ -29,10 +29,14 @@ public sealed class PlaygroundSession
     }
 
     /// <summary>A formula-line query in which the symbols of the cells (last successful runs) stand for their values.</summary>
-    public Task<QueryResult> RunQueryAsync(string input)
+    public async Task<QueryResult> RunQueryAsync(string input)
     {
         var table = SymbolTable.From(_order.Select(id => _results.GetValueOrDefault(id)));
-        return table.QueryAsync(input ?? "", new RunBudget(CancellationToken.None));
+        var budget = new RunBudget(CancellationToken.None);
+        // the formula line shows simplified forms under the same budget as the cells (see ExpressionDisplay)
+        NotebookHelpers.Budget = budget;
+        try { return await table.QueryAsync(input ?? "", budget); }
+        finally { NotebookHelpers.Budget = null; }
     }
 }
 
