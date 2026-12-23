@@ -46,7 +46,7 @@ jobs:
       - name: Pack AxiomSharp into the local feed
         working-directory: AxiomSharp
         run: |
-          for p in Core AlgebraicStructures LinearAlgebra Units AdvancedFunctions Statistics Calculus Logic SignalProcessing Control; do
+          for p in Core AlgebraicStructures LinearAlgebra Units AdvancedFunctions Statistics Calculus Logic SignalProcessing Control GraphTheory; do
             dotnet pack src/AxiomSharp.$p/AxiomSharp.$p.csproj -c Release -nodeReuse:false \
               -p:EnablePackageValidation=false -p:IncludeSymbols=false -o ../AxiomSharp.Playground/local-feed
           done

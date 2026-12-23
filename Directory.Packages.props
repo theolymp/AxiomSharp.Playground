@@ -10,6 +10,7 @@
     <PackageVersion Include="AxiomSharp.Logic" Version="$(AxiomSharpVersion)" />
     <PackageVersion Include="AxiomSharp.SignalProcessing" Version="$(AxiomSharpVersion)" />
     <PackageVersion Include="AxiomSharp.Control" Version="$(AxiomSharpVersion)" />
+    <PackageVersion Include="AxiomSharp.GraphTheory" Version="$(AxiomSharpVersion)" />
     <PackageVersion Include="AxiomSharp.Statistics" Version="$(AxiomSharpVersion)" />
     <PackageVersion Include="Microsoft.AspNetCore.Components.WebAssembly" Version="10.0.16" />
     <PackageVersion Include="Microsoft.AspNetCore.Components.WebAssembly.DevServer" Version="10.0.16" />

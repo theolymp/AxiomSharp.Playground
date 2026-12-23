@@ -25,6 +25,9 @@ public sealed record CellResult(string? Latex, string? Text, string Console, IRe
     /// <summary>Plot and sources when the value is drawn as a picture; the page shows it instead of the typeset value.</summary>
     public Picture? Picture { get; init; }
 
+    /// <summary>Typst source of a typeset value, where the library can write one.</summary>
+    public string? Typst { get; init; }
+
     /// <summary>Top-level variables and local functions the cell defines, with the values they had at the end of the cell.</summary>
     public IReadOnlyList<NotebookSymbol> Symbols { get; init; } = [];
 
@@ -48,7 +51,7 @@ public sealed class NotebookRunner
         "using AxiomSharp.Core.Expressions; using AxiomSharp.Core.NumberSystems; using AxiomSharp.Core.Algebra; " +
         "using AxiomSharp.Core.Solving; using AxiomSharp.Calculus; using AxiomSharp.LinearAlgebra; using AxiomSharp.Statistics; " +
         "using AxiomSharp.Units.Core; using AxiomSharp.Units.Quantities; using AxiomSharp.Units.Solving; " +
-        "using AxiomSharp.Logic; using AxiomSharp.SignalProcessing; using AxiomSharp.Control; " +
+        "using AxiomSharp.Logic; using AxiomSharp.SignalProcessing; using AxiomSharp.Control; using AxiomSharp.GraphTheory; " +
         "using Vector = AxiomSharp.LinearAlgebra.Vector; using Matrix = AxiomSharp.LinearAlgebra.Matrix; using static AxiomPlayground.Engine.NotebookHelpers; " +
         "public static class __Cell { ";
 
@@ -62,6 +65,7 @@ public sealed class NotebookRunner
         "AxiomSharp.Core", "AxiomSharp.Calculus", "AxiomSharp.AlgebraicStructures", "AxiomSharp.LinearAlgebra",
         "AxiomSharp.Units", "AxiomSharp.AdvancedFunctions", "AxiomSharp.Statistics", "AxiomPlayground.Engine",
         "AxiomSharp.Logic", "AxiomSharp.SignalProcessing", "AxiomSharp.Control",
+        "AxiomSharp.GraphTheory",
     ];
 
     private static IReadOnlyList<MetadataReference>? _references;
@@ -225,11 +229,15 @@ public sealed class NotebookRunner
             value = solution.GetProperty("Value")!.GetValue(value);
         }
         var (latex, text) = Describe(value);
+        Picture? picture;
+        try { picture = Draw(value); }
+        catch (Exception ex) { return new CellResult(null, null, writer.ToString(), [$"{ex.GetType().Name}: {ex.Message}"], DateTime.UtcNow - started); }
         ExprNode? tree = value is Expression expr and not (AxiomSharp.LinearAlgebra.Matrix or AxiomSharp.LinearAlgebra.Vector) ? ExprTree.Build(expr) : null;
         return new CellResult(latex, text, writer.ToString(), [], DateTime.UtcNow - started, tree)
         {
             Steps = steps,
-            Picture = Draw(value),
+            Picture = picture,
+            Typst = picture is null ? TypstOf(value) : null,
             Symbols = [.. NotebookHelpers.Captured.Select(c => Symbol(c.Name, c.Value)), .. functions.Select(f => f.Symbol)],
             Values = NotebookHelpers.Captured.Where(c => c.Value is not null && CSharpTypeName(c.Value.GetType()) is not null)
                 .GroupBy(c => c.Name).ToDictionary(g => g.Key, g => g.Last().Value),
@@ -241,8 +249,28 @@ public sealed class NotebookRunner
     private static Picture? Draw(object? value) => value switch
     {
         AxiomSharp.Logic.KarnaughMap map => new(map.ToSvg(), map.ToTypst(), map.ToLatex()),
+        Picture picture => picture,
+        AxiomSharp.GraphTheory.Graph<string> graph => NotebookHelpers.GraphPlot(graph),
+        AxiomSharp.GraphTheory.Graph<int> graph => NotebookHelpers.GraphPlot(graph),
         _ => null,
     };
+
+    private static string? TypstOf(object? value)
+    {
+        try
+        {
+            return value switch
+            {
+                AxiomSharp.LinearAlgebra.Matrix m => m.ToTypst(),
+                AxiomSharp.LinearAlgebra.Vector => null,
+                Expression e => e.ToTypst(),
+                IMathFormattable m => m.ToTypst(),
+                _ => null,
+            };
+        }
+        // the typeset value stands on its own when the library cannot write it as Typst
+        catch (Exception) { return null; }
+    }
 
     /// <summary>Latex (for math objects) and plain text of a cell value.</summary>
     public static (string? Latex, string? Text) Describe(object? value)
@@ -250,6 +278,7 @@ public sealed class NotebookRunner
         switch (value)
         {
             case null: return (null, null);
+            case Picture: return (null, "plot");
             // matrices and vectors are expressions without their own LaTeX form
             case AxiomSharp.LinearAlgebra.Matrix m: return (QueryEngine.MatrixLatex(m), m.ToString());
             case AxiomSharp.LinearAlgebra.Vector v:
@@ -367,18 +396,21 @@ public sealed class NotebookRunner
             if (CSharpTypeName(a) is not { } n) return null;
             names.Add(n);
         }
-        if (t.IsNested)
+        // a type nested in a generic type (Graph<T>.Edge<T>) carries the arguments of its outer types first
+        var chain = new Stack<Type>();
+        for (var c = t; c is not null; c = c.DeclaringType) chain.Push(c);
+        var sb = new StringBuilder("global::").Append(t.Namespace);
+        int used = 0;
+        foreach (var part in chain)
         {
-            if (CSharpTypeName(t.DeclaringType!) is not { } outer) return null;
-            return outer + "." + Simple(t);
+            int tick = part.Name.IndexOf('`');
+            sb.Append('.').Append(tick < 0 ? part.Name : part.Name[..tick]);
+            if (tick < 0) continue;
+            int own = int.Parse(part.Name[(tick + 1)..], CultureInfo.InvariantCulture);
+            sb.Append('<').Append(string.Join(", ", names.GetRange(used, own))).Append('>');
+            used += own;
         }
-        return "global::" + t.Namespace + "." + Simple(t);
-
-        string Simple(Type x)
-        {
-            int tick = x.Name.IndexOf('`');
-            return tick < 0 ? x.Name : x.Name[..tick] + "<" + string.Join(", ", names) + ">";
-        }
+        return sb.ToString();
     }
 
     private static NotebookSymbol Symbol(string name, object? value)

@@ -13,9 +13,12 @@ entirely client-side (Blazor WebAssembly, .NET 10): no server, so it can be host
   built by `ExprTree` in the engine), a decimal approximation and an SVG plot where it fits.
 * **Notebook** tab: C# cells compiled with Roslyn in the browser. The last expression is the cell value and is
   typeset when it is an `Expression`, with the same collapsible expression tree below it. A `KarnaughMap` is shown as its SVG plot
-  with copyable Typst and LaTeX source. When `Simplify()` changes the form,
+  with copyable Typst and LaTeX source. Plot helpers return pictures: `BodePlot(g)` and `StepPlot(g)` for a transfer
+  function, `SlopeField(x - y, [(0, 1)])`, `PhasePlot(dx, dy, starts)` and `GraphPlot(graph, highlight)` (a `Graph<int>` or
+  `Graph<string>` value is drawn without it); plots carry the source of the plotted formula, and other typeset values have
+  a collapsed Typst source where the library can write one. When `Simplify()` changes the form,
   the value shows `original = simplified` (the long forms only the simplified one); the value itself is unchanged. `x`, `y`, `z`, `t`, `n` and `P("x^2 sin x")` are predefined; the namespaces of Core, Calculus,
-  LinearAlgebra, Statistics, Units, Logic, SignalProcessing and Control are imported. Cells are C# 14 (Roslyn 5), so extension members such as
+  LinearAlgebra, Statistics, Units, Logic, SignalProcessing, Control and GraphTheory are imported. Cells are C# 14 (Roslyn 5), so extension members such as
   `Solver.Differential(...)` work.
   Shift+Enter (or Ctrl+Enter) runs a cell, Tab inserts four spaces. The cell editor (`wwwroot/js/editor.js`, about 5 KB) is a textarea over a highlight layer with C# colouring and bracket matching; Monaco was rejected as too large for the offline cache.
 * **Symbols** panel (below the formula line and the notebook cells): the predefined names and every top-level variable and
@@ -42,7 +45,7 @@ and create the feed from its sources:
 ```bash
 export MSBUILDDISABLENODEREUSE=1
 cd ../AxiomSharp
-for p in Core AlgebraicStructures LinearAlgebra Units AdvancedFunctions Statistics Calculus Logic SignalProcessing Control; do
+for p in Core AlgebraicStructures LinearAlgebra Units AdvancedFunctions Statistics Calculus Logic SignalProcessing Control GraphTheory; do
   dotnet pack src/AxiomSharp.$p/AxiomSharp.$p.csproj -c Release -nodeReuse:false \
     -p:EnablePackageValidation=false -p:IncludeSymbols=false -o ../AxiomSharp.Playground/local-feed
 done

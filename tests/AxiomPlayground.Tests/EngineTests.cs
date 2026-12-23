@@ -458,3 +458,103 @@ public class LogicControlSampleTests
         Xunit.Assert.EndsWith("stable: True", cell.Text);
     }
 }
+
+public class PlotSampleTests
+{
+    private static AxiomPlayground.Engine.CellResult Run(string title)
+    {
+        var cell = new AxiomPlayground.Engine.NotebookRunner().Run(AxiomPlayground.Engine.Examples.All.First(e => e.Title == title).Text);
+        Xunit.Assert.True(cell.Succeeded, string.Join("\n", cell.Errors));
+        Xunit.Assert.NotNull(cell.Picture);
+        Xunit.Assert.StartsWith("<svg", cell.Picture.Svg);
+        var sent = AxiomPlayground.Engine.PlaygroundProtocol.FromDto(AxiomPlayground.Engine.PlaygroundProtocol.ToDto(cell));
+        Xunit.Assert.Equal(cell.Picture, sent.Picture);
+        return cell;
+    }
+
+    private static int Count(string text, string part) => text.Split(part).Length - 1;
+
+    [Xunit.Fact]
+    public void Bode_plot_has_magnitude_and_phase_panels()
+    {
+        // 10/(s^2+s+10): natural frequency sqrt 10, so the decades beyond it are 0.1 to 100; the phase falls to -180
+        var picture = Run("Bode plot").Picture!;
+        Xunit.Assert.Equal(2, Count(picture.Svg, "<svg"));
+        Xunit.Assert.Contains(">0.1</text>", picture.Svg);
+        Xunit.Assert.Contains(">100</text>", picture.Svg);
+        Xunit.Assert.Contains(">\u2212180</text>", picture.Svg);
+        Xunit.Assert.StartsWith("G(s) = ", picture.Typst);
+        Xunit.Assert.Contains(@"\frac", picture.Latex);
+    }
+
+    [Xunit.Fact]
+    public void Step_response_has_its_formula()
+    {
+        // poles -1 +- 3i: the response is 1 - e^(-t) (cos 3t + sin(3t)/3)
+        var picture = Run("Step response").Picture!;
+        Xunit.Assert.Contains("step response", picture.Svg);
+        Xunit.Assert.StartsWith("y(t) = ", picture.Typst);
+        Xunit.Assert.Contains(@"\cos", picture.Latex);
+    }
+
+    [Xunit.Fact]
+    public void Slope_field_has_one_curve_per_point()
+    {
+        var picture = Run("Slope field").Picture!;
+        Xunit.Assert.Equal(3, Count(picture.Svg, "class=\"field-curve\""));
+        Xunit.Assert.StartsWith("y' = ", picture.Typst);
+    }
+
+    [Xunit.Fact]
+    public void Phase_portrait_has_arrows_and_trajectories()
+    {
+        var picture = Run("Phase portrait").Picture!;
+        Xunit.Assert.Equal(2, Count(picture.Svg, "class=\"field-curve\""));
+        Xunit.Assert.Contains("quad y' = ", picture.Typst);
+    }
+
+    [Xunit.Fact]
+    public void Spanning_tree_is_highlighted()
+    {
+        // Kruskal: AC 1, CB 2, DE 2, EF 3 and BD 5 join the six vertices, total 13
+        var cell = Run("Minimum spanning tree");
+        Xunit.Assert.Equal("total weight 13", cell.Console.Trim());
+        Xunit.Assert.Equal(5, Count(cell.Picture!.Svg, "class=\"graph-edge hi\""));
+        Xunit.Assert.Equal(6, Count(cell.Picture.Svg, "class=\"graph-node\""));
+        Xunit.Assert.Null(cell.Picture.Typst);
+    }
+
+    [Xunit.Fact]
+    public void Directed_graph_value_is_drawn_with_arrows()
+    {
+        var cell = new AxiomPlayground.Engine.NotebookRunner().Run("Graph<int>.Directed((1, 2), (2, 1), (2, 3))");
+        Xunit.Assert.True(cell.Succeeded, string.Join("\n", cell.Errors));
+        Xunit.Assert.Equal(3, Count(cell.Picture!.Svg, "class=\"graph-head\""));
+    }
+
+    [Xunit.Theory]
+    [Xunit.InlineData("x + 1")]
+    [Xunit.InlineData("new Matrix(new Expression[,] { { 1, x }, { 0, 1 } })")]
+    [Xunit.InlineData("TransferFunction.From(1 / (Expression.Variable(\"s\") + 1))")]
+    public void Typeset_values_carry_typst_source(string code)
+    {
+        var cell = new AxiomPlayground.Engine.NotebookRunner().Run(code);
+        Xunit.Assert.True(cell.Succeeded, string.Join("\n", cell.Errors));
+        Xunit.Assert.False(string.IsNullOrEmpty(cell.Typst));
+        Xunit.Assert.Equal(cell.Typst, AxiomPlayground.Engine.PlaygroundProtocol.FromDto(AxiomPlayground.Engine.PlaygroundProtocol.ToDto(cell)).Typst);
+    }
+}
+
+public class NestedGenericTypeTests
+{
+    [Xunit.Fact]
+    public void Edges_of_a_graph_carry_over_to_the_next_cell()
+    {
+        var runner = new AxiomPlayground.Engine.NotebookRunner();
+        var first = runner.Run("var g = Graph<string>.Undirected((\"A\", \"B\", 2));\nvar tree = GraphAlgorithms.KruskalMST(g);");
+        Xunit.Assert.True(first.Succeeded, string.Join("\n", first.Errors));
+        var second = runner.Run("tree[0].Weight.ToString()", [first]);
+        Xunit.Assert.True(second.Succeeded, string.Join("\n", second.Errors));
+        Xunit.Assert.Equal("2", second.Text);
+    }
+}

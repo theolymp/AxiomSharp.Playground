@@ -5,8 +5,11 @@ public enum PodKind { Math, Text, Plot, Steps, Tree }
 /// <summary>One step of a worked solution; <see cref="Latex"/> is null for text-only steps.</summary>
 public sealed record StepView(int Depth, string Description, string? Latex);
 
-/// <summary>A value drawn as a picture: the SVG plot and the sources that reproduce it in a document.</summary>
-public sealed record Picture(string Svg, string Typst, string Latex);
+/// <summary>
+/// A value drawn as a picture: the SVG and, where the library can write them, Typst and LaTeX source of the plotted
+/// object (the Karnaugh map itself; the formula behind a Bode, response or field plot; none for a graph).
+/// </summary>
+public sealed record Picture(string Svg, string? Typst = null, string? Latex = null);
 
 /// <summary>One titled block of a result card.</summary>
 public sealed record Pod(string Title, PodKind Kind, string? Latex = null, string? Text = null, string? Svg = null,

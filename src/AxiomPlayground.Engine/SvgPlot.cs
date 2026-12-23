@@ -12,7 +12,9 @@ public static class SvgPlot
     private static int _counter;
     private static readonly string[] Colors = ["#1f6fb2", "#c2410c", "#15803d", "#7e22ce", "#b45309", "#0f766e"];
 
-    public static string Render(IReadOnlyList<Curve> curves, double xMin, double xMax, int width = 640, int height = 380, int samples = 600)
+    public static string Render(IReadOnlyList<Curve> curves, double xMin, double xMax, int width = 640, int height = 380, int samples = 600,
+        bool logX = false, (double Min, double Max)? yRange = null, double? yTickStep = null, string? title = null,
+        Action<StringBuilder, Func<double, double>, Func<double, double>>? overlay = null)
     {
         if (!(xMax > xMin)) throw new ArgumentException("The plot range must have xMax > xMin.");
         var series = new List<List<(double X, double Y)>>();
@@ -33,7 +35,8 @@ public static class SvgPlot
 
         // y range: robust against poles (use the 2nd..98th percentile, then pad)
         double yMin, yMax;
-        if (ys.Count == 0) { yMin = -1; yMax = 1; }
+        if (yRange is { } fixedRange) { (yMin, yMax) = fixedRange; }
+        else if (ys.Count == 0) { yMin = -1; yMax = 1; }
         else
         {
             ys.Sort();
@@ -44,7 +47,8 @@ public static class SvgPlot
             yMin = lo - pad; yMax = hi + pad;
         }
 
-        const int left = 48, right = 14, top = 14, bottom = 30;
+        const int left = 48, right = 14, bottom = 30;
+        int top = title is null ? 14 : 24;
         double pw = width - left - right, ph = height - top - bottom;
         double SX(double x) => left + (x - xMin) / (xMax - xMin) * pw;
         double SY(double y) => top + (yMax - y) / (yMax - yMin) * ph;
@@ -52,22 +56,29 @@ public static class SvgPlot
 
         int id = Interlocked.Increment(ref _counter);
         var sb = new StringBuilder();
-        sb.Append($"<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 {width} {height}\" class=\"plot-svg\" role=\"img\" aria-label=\"Function plot\">");
+        sb.Append($"<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 {width} {height}\" class=\"plot-svg\" role=\"img\" aria-label=\"{System.Net.WebUtility.HtmlEncode(title ?? "Function plot")}\">");
         sb.Append($"<rect x=\"{left}\" y=\"{top}\" width=\"{F(pw)}\" height=\"{F(ph)}\" class=\"plot-frame\"/>");
 
-        foreach (double t in Ticks(xMin, xMax, 8))
+        // on a logarithmic axis x is the decimal exponent; one tick per decade, thinned for wide ranges
+        var xTicks = logX
+            ? Ticks(xMin, xMax, 8).Where(t => Math.Abs(t - Math.Round(t)) < 1e-9).ToList()
+            : Ticks(xMin, xMax, 8);
+        foreach (double t in xTicks)
         {
             double px = SX(t);
             sb.Append($"<line x1=\"{F(px)}\" y1=\"{top}\" x2=\"{F(px)}\" y2=\"{F(top + ph)}\" class=\"plot-grid\"/>");
-            sb.Append($"<text x=\"{F(px)}\" y=\"{F(top + ph + 18)}\" class=\"plot-tick\" text-anchor=\"middle\">{Label(t)}</text>");
+            sb.Append($"<text x=\"{F(px)}\" y=\"{F(top + ph + 18)}\" class=\"plot-tick\" text-anchor=\"middle\">{Label(logX ? Math.Pow(10, t) : t)}</text>");
         }
-        foreach (double t in Ticks(yMin, yMax, 6))
+        var yTicks = yTickStep is { } step
+            ? Enumerable.Range((int)Math.Ceiling(yMin / step), Math.Max(0, (int)Math.Floor(yMax / step) - (int)Math.Ceiling(yMin / step) + 1)).Select(k => k * step).ToList()
+            : Ticks(yMin, yMax, 6);
+        foreach (double t in yTicks)
         {
             double py = SY(t);
             sb.Append($"<line x1=\"{left}\" y1=\"{F(py)}\" x2=\"{F(left + pw)}\" y2=\"{F(py)}\" class=\"plot-grid\"/>");
             sb.Append($"<text x=\"{left - 6}\" y=\"{F(py + 4)}\" class=\"plot-tick\" text-anchor=\"end\">{Label(t)}</text>");
         }
-        if (xMin < 0 && xMax > 0) sb.Append($"<line x1=\"{F(SX(0))}\" y1=\"{top}\" x2=\"{F(SX(0))}\" y2=\"{F(top + ph)}\" class=\"plot-axis\"/>");
+        if (!logX && xMin < 0 && xMax > 0) sb.Append($"<line x1=\"{F(SX(0))}\" y1=\"{top}\" x2=\"{F(SX(0))}\" y2=\"{F(top + ph)}\" class=\"plot-axis\"/>");
         if (yMin < 0 && yMax > 0) sb.Append($"<line x1=\"{left}\" y1=\"{F(SY(0))}\" x2=\"{F(left + pw)}\" y2=\"{F(SY(0))}\" class=\"plot-axis\"/>");
 
         sb.Append($"<clipPath id=\"plot-clip-{id}\"><rect x=\"{left}\" y=\"{top}\" width=\"{F(pw)}\" height=\"{F(ph)}\"/></clipPath><g clip-path=\"url(#plot-clip-{id})\">");
@@ -87,7 +98,9 @@ public static class SvgPlot
             }
             sb.Append($"<path d=\"{d}\" fill=\"none\" stroke=\"{Colors[s % Colors.Length]}\" stroke-width=\"2\" stroke-linejoin=\"round\"/>");
         }
+        overlay?.Invoke(sb, SX, SY);
         sb.Append("</g>");
+        if (title is not null) sb.Append($"<text x=\"{F(left + pw - 6)}\" y=\"{top - 7}\" class=\"plot-title\" text-anchor=\"end\">{System.Net.WebUtility.HtmlEncode(title)}</text>");
 
         if (curves.Count > 1)
             for (int s = 0; s < curves.Count; s++)

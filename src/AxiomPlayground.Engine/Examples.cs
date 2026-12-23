@@ -106,5 +106,15 @@ public static class Examples
             "var model = new StateSpace(\n    new Matrix(new Expression[,] { { 0, 1 }, { 0, 0 } }),\n    new Matrix(new Expression[,] { { 0 }, { 1 } }),\n    new Matrix(new Expression[,] { { 1, 0 } }));\nvar weights = new Matrix(new Expression[,] { { 1, 0 }, { 0, 1 } });\nvar lqr = Lqr.TwoByTwo(model, weights, 1);\nlqr"),
         new("Elliptic band-pass filter", "1 dB ripple from 0.2 to 0.3 cycles per sample, 40 dB attenuation below 0.15 and above 0.35.", "nb",
             "var filter = EllipticFilter.BandPassAt(1, 40, 0.2, 0.3, 0.15, 0.35);\nforeach (var f in new[] { 0.1, 0.15, 0.2, 0.25, 0.3, 0.35, 0.4 })\n{\n    var db = 20 * Math.Log10(filter.ResponseAt(2 * Math.PI * f).Magnitude);\n    Console.WriteLine(FormattableString.Invariant($\"f = {f:F2}: {db:F2} dB\"));\n}\n$\"order {filter.Order}, stable: {filter.IsStable}\""),
+        new("Bode plot", "Magnitude and phase of a resonant second-order system, with the exact corner frequencies setting the range.", "nb",
+            "var s = Expression.Variable(\"s\");\nvar g = TransferFunction.From(10 / (s * s + s + 10), s);\nBodePlot(g)"),
+        new("Step response", "The exact inverse Laplace transform of G(s)/s, drawn over time.", "nb",
+            "var s = Expression.Variable(\"s\");\nvar g = TransferFunction.From(10 / (s * s + 2 * s + 10), s);\nStepPlot(g, 6)"),
+        new("Slope field", "y' = x - y with numerical solution curves through three points.", "nb",
+            "SlopeField(P(\"x - y\"), [(0, 1), (0, -1), (-1, -1)])"),
+        new("Phase portrait", "A damped pendulum, x' = y and y' = -sin x - y/4, with two trajectories.", "nb",
+            "PhasePlot(P(\"y\"), P(\"-sin x - y/4\"), [(-3, 2.5), (3, -2)], -5, 5, -3, 3)"),
+        new("Minimum spanning tree", "A weighted graph drawn with the tree of Kruskal's algorithm highlighted.", "nb",
+            "var g = Graph<string>.Undirected(\n    (\"A\", \"B\", 4), (\"A\", \"C\", 1), (\"C\", \"B\", 2), (\"B\", \"D\", 5),\n    (\"C\", \"D\", 8), (\"C\", \"E\", 10), (\"D\", \"E\", 2), (\"D\", \"F\", 6), (\"E\", \"F\", 3));\nvar tree = GraphAlgorithms.KruskalMST(g);\nConsole.WriteLine($\"total weight {tree.Aggregate(Rational.Zero, (sum, e) => sum + e.Weight)}\");\nGraphPlot(g, tree)"),
     ];
 }

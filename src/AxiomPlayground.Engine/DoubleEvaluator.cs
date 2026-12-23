@@ -17,21 +17,34 @@ public static class DoubleEvaluator
         return x => Eval(expression, variable, x);
     }
 
-    private static double Eval(Expression e, string v, double x)
+    /// <summary>Builds a function of two variables; other free variables are not allowed.</summary>
+    public static Func<double, double, double> Compile(Expression expression, string first, string second)
+    {
+        var extra = expression.GetVariables().Remove(first).Remove(second);
+        if (!extra.IsEmpty)
+            throw new ArgumentException($"Cannot plot: unknown symbol {string.Join(", ", extra.Order())} besides {first} and {second}.");
+        return (x, y) => Eval(expression, first, x, second, y);
+    }
+
+    private static double Eval(Expression e, string v, double x, string? w = null, double y = 0)
     {
         switch (e)
         {
             case ConstantExpression c: return c.Value.ToDouble();
-            case VariableExpression ve: return ve.Name == v ? x : double.NaN;
-            case AddExpression a: return Eval(a.Left, v, x) + Eval(a.Right, v, x);
-            case SubtractExpression s: return Eval(s.Left, v, x) - Eval(s.Right, v, x);
-            case MultiplyExpression m: return Eval(m.Left, v, x) * Eval(m.Right, v, x);
-            case DivideExpression d: return Eval(d.Left, v, x) / Eval(d.Right, v, x);
-            case NegateExpression n: return -Eval(n.Operand, v, x);
-            case PowerExpression p: return Power(Eval(p.Base, v, x), Eval(p.Exponent, v, x), p.Exponent);
-            case FunctionExpression f when TryFunction(f, v, x, out var r): return r;
+            case VariableExpression ve: return ve.Name == v ? x : ve.Name == w ? y : double.NaN;
+            case AddExpression a: return Eval(a.Left, v, x, w, y) + Eval(a.Right, v, x, w, y);
+            case SubtractExpression s: return Eval(s.Left, v, x, w, y) - Eval(s.Right, v, x, w, y);
+            case MultiplyExpression m: return Eval(m.Left, v, x, w, y) * Eval(m.Right, v, x, w, y);
+            case DivideExpression d: return Eval(d.Left, v, x, w, y) / Eval(d.Right, v, x, w, y);
+            case NegateExpression n: return -Eval(n.Operand, v, x, w, y);
+            case PowerExpression p: return Power(Eval(p.Base, v, x, w, y), Eval(p.Exponent, v, x, w, y), p.Exponent);
+            case FunctionExpression f when TryFunction(f, v, x, w, y, out var r): return r;
             default:
-                try { return e.EvaluateDouble(new Binding(v, AxiomSharp.Core.NumberSystems.Rational.FromDouble(x))); }
+                try
+                {
+                    var first = new Binding(v, AxiomSharp.Core.NumberSystems.Rational.FromDouble(x));
+                    return w is null ? e.EvaluateDouble(first) : e.EvaluateDouble(first, new Binding(w, AxiomSharp.Core.NumberSystems.Rational.FromDouble(y)));
+                }
                 catch (Exception) { return double.NaN; }
         }
     }
@@ -47,11 +60,11 @@ public static class DoubleEvaluator
         return Math.Pow(b, e);
     }
 
-    private static bool TryFunction(FunctionExpression f, string v, double x, out double result)
+    private static bool TryFunction(FunctionExpression f, string v, double x, string? w, double y, out double result)
     {
         if (f.FunctionName == "pi") { result = Math.PI; return true; }
         if (f.FunctionName == "e") { result = Math.E; return true; }
-        double a = Eval(f.Argument, v, x);
+        double a = Eval(f.Argument, v, x, w, y);
         double? r = f.FunctionName switch
         {
             "sin" => Math.Sin(a),

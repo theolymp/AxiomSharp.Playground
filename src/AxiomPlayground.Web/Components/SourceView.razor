@@ -1,0 +1,18 @@
+@inject IJSRuntime Js
+<details class="source" open="@Open">
+    <summary>@Name source</summary>
+    <button class="btn small" @onclick="CopyAsync">@(_copied ? "Copied" : "Copy")</button>
+    <pre>@Source</pre>
+</details>
+
+@code {
+    [Parameter, EditorRequired] public string Name { get; set; } = "";
+    [Parameter, EditorRequired] public string Source { get; set; } = "";
+    [Parameter] public bool Open { get; set; }
+
+    private bool _copied;
+
+    protected override void OnParametersSet() => _copied = false;
+
+    private async Task CopyAsync() => _copied = await Js.InvokeAsync<bool>("axiomClipboard.copy", Source);
+}

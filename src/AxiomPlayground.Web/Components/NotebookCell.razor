@@ -33,6 +33,10 @@
                 else if (Result.Latex is not null)
                 {
                     <MathView Latex="@Result.Latex" />
+                    @if (Result.Typst is not null)
+                    {
+                        <SourceView Name="Typst" Source="@Result.Typst" />
+                    }
                 }
                 else if (Result.Text is not null)
                 {
