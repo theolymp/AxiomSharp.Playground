@@ -27,6 +27,8 @@
     <EngineWorkerOut>$([MSBuild]::EnsureTrailingSlash('$(PublishDir)'))wwwroot/worker/</EngineWorkerOut>
   </PropertyGroup>
   <Target Name="PublishEngineWorker" AfterTargets="Publish">
+    <!-- A fresh checkout has not restored the worker (it is not referenced). The extra property makes the build re-evaluate afterwards. -->
+    <MSBuild Projects="$(EngineWorkerProject)" Targets="Restore" Properties="Configuration=$(Configuration);RestoreEngineWorker=true" />
     <MSBuild Projects="$(EngineWorkerProject)" Targets="Build" Properties="Configuration=$(Configuration)" />
     <ItemGroup>
       <EngineWorkerFramework Include="$(EngineWorkerBuildDir)wwwroot/_framework/**/*" Exclude="**/*.br;**/*.gz;**/*.map" />
