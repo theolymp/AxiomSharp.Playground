@@ -8,5 +8,8 @@
     <PackageReference Include="AxiomSharp.Calculus" />
     <PackageReference Include="AxiomSharp.LinearAlgebra" />
     <PackageReference Include="AxiomSharp.Statistics" />
+    <PackageReference Include="AxiomSharp.Logic" />
+    <PackageReference Include="AxiomSharp.SignalProcessing" />
+    <PackageReference Include="AxiomSharp.Control" />
   </ItemGroup>
 </Project>

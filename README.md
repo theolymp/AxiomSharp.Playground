@@ -14,7 +14,7 @@ entirely client-side (Blazor WebAssembly, .NET 10): no server, so it can be host
 * **Notebook** tab: C# cells compiled with Roslyn in the browser. The last expression is the cell value and is
   typeset when it is an `Expression`, with the same collapsible expression tree below it. When `Simplify()` changes the form,
   the value shows `original = simplified` (the long forms only the simplified one); the value itself is unchanged. `x`, `y`, `z`, `t`, `n` and `P("x^2 sin x")` are predefined; the namespaces of Core, Calculus,
-  LinearAlgebra, Statistics and Units are imported. Cells are C# 14 (Roslyn 5), so extension members such as
+  LinearAlgebra, Statistics, Units, Logic, SignalProcessing and Control are imported. Cells are C# 14 (Roslyn 5), so extension members such as
   `Solver.Differential(...)` work.
   Shift+Enter (or Ctrl+Enter) runs a cell, Tab inserts four spaces. The cell editor (`wwwroot/js/editor.js`, about 5 KB) is a textarea over a highlight layer with C# colouring and bracket matching; Monaco was rejected as too large for the offline cache.
 * **Symbols** panel (below the formula line and the notebook cells): the predefined names and every top-level variable and
@@ -41,7 +41,7 @@ and create the feed from its sources:
 ```bash
 export MSBUILDDISABLENODEREUSE=1
 cd ../AxiomSharp
-for p in Core AlgebraicStructures LinearAlgebra Units AdvancedFunctions Statistics Calculus; do
+for p in Core AlgebraicStructures LinearAlgebra Units AdvancedFunctions Statistics Calculus Logic SignalProcessing Control; do
   dotnet pack src/AxiomSharp.$p/AxiomSharp.$p.csproj -c Release -nodeReuse:false \
     -p:EnablePackageValidation=false -p:IncludeSymbols=false -o ../AxiomSharp.Playground/local-feed
 done

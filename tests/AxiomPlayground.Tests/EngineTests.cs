@@ -410,3 +410,46 @@ public class NotebookSampleTests
         Xunit.Assert.Equal("(0, a1), (0, a2), (0, a3), (1, b2)", cell.Text);
     }
 }
+
+public class LogicControlSampleTests
+{
+    private static AxiomPlayground.Engine.CellResult Run(string title)
+    {
+        var cell = new AxiomPlayground.Engine.NotebookRunner().Run(AxiomPlayground.Engine.Examples.All.First(e => e.Title == title).Text);
+        Xunit.Assert.True(cell.Succeeded, string.Join("; ", cell.Errors));
+        return cell;
+    }
+
+    [Xunit.Fact]
+    public void Karnaugh_map_has_three_groups()
+    {
+        // minterms {0,1,2,5,8,9,10}: the four corners (not b, not d), {0,1,8,9} (not b, not c) and {1,5} (not a, not c, d)
+        var cell = Run("Karnaugh map");
+        Xunit.Assert.Contains(@"egin{array}", cell.Latex);
+        Xunit.Assert.Contains(@"\mathrm{C}:", cell.Latex);
+        Xunit.Assert.DoesNotContain(@"\mathrm{D}:", cell.Latex);
+        var dnf = cell.Console.Split('\n')[0];
+        Xunit.Assert.Equal("DNF: (((NOT(b) AND NOT(d)) OR (NOT(b) AND NOT(c))) OR ((NOT(a) AND NOT(c)) AND d))", dnf.TrimEnd());
+    }
+
+    [Xunit.Fact]
+    public void Lqr_riccati_solution_is_exact()
+    {
+        // double integrator with Q = I, R = 1: P = [[sqrt 3, 1], [1, sqrt 3]] and K = [1, sqrt 3]
+        var cell = Run("Exact LQR Riccati solution");
+        Xunit.Assert.Equal(@"\begin{pmatrix} \sqrt{3} & 1 \\ 1 & \sqrt{3} \end{pmatrix}", cell.Latex);
+        Xunit.Assert.StartsWith("K = [1, ", cell.Console);
+    }
+
+    [Xunit.Fact]
+    public void Elliptic_band_pass_meets_its_specification()
+    {
+        var cell = Run("Elliptic band-pass filter");
+        var db = cell.Console.Split('\n', StringSplitOptions.RemoveEmptyEntries)
+            .Select(l => double.Parse(l.Split(' ')[3], System.Globalization.CultureInfo.InvariantCulture)).ToArray();
+        // stopband (0.1, 0.15, 0.35, 0.4): at least 40 dB down; passband (0.2, 0.25, 0.3): within the 1 dB ripple
+        foreach (var i in new[] { 0, 1, 5, 6 }) Xunit.Assert.True(db[i] <= -39.99, $"{i}: {db[i]}");
+        foreach (var i in new[] { 2, 3, 4 }) Xunit.Assert.InRange(db[i], -1.01, 0.01);
+        Xunit.Assert.EndsWith("stable: True", cell.Text);
+    }
+}

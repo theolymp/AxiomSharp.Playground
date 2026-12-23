@@ -41,6 +41,7 @@ public sealed class NotebookRunner
         "using AxiomSharp.Core.Expressions; using AxiomSharp.Core.NumberSystems; using AxiomSharp.Core.Algebra; " +
         "using AxiomSharp.Core.Solving; using AxiomSharp.Calculus; using AxiomSharp.LinearAlgebra; using AxiomSharp.Statistics; " +
         "using AxiomSharp.Units.Core; using AxiomSharp.Units.Quantities; using AxiomSharp.Units.Solving; " +
+        "using AxiomSharp.Logic; using AxiomSharp.SignalProcessing; using AxiomSharp.Control; " +
         "using Vector = AxiomSharp.LinearAlgebra.Vector; using Matrix = AxiomSharp.LinearAlgebra.Matrix; using static AxiomPlayground.Engine.NotebookHelpers; " +
         "public static class __Cell { public static object __Run() {";
 
@@ -51,6 +52,7 @@ public sealed class NotebookRunner
         "System.Runtime.InteropServices", "netstandard", "System.Linq.Expressions", "System.ObjectModel",
         "AxiomSharp.Core", "AxiomSharp.Calculus", "AxiomSharp.AlgebraicStructures", "AxiomSharp.LinearAlgebra",
         "AxiomSharp.Units", "AxiomSharp.AdvancedFunctions", "AxiomSharp.Statistics", "AxiomPlayground.Engine",
+        "AxiomSharp.Logic", "AxiomSharp.SignalProcessing", "AxiomSharp.Control",
     ];
 
     private static IReadOnlyList<MetadataReference>? _references;
