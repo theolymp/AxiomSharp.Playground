@@ -88,5 +88,17 @@ public static class Examples
             "var k = Expression.Variable(\"k\");\nConsole.WriteLine(\"1/sqrt(1 - x^4): \" + (1 / Expression.Sqrt(1 - x * x * x * x)).Integrate(x).ToLatex());\n(1 / Expression.Sqrt((1 - x * x) * (1 - k * k * x * x))).Integrate(x)"),
         new("Fourier transform with a double pole", "1/(1 + t^2)^2 gives (pi/2)(1 + |w|) e^(-|w|); 1/t^2 has the Hadamard finite part -pi |w|.", "nb",
             "var w = Expression.Variable(\"w\");\nConsole.WriteLine(\"1/t^2: \" + Transforms.Fourier.Transform(1 / (t * t), t, w));\nTransforms.Fourier.Transform(1 / Expression.Pow(1 + t * t, 2), t, w)"),
+        new("Exact Cholesky factor", "A = L L^T for a symmetric positive definite matrix, without rounding.", "nb",
+            "var a = new Matrix(new Expression[,] { { 4, 2, 2 }, { 2, 5, 3 }, { 2, 3, 6 } });\nDecompositions.Cholesky(a)"),
+        new("Heat equation with a source", "u_t = u_xx + sin x + sin 3x on [0, pi]: the two modes rise towards the steady state.", "nb",
+            "var source = Expression.Sin(x) + Expression.Sin(3 * x);\nvar u = BoundaryValueProblems.HeatEquation(0, x, t, 1, Expression.Pi,\n    EndCondition.Dirichlet(0), EndCondition.Dirichlet(0), source);\nu.PartialSum"),
+        new("Binet's formula by Z-transform", "The Fibonacci recurrence y[n+2] = y[n+1] + y[n] solved in closed form.", "nb",
+            "var s = Transforms.ZTransform.SolveDifferenceEquation([-1, -1, 1], 0, [0, 1], n);\nConsole.WriteLine($\"checked against the recurrence: {s.Verified}\");\nConsole.WriteLine($\"y[10] = {s.Solution.Evaluate(n.Is(10)).ToDouble():F0}\");\ns.Solution"),
+        new("A real integral by residues", "1/(1 + x^4) over the whole line from the poles in the upper half-plane.", "nb",
+            "var solved = Steps.Capture(() => ComplexAnalysis.ResidueCalculus.RealIntegral(1 / (1 + Expression.Pow(x, 4)), x));\nforeach (var step in solved.Steps) Console.WriteLine(step.Description);\nsolved.Value"),
+        new("Jordan normal form", "A matrix with the triple eigenvalue 2 and only two eigenvectors.", "nb",
+            "var j = Spectral.Jordan(new Matrix(new Expression[,] { { 3, 1, 0 }, { -1, 1, 0 }, { 1, 1, 2 } }));\nforeach (var block in j.Blocks) Console.WriteLine($\"eigenvalue {block.Exact}, block size {block.Size}\");\nj.J"),
+        new("Gluing sets: a pushout", "Two finite sets glued along a shared point, from category theory.", "nb",
+            "// namespaces outside the default imports are written in full\nvar C = AxiomSharp.AlgebraicStructures.CategoryTheory.SetObject.Finite(\"C\", \"C\", new[] { \"joint\" });\nvar A = AxiomSharp.AlgebraicStructures.CategoryTheory.SetObject.Finite(\"A\", \"A\", new[] { \"a1\", \"a2\", \"a3\" });\nvar B = AxiomSharp.AlgebraicStructures.CategoryTheory.SetObject.Finite(\"B\", \"B\", new[] { \"b1\", \"b2\" });\nvar f = new AxiomSharp.AlgebraicStructures.CategoryTheory.SetMorphism(\"f\", C, A, c => \"a3\");\nvar g = new AxiomSharp.AlgebraicStructures.CategoryTheory.SetMorphism(\"g\", C, B, c => \"b1\");\nvar p = AxiomSharp.AlgebraicStructures.CategoryTheory.SetConstructions.Pushout(f, g);\nConsole.WriteLine($\"3 + 2 - 1 = {p.PushoutObject.Elements.Count} elements\");\nstring.Join(\", \", p.PushoutObject.Elements)"),
     ];
 }

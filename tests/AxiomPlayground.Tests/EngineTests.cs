@@ -348,3 +348,65 @@ public class RecentFeatureGalleryTests
         Xunit.Assert.Equal(@"\frac{1}{2} \cdot \pi \cdot e^{-\left|w\right|} + \frac{1}{2} \cdot \pi \cdot \left|w\right| \cdot e^{-\left|w\right|}", cell.Latex);
     }
 }
+
+public class NotebookSampleTests
+{
+    private static AxiomPlayground.Engine.CellResult Run(string title)
+    {
+        var cell = new AxiomPlayground.Engine.NotebookRunner().Run(AxiomPlayground.Engine.Examples.All.First(e => e.Title == title).Text);
+        Xunit.Assert.True(cell.Succeeded, string.Join("; ", cell.Errors));
+        return cell;
+    }
+
+    [Xunit.Fact]
+    public void Cholesky_factor_is_exact()
+        // L = [[2,0,0],[1,2,0],[1,1,2]] multiplies out to the matrix of the sample: e.g. 1*1 + 2*2 = 5, 1*1 + 1*1 + 2*2 = 6
+        => Xunit.Assert.Equal(@"\begin{pmatrix} 2 & 0 & 0 \\ 1 & 2 & 0 \\ 1 & 1 & 2 \end{pmatrix}", Run("Exact Cholesky factor").Latex);
+
+    [Xunit.Fact]
+    public void Heat_equation_with_source_reaches_the_steady_state()
+    {
+        // u = sin x (1 - e^-t) + sin 3x (1 - e^-9t) / 9
+        var latex = Run("Heat equation with a source").Latex;
+        Xunit.Assert.Contains(@"\frac{1}{9} \cdot \sin\left(3 x\right)", latex);
+        Xunit.Assert.Contains(@"e^{-9 \cdot t}", latex);
+        Xunit.Assert.Contains(@"- e^{-t} \cdot \sin x", latex);
+    }
+
+    [Xunit.Fact]
+    public void Fibonacci_closed_form_is_verified()
+    {
+        // F(10) = 55; Binet's formula has the roots (1 ± sqrt 5)/2
+        var cell = Run("Binet's formula by Z-transform");
+        Xunit.Assert.Contains("checked against the recurrence: True", cell.Console);
+        Xunit.Assert.Contains("y[10] = 55", cell.Console);
+        Xunit.Assert.Contains(@"\sqrt{5}", cell.Latex);
+    }
+
+    [Xunit.Fact]
+    public void Residue_integral_is_pi_over_root_two()
+    {
+        var cell = Run("A real integral by residues");
+        Xunit.Assert.StartsWith(@"\frac{\sqrt{2} \cdot \pi}{2}", cell.Latex);
+        Xunit.Assert.NotEmpty(cell.Console.Trim());
+    }
+
+    [Xunit.Fact]
+    public void Jordan_form_has_blocks_of_size_two_and_one()
+    {
+        // trace 6 and (A - 2I)^2 = 0 with rank(A - 2I) = 1: one block of size 2 and one of size 1
+        var cell = Run("Jordan normal form");
+        Xunit.Assert.Contains("eigenvalue 2, block size 2", cell.Console);
+        Xunit.Assert.Contains("eigenvalue 2, block size 1", cell.Console);
+        Xunit.Assert.Equal(@"\begin{pmatrix} 2 & 1 & 0 \\ 0 & 2 & 0 \\ 0 & 0 & 2 \end{pmatrix}", cell.Latex);
+    }
+
+    [Xunit.Fact]
+    public void Pushout_identifies_the_shared_point()
+    {
+        // a3 and b1 become one element, named after its representative in A: (0, a3)
+        var cell = Run("Gluing sets: a pushout");
+        Xunit.Assert.Contains("3 + 2 - 1 = 4 elements", cell.Console);
+        Xunit.Assert.Equal("(0, a1), (0, a2), (0, a3), (1, b2)", cell.Text);
+    }
+}
