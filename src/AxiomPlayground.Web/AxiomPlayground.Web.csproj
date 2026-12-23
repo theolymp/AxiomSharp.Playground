@@ -17,4 +17,28 @@
     <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly.DevServer" PrivateAssets="all" />
     <ProjectReference Include="../AxiomPlayground.Engine/AxiomPlayground.Engine.csproj" />
   </ItemGroup>
+  <!-- The engine worker is a second .NET runtime (its own dotnet.js and wasm files). After publish, its build output is
+       copied to wwwroot/worker/ beside the playground, outside the static web asset pipeline, so the names the worker
+       script expects stay as they are. worker/assets.txt lists the files for the offline cache (service-worker.published.js).
+       A nested Build, not Publish: Publish would inherit this publish's PublishDir as a global property. -->
+  <PropertyGroup>
+    <EngineWorkerProject>$(MSBuildThisFileDirectory)../AxiomPlayground.Worker/AxiomPlayground.Worker.csproj</EngineWorkerProject>
+    <EngineWorkerBuildDir>$(MSBuildThisFileDirectory)../AxiomPlayground.Worker/bin/$(Configuration)/net10.0/</EngineWorkerBuildDir>
+    <EngineWorkerOut>$([MSBuild]::EnsureTrailingSlash('$(PublishDir)'))wwwroot/worker/</EngineWorkerOut>
+  </PropertyGroup>
+  <Target Name="PublishEngineWorker" AfterTargets="Publish">
+    <MSBuild Projects="$(EngineWorkerProject)" Targets="Build" Properties="Configuration=$(Configuration)" />
+    <ItemGroup>
+      <EngineWorkerFramework Include="$(EngineWorkerBuildDir)wwwroot/_framework/**/*" Exclude="**/*.br;**/*.gz;**/*.map" />
+      <EngineWorkerRoot Include="$(EngineWorkerBuildDir)AxiomPlayground.Worker.runtimeconfig.json" />
+      <EngineWorkerScript Include="$(MSBuildThisFileDirectory)../AxiomPlayground.Worker/worker.js" />
+    </ItemGroup>
+    <Copy SourceFiles="@(EngineWorkerFramework)" DestinationFiles="@(EngineWorkerFramework->'$(EngineWorkerOut)_framework/%(RecursiveDir)%(Filename)%(Extension)')" />
+    <Copy SourceFiles="@(EngineWorkerRoot);@(EngineWorkerScript)" DestinationFolder="$(EngineWorkerOut)" />
+    <ItemGroup>
+      <EngineWorkerAsset Include="$(EngineWorkerOut)**/*" Exclude="$(EngineWorkerOut)assets.txt" />
+    </ItemGroup>
+    <WriteLinesToFile File="$(EngineWorkerOut)assets.txt" Lines="@(EngineWorkerAsset->'worker/%(RecursiveDir)%(Filename)%(Extension)')" Overwrite="true" />
+  </Target>
+
 </Project>

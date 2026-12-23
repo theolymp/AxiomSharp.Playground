@@ -17,11 +17,22 @@ grep -q "service-worker.js" "$root/index.html" || fail "index.html does not regi
 
 urls=$(sed -n 's/.*"url": *"\([^"]*\)".*/\1/p' "$manifest")
 for must in index.html '_framework/dotnet\.js\|_framework/dotnet\.[a-z0-9]*\.js' 'AxiomPlayground\.Web\.[a-z0-9]*\.wasm' 'AxiomSharp\.Core\.[a-z0-9]*\.wasm' 'lib/katex/katex\.min\.js' 'js/editor\.js'; do
-  echo "$urls" | grep -q "$must" || fail "the manifest lists nothing for $must"
+  grep -q "$must" <<< "$urls" || fail "the manifest lists nothing for $must"
 done
 count=0
 while IFS= read -r u; do
   [ -f "$root/$u" ] || fail "listed but missing in the build output: $u"
   count=$((count + 1))
 done <<< "$urls"
-echo "check-offline: ok, manifest version $version, $count assets"
+# the engine worker (publish copies it to worker/ and lists its files in worker/assets.txt)
+workers="$root/worker/assets.txt"
+[ -f "$workers" ] || fail "no worker/assets.txt: the engine worker was not published"
+[ -f "$root/worker/worker.js" ] || fail "no worker/worker.js"
+wcount=0
+while IFS= read -r u; do
+  [ -z "$u" ] && continue
+  [ -f "$root/$u" ] || fail "worker file listed but missing: $u"
+  wcount=$((wcount + 1))
+done < "$workers"
+grep -q "_framework/dotnet.js" "$workers" || fail "the worker list has no _framework/dotnet.js"
+echo "check-offline: ok, manifest version $version, $count assets, $wcount worker files"

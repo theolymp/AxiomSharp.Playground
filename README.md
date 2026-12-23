@@ -86,8 +86,8 @@ strips keywords (`integrate`, `from a to b`, `=`) before the text reaches the pa
 
 ## Known limits of this first version
 
-* Roslyn runs on the UI thread; a long compile or an endless loop in a cell blocks the page (no cancellation or timeout).
-  The first cell run takes about a second (metadata setup), later runs a few hundred ms.
+* The first cell run takes about a second in the worker (Roslyn metadata setup), later runs a few hundred ms. Stop ends a
+  run by terminating the worker; the cells are then replayed in a fresh one (see below).
 * Notebook cells are independent: variables do not carry over from one cell to the next (the Symbols panel only reports them).
 * Download size is about 20 MB on the first visit (Roslyn and AxiomSharp, untrimmed).
 * The plain `textarea` editor has no highlighting or IntelliSense.
@@ -104,19 +104,29 @@ declares itself shadows the inherited one; assignments to an inherited variable 
 never-run cell contributes nothing and does not disturb the others. Changing a cell does not re-run the cells below it:
 run them again to pick up the change (they stay stale until then).
 
-## Time budget and Stop
+## Engine worker, time budget and Stop
 
-Cell and formula-line runs have a cooperative time budget of 10 s (`RunBudget.DefaultLimit`) and a Stop button. The run
-yields to the browser before compiling and before executing, so a Stop click (or the budget) is honoured at those
-points; a run that exceeds the budget while it computes is reported as exceeded after it returns. Cell code can poll in
-long loops with `CheckBudget()`, which throws when Stop was pressed or the budget is used up. Honest limit: the browser
-runs .NET on one thread, so a tight loop inside user code (or a long solver call) without `CheckBudget()` cannot be
-interrupted; that needs a Web Worker, which is not implemented.
+The engine runs in a Web Worker of its own (`src/AxiomPlayground.Worker`, a second .NET runtime with its own `dotnet.js`
+and wasm files; `worker/worker.js` is its script). The page (`src/AxiomPlayground.Web`) keeps only the DTOs of
+`AxiomPlayground.Engine/Protocol.cs` (JSON, one request at a time through `PlaygroundClient`). The whole session lives in
+the worker: the cells' results with their live objects (the formula line uses the expression-valued symbols), keyed by
+stable cell ids in notebook order (`PlaygroundSession`).
+
+Stop terminates the worker, so a runaway loop, deep recursion or a long library call stops at once, including code that
+never polls. The page then starts a new worker and replays the cells whose last run succeeded (`CellLedger`), in notebook
+order and with the source of that last run; a request made meanwhile waits for the replay. Cells that failed or were
+stopped contribute nothing, as before. Runs have a soft time budget of 10 s (`RunBudget.DefaultLimit`): code that polls
+`CheckBudget()` in its loops (inserted into every loop of a cell) ends at the budget; a run that exceeds the budget while
+inside a library call is reported after it returns.
+
+Engine worker files: `publish` builds the worker and copies its runtime to `wwwroot/worker/` (the nested build output of
+`AxiomPlayground.Worker`), with `worker/assets.txt` listing them. The offline service worker caches these files too. Import
+maps do not apply in workers, so the worker and the page use relative URLs only (resolved against `<base href>`). A
+`dotnet run` without a publish has no `worker/` folder: the notebook and the formula line report the missing engine.
 
 ## Next
 
 * IntelliSense (Roslyn completion service) in the cell editor.
-* Run Roslyn and the solver in a web worker (needs multithreading or a separate worker app) for hard cancellation.
 * Domains and guards in the symbol table (it lists names, types and values only), embeddable "try it" links for the AxiomSharp docs.
 * Limits, series, systems of equations, matrices and more result kinds in the formula line.
 * Trimming once the library is trim-safe.

@@ -28,6 +28,15 @@ async function onInstall(event) {
         .map(asset => new Request(new URL(asset.url, baseUrl), { cache: 'no-cache' }));
     const cache = await caches.open(cacheName);
     await cache.addAll(assetsRequests);
+    // the engine worker's files are not in the manifest: the publish lists them in worker/assets.txt. Re-added on every
+    // install, so a changed worker.js replaces the cached one even when the manifest version did not change.
+    await cache.addAll(await engineWorkerRequests());
+}
+
+async function engineWorkerRequests() {
+    const list = await (await fetch(new URL('worker/assets.txt', baseUrl), { cache: 'no-cache' })).text();
+    return list.split('\n').map(line => line.trim()).filter(Boolean)
+        .map(path => new Request(new URL(path, baseUrl), { cache: 'no-cache' }));
 }
 
 async function onActivate(event) {

@@ -1,0 +1,22 @@
+using System.Runtime.InteropServices.JavaScript;
+using System.Runtime.Versioning;
+using AxiomPlayground.Engine;
+
+namespace AxiomPlayground.Worker;
+
+/// <summary>
+/// The engine of the playground, running in its own .NET runtime inside a dedicated Web Worker (see <c>worker.js</c>).
+/// The page sends JSON requests (<see cref="WorkerRequest"/>) and gets JSON replies (<see cref="WorkerReply"/>); the
+/// session with the live objects never leaves this worker. Stop terminates the worker.
+/// </summary>
+[SupportedOSPlatform("browser")]
+public static partial class EngineHost
+{
+    private static readonly PlaygroundSession Session = new();
+
+    // not run: the worker script starts the runtime with dotnet.create() and calls Handle
+    public static void Main() { }
+
+    [JSExport]
+    public static Task<string> Handle(string requestJson) => PlaygroundProtocol.HandleAsync(Session, requestJson);
+}

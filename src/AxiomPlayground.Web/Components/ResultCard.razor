@@ -10,7 +10,7 @@ else
     <section class="card">
         <header class="card-head">
             <span class="label">Interpreted as</span>
-            <span class="kind">@Result.Intent?.Kind</span>
+            <span class="kind">@Kind</span>
             <MathView Latex="@Result.InterpretationLatex" Display="false" />
         </header>
         @foreach (var pod in Result.Pods)
@@ -73,4 +73,5 @@ else
     }
 
     [Parameter, EditorRequired] public QueryResult Result { get; set; } = default!;
+    [Parameter] public string? Kind { get; set; }
 }

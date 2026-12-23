@@ -1,7 +1,9 @@
 @page "/"
 @page "/index.html"
+@implements IDisposable
 @inject IJSRuntime Js
 @inject NavigationManager Navigation
+@inject PlaygroundClient Client
 
 <header class="top">
     <div class="brand">
@@ -28,13 +30,13 @@
             <input class="formula" type="text" @bind="_query" @bind:event="oninput" spellcheck="false" autocomplete="off"
                    placeholder="Try: integrate x^2 sin x   or   solve x^2 - 5x + 6 = 0   or   plot sin x from 0 to 2pi" />
             <button class="btn primary" type="submit" disabled="@_busy">@(_busy ? "Working..." : "Compute")</button>
-            @if (_busy) { <button class="btn" type="button" @onclick="Stop" title="Cancels at the next safe point">Stop</button> }
+            @if (_busy) { <button class="btn" type="button" @onclick="Stop" title="Ends the run: the engine restarts and the cells are restored">Stop</button> }
         </form>
         <p class="hint">
             Keywords: <code>integrate</code>, <code>derivative of</code>, <code>solve</code>, <code>plot ... from a to b</code>,
             <code>factor</code>, <code>expand</code>, <code>simplify</code>, <code>reduce</code>, <code>limit … as x -> a</code>, <code>taylor series of … at a to order n</code>, a matrix <code>[[1, 2], [3, 4]]</code>, <code>statistics 1, 2, 3</code>. Anything else is simplified and evaluated.
         </p>
-        @if (_result is not null) { <ResultCard Result="_result" /> }
+        @if (_result is not null) { <ResultCard Result="_result" Kind="@_resultKind" /> }
         <SymbolPanel Table="_symbols" OnUse="UseSymbol" />
     }
     else if (_mode == "nb")
@@ -50,6 +52,7 @@
             <button class="btn" @onclick="AddCell">Add cell</button>
             <span class="hint">Shift+Enter (or Ctrl+Enter) runs a cell, Tab and Shift+Tab indent. Cells see the variables and functions of the cells above (as of their last run; re-run the cells below after a change). Cells are C# bodies: the last expression is the result. <code>x</code>, <code>y</code>, <code>z</code> and <code>P("x^2")</code> are predefined.</span>
         </div>
+        @if (Client.Restoring) { <p class="hint" role="status">Restoring the cells that ran before the Stop ...</p> }
         <SymbolPanel Table="_symbols" />
     }
     else
@@ -70,34 +73,61 @@
 
 <footer class="foot">
     Built with <a href="https://dotnet.microsoft.com/apps/aspnet/web-apps/blazor" target="_blank" rel="noreferrer">Blazor WebAssembly</a>,
-    AxiomSharp, Roslyn and KaTeX. First version; results are computed by an alpha library, so double-check important ones.
+    AxiomSharp, Roslyn and KaTeX. The computations run in a Web Worker of their own, so Stop ends them at once. First version; results are computed by an alpha library, so double-check important ones.
 </footer>
 
 @code {
     private string _mode = "ask";
     private string _query = "";
     private QueryResult? _result;
+    private string? _resultKind;
     private bool _busy;
     private bool _copied;
     private int _runningCell = -1;
-    private readonly List<string> _cells = ["var f = x * x * Expression.Sin(x);\nf.Differentiate(x)"];
-    private readonly List<CellResult?> _results = [null];
+    // stable ids of the cells (the engine and the ledger know cells by id); the lists stay in notebook order
+    private readonly List<string> _ids = [];
+    private readonly List<string> _cells = [];
+    private readonly List<CellResult?> _results = [];
     private SymbolTable _symbols = new();
-    private readonly NotebookRunner _runner = new();
 
     protected override async Task OnInitializedAsync()
     {
+        Client.Changed += OnClientChanged;
+        Client.CellRestored += OnCellRestored;
+        NewCell("var f = x * x * Expression.Sin(x);\nf.Differentiate(x)");
         var state = ShareLink.TryParse(new Uri(Navigation.Uri).Fragment);
         if (state is null) return;
         _mode = state.Mode;
         _query = state.Query;
         if (state.Cells.Count > 0)
         {
-            _cells.Clear();
-            _results.Clear();
-            foreach (var c in state.Cells) { _cells.Add(c); _results.Add(null); }
+            _ids.Clear(); _cells.Clear(); _results.Clear();
+            foreach (var c in state.Cells) NewCell(c);
         }
         if (_mode == "ask" && !string.IsNullOrWhiteSpace(_query)) await RunQueryAsync();
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        // the engine starts in the background, so the first run does not wait for the runtime
+        if (firstRender) await Client.StartAsync();
+    }
+
+    public void Dispose()
+    {
+        Client.Changed -= OnClientChanged;
+        Client.CellRestored -= OnCellRestored;
+    }
+
+    private void OnClientChanged() => InvokeAsync(StateHasChanged);
+
+    private void OnCellRestored(string id, CellResult result)
+    {
+        int index = _ids.IndexOf(id);
+        if (index < 0) return;
+        _results[index] = result;
+        _symbols = SymbolTable.From(_results);
+        InvokeAsync(StateHasChanged);
     }
 
     private string Tab(string name) => _mode == name ? "tab active" : "tab";
@@ -106,35 +136,50 @@
 
     private void UseSymbol(string name) => _query = string.IsNullOrWhiteSpace(_query) ? name : _query.TrimEnd() + " " + name;
 
-    private CancellationTokenSource? _cts;
-
-    private void Stop() => _cts?.Cancel();
+    private Task Stop() => Client.StopAsync(_ids.ToList());
 
     private async Task RunQueryAsync()
     {
+        if (_busy) return;
         _busy = true;
-        _cts = new CancellationTokenSource();
         StateHasChanged();
-        await Task.Delay(15); // let the browser paint the busy state (and take a Stop click) before the computation blocks the thread
-        _result = await _symbols.QueryAsync(_query, new RunBudget(_cts.Token));
+        var outcome = await Client.RunQueryAsync(_query);
+        _result = outcome.Result;
+        _resultKind = outcome.Kind;
         _busy = false;
     }
 
     private async Task RunCellAsync(int index)
     {
+        string id = _ids[index];
         _runningCell = index;
-        _cts = new CancellationTokenSource();
         StateHasChanged();
-        await Task.Delay(30); // let the browser paint the busy state (and take a Stop click) before the compile blocks the thread
-        _results[index] = await _runner.RunAsync(_cells[index], _results.Take(index).ToList(), new RunBudget(_cts.Token));
+        try
+        {
+            var result = await Client.RunCellAsync(id, _cells[index], _ids.ToList());
+            int now = _ids.IndexOf(id);
+            if (now >= 0) _results[now] = result;
+        }
+        finally
+        {
+            _runningCell = -1;
+        }
         _symbols = SymbolTable.From(_results);
-        _runningCell = -1;
     }
 
-    private void AddCell() { _cells.Add(""); _results.Add(null); }
+    private void NewCell(string source)
+    {
+        _ids.Add(Guid.NewGuid().ToString("N"));
+        _cells.Add(source);
+        _results.Add(null);
+    }
+
+    private void AddCell() => NewCell("");
 
     private void RemoveCell(int index)
     {
+        Client.Forget(_ids[index]);
+        _ids.RemoveAt(index);
         _cells.RemoveAt(index);
         _results.RemoveAt(index);
         if (_cells.Count == 0) AddCell();
@@ -152,7 +197,7 @@
         else
         {
             if (_cells.Count == 1 && string.IsNullOrWhiteSpace(_cells[0])) { _cells[0] = ex.Text; }
-            else { _cells.Add(ex.Text); _results.Add(null); }
+            else NewCell(ex.Text);
             _mode = "nb";
         }
     }
