@@ -13,7 +13,7 @@ public sealed record Picture(string Svg, string? Typst = null, string? Latex = n
 
 /// <summary>One titled block of a result card.</summary>
 public sealed record Pod(string Title, PodKind Kind, string? Latex = null, string? Text = null, string? Svg = null,
-    IReadOnlyList<StepView>? Steps = null, ExprNode? Tree = null)
+    IReadOnlyList<StepView>? Steps = null, ExprNode? Tree = null, string? Typst = null)
 {
     public static Pod Math(string title, string latex) => new(title, PodKind.Math, Latex: latex);
     public static Pod Note(string title, string text) => new(title, PodKind.Text, Text: text);

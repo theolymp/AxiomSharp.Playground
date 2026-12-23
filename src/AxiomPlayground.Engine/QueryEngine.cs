@@ -554,7 +554,8 @@ public sealed class QueryEngine(IFormulaParser? parser = null)
     }
 
     private static QueryResult Card(string input, Intent intent, string interpretation, List<Pod> pods)
-        => new(input, intent, interpretation, pods, null);
+        => new(input, intent, interpretation,
+            [.. pods.Select(p => p.Kind == PodKind.Math ? p with { Typst = TypstSource.FromLatex(p.Latex) } : p)], null);
 
     private static void AddSteps(List<Pod> pods, Derivation steps)
     {

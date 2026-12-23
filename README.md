@@ -9,14 +9,14 @@ entirely client-side (Blazor WebAssembly, .NET 10): no server, so it can be host
   `det [[1, 2], [3, 4]]`, `inverse [[1, 2], [3, 4]]`, `eigenvalues [[2, 1], [1, 2]]` (matrices),
   `y'' + y = 0, y(0) = 1, y'(0) = 0` (a differential equation: `y'`, `y''`, ... with optional initial or boundary values). A small rule-based intent
   detector picks the AxiomSharp call; the result card shows the interpreted input, the result typeset with KaTeX,
-  worked steps (from `Steps.Capture`), a collapsible expression tree of the result (node kind and operands, leaves with their values;
+  a collapsed Typst source to copy under each formula, worked steps (from `Steps.Capture`), a collapsible expression tree of the result (node kind and operands, leaves with their values;
   built by `ExprTree` in the engine), a decimal approximation and an SVG plot where it fits.
 * **Notebook** tab: C# cells compiled with Roslyn in the browser. The last expression is the cell value and is
   typeset when it is an `Expression`, with the same collapsible expression tree below it. A `KarnaughMap` is shown as its SVG plot
   with copyable Typst and LaTeX source. Plot helpers return pictures: `BodePlot(g)` and `StepPlot(g)` for a transfer
   function, `SlopeField(x - y, [(0, 1)])`, `PhasePlot(dx, dy, starts)` and `GraphPlot(graph, highlight)` (a `Graph<int>` or
   `Graph<string>` value is drawn without it); plots carry the source of the plotted formula, and other typeset values have
-  a collapsed Typst source where the library can write one. When `Simplify()` changes the form,
+  a collapsed Typst source where the library can write one (also lists of values). When `Simplify()` changes the form,
   the value shows `original = simplified` (the long forms only the simplified one); the value itself is unchanged. `x`, `y`, `z`, `t`, `n` and `P("x^2 sin x")` are predefined; the namespaces of Core, Calculus,
   LinearAlgebra, Statistics, Units, Logic, SignalProcessing, Control and GraphTheory are imported. Cells are C# 14 (Roslyn 5), so extension members such as
   `Solver.Differential(...)` work.

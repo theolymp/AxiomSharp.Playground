@@ -237,7 +237,7 @@ public sealed class NotebookRunner
         {
             Steps = steps,
             Picture = picture,
-            Typst = picture is null ? TypstOf(value) : null,
+            Typst = picture is null ? TypstSource.Of(value, latex) : null,
             Symbols = [.. NotebookHelpers.Captured.Select(c => Symbol(c.Name, c.Value)), .. functions.Select(f => f.Symbol)],
             Values = NotebookHelpers.Captured.Where(c => c.Value is not null && CSharpTypeName(c.Value.GetType()) is not null)
                 .GroupBy(c => c.Name).ToDictionary(g => g.Key, g => g.Last().Value),
@@ -254,23 +254,6 @@ public sealed class NotebookRunner
         AxiomSharp.GraphTheory.Graph<int> graph => NotebookHelpers.GraphPlot(graph),
         _ => null,
     };
-
-    private static string? TypstOf(object? value)
-    {
-        try
-        {
-            return value switch
-            {
-                AxiomSharp.LinearAlgebra.Matrix m => m.ToTypst(),
-                AxiomSharp.LinearAlgebra.Vector => null,
-                Expression e => e.ToTypst(),
-                IMathFormattable m => m.ToTypst(),
-                _ => null,
-            };
-        }
-        // the typeset value stands on its own when the library cannot write it as Typst
-        catch (Exception) { return null; }
-    }
 
     /// <summary>Latex (for math objects) and plain text of a cell value.</summary>
     public static (string? Latex, string? Text) Describe(object? value)

@@ -21,6 +21,10 @@ else
                 {
                     case PodKind.Math:
                         <MathView Latex="@pod.Latex" />
+                        @if (pod.Typst is not null)
+                        {
+                            <SourceView Name="Typst" Source="@pod.Typst" />
+                        }
                         break;
                     case PodKind.Text:
                         <p class="note"><MixedText Text="@pod.Text" /></p>
