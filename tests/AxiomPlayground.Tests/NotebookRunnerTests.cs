@@ -141,4 +141,46 @@ public class NotebookRunnerTests
         Assert.True(r.Succeeded, string.Join("; ", r.Errors));
         Assert.Equal("12", r.Text);
     }
+
+    [Fact]
+    public void EveryNotebookExampleRunsInAnyOrderInOneNotebook()
+    {
+        var cells = Examples.All.Where(e => e.Mode == "nb").ToList();
+        foreach (var order in new[] { cells, Enumerable.Reverse(cells).ToList() })
+        {
+            var above = new List<CellResult>();
+            foreach (var example in order)
+            {
+                var r = _runner.Run(example.Text, above);
+                Assert.True(r.Succeeded, $"{example.Title}: {string.Join("; ", r.Errors)}");
+                above.Add(r);
+            }
+            // and every example again below all the others
+            foreach (var example in order)
+            {
+                var r = _runner.Run(example.Text, above);
+                Assert.True(r.Succeeded, $"{example.Title} (last): {string.Join("; ", r.Errors)}");
+            }
+        }
+    }
+
+    [Fact]
+    public void NestedDeclarationsShadowInheritedNames()
+    {
+        var a = _runner.Run("var f = 1;\nvar s = 2;\nint Twice(int v) => v * 2;");
+        var b = _runner.Run("var sum = 0;\nforeach (var f in new[] { 3, 4 }) sum += f;\nint.TryParse(\"5\", out var s);\nvar Twice = sum + s;\nTwice", [a]);
+        Assert.True(b.Succeeded, string.Join("; ", b.Errors));
+        Assert.Equal("12", b.Text);
+    }
+
+    [Fact]
+    public void ErrorsAreAboutTheCellNotAboutTheTrailingExpression()
+    {
+        var a = _runner.Run("int Twice(int v)\n{\n    return v * 2;\n}");
+        var r = _runner.Run("var q = 1;\nTwice(missing)", [a]);
+        Assert.False(r.Succeeded);
+        var error = Assert.Single(r.Errors);
+        Assert.StartsWith("line 2", error);
+        Assert.Contains("CS0103", error);
+    }
 }

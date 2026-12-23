@@ -43,7 +43,9 @@ public sealed class NotebookRunner
         "using AxiomSharp.Units.Core; using AxiomSharp.Units.Quantities; using AxiomSharp.Units.Solving; " +
         "using AxiomSharp.Logic; using AxiomSharp.SignalProcessing; using AxiomSharp.Control; " +
         "using Vector = AxiomSharp.LinearAlgebra.Vector; using Matrix = AxiomSharp.LinearAlgebra.Matrix; using static AxiomPlayground.Engine.NotebookHelpers; " +
-        "public static class __Cell { public static object __Run() {";
+        "public static class __Cell { ";
+
+    private const string RunHeader = "public static object __Run() {";
 
     private static readonly string[] SeedAssemblies =
     [
@@ -61,7 +63,7 @@ public sealed class NotebookRunner
     /// <summary>
     /// Runs a cell. <paramref name="above"/> are the results of the cells above it (null entries: not run or failed);
     /// their variables and local functions are visible to this cell, later cells override earlier ones, and a name the
-    /// cell declares itself shadows the inherited one. Assignments to an inherited variable stay local to the cell.
+    /// cell declares itself (in any scope, such as a loop variable) shadows the inherited one. Assignments to an inherited variable stay local to the cell.
     /// </summary>
     public CellResult Run(string code, IEnumerable<CellResult?>? above = null)
     {
@@ -109,8 +111,8 @@ public sealed class NotebookRunner
         }
 
         code = InsertBudgetChecks(code);
-        var (names, functions, declared) = Analyze(code);
-        var inherited = Inherit(above, declared);
+        var (names, functions) = Analyze(code);
+        var inherited = Inherit(above);
         var (assemblyBytes, errors) = Compile(code, names, inherited.Prelude);
         if (assemblyBytes is null)
         {
@@ -246,36 +248,40 @@ public sealed class NotebookRunner
         => string.Concat(names.Select(n => $"__Capture(\"{n}\", (object)({n}));"));
 
     /// <summary>Names of the top-level variables (with initializer) and the local functions of a cell.</summary>
-    private static (IReadOnlyList<string> Variables, IReadOnlyList<(NotebookSymbol Symbol, string Source)> Functions, ISet<string> Declared) Analyze(string code)
+    private static (IReadOnlyList<string> Variables, IReadOnlyList<(NotebookSymbol Symbol, string Source)> Functions) Analyze(string code)
     {
         var tree = CSharpSyntaxTree.ParseText("class C { object M() {\n" + code + "\n} }", new CSharpParseOptions(LanguageVersion.Latest));
         var body = tree.GetRoot().DescendantNodes().OfType<MethodDeclarationSyntax>().FirstOrDefault()?.Body;
         var variables = new List<string>();
         var functions = new List<(NotebookSymbol, string)>();
-        var declared = new HashSet<string>(StringComparer.Ordinal);
-        if (body is null) return (variables, functions, declared);
+        if (body is null) return (variables, functions);
         foreach (var statement in body.Statements)
         {
             if (statement is LocalDeclarationStatementSyntax { UsingKeyword.RawKind: 0 } local)
             {
-                foreach (var d in local.Declaration.Variables) declared.Add(d.Identifier.ValueText);
                 foreach (var d in local.Declaration.Variables)
                     if (d.Initializer is not null && !variables.Contains(d.Identifier.ValueText)) variables.Add(d.Identifier.ValueText);
             }
             else if (statement is LocalFunctionStatementSyntax fn)
             {
                 var signature = $"{fn.ReturnType} {fn.Identifier.ValueText}{fn.ParameterList}";
-                declared.Add(fn.Identifier.ValueText);
-                functions.Add((new NotebookSymbol(fn.Identifier.ValueText, SymbolKind.Function, "Function", signature, null, 0), fn.ToFullString()));
+                functions.Add((new NotebookSymbol(fn.Identifier.ValueText, SymbolKind.Function, "Function", signature, null, 0), AsMember(fn)));
             }
         }
-        return (variables, functions, declared);
+        return (variables, functions);
     }
+
+    /// <summary>Source of a local function as a static member of the cell class.</summary>
+    private static string AsMember(LocalFunctionStatementSyntax fn)
+        => (fn.Modifiers.Any(SyntaxKind.StaticKeyword) ? "" : "static ") + fn.WithoutLeadingTrivia().ToFullString();
 
     private sealed record Inherited(string Prelude, IReadOnlyDictionary<string, object?> Values);
 
-    /// <summary>Builds the declarations (functions first, then variables read from <see cref="NotebookHelpers.Scope"/>) of the cells above.</summary>
-    private static Inherited Inherit(IEnumerable<CellResult?>? above, ISet<string> declared)
+    /// <summary>
+    /// Builds the members of the cell class for the cells above: functions, and fields read from
+    /// <see cref="NotebookHelpers.Scope"/>. As members (not locals) they can be shadowed by any declaration of the cell.
+    /// </summary>
+    private static Inherited Inherit(IEnumerable<CellResult?>? above)
     {
         var values = new Dictionary<string, object?>(StringComparer.Ordinal);
         var functions = new Dictionary<string, string>(StringComparer.Ordinal);
@@ -286,14 +292,14 @@ public sealed class NotebookRunner
             foreach (var (name, source) in r.FunctionSources) { functions[name] = source; values.Remove(name); }
         }
         var sb = new StringBuilder();
-        foreach (var (name, source) in functions)
-            if (!declared.Contains(name)) sb.Append(source).Append('\n');
+        foreach (var source in functions.Values) sb.Append(source).Append('\n');
         var kept = new Dictionary<string, object?>(StringComparer.Ordinal);
         foreach (var (name, value) in values)
         {
-            if (declared.Contains(name) || value is null || CSharpTypeName(value.GetType()) is not { } type) continue;
+            if (value is null || CSharpTypeName(value.GetType()) is not { } type) continue;
             kept[name] = value;
-            sb.Append(type).Append(' ').Append(name).Append(" = (").Append(type).Append(")__Get(\"").Append(name).Append("\");");
+            // @ keeps a name such as "event" (declared as @event) valid
+            sb.Append("static ").Append(type).Append(" @").Append(name).Append(" = (").Append(type).Append(")__Get(\"").Append(name).Append("\");");
         }
         return new Inherited(sb.ToString(), kept);
     }
@@ -363,12 +369,14 @@ public sealed class NotebookRunner
         var candidates = new List<string>();
         var rewritten = ReturnLastExpression(code, capture);
         if (rewritten is not null) candidates.Add(rewritten);
-        candidates.Add(code + "\n" + capture + "return null;");
+        // the lone semicolon completes a trailing expression, so that the errors are about the cell and not about "; expected"
+        candidates.Add(code + "\n;\n" + capture + "return null;");
 
         IReadOnlyList<string> lastErrors = [];
+        int preludeLines = prelude.Count(c => c == '\n');
         foreach (var body in candidates)
         {
-            var tree = CSharpSyntaxTree.ParseText(Header + prelude + "\n" + body + "\n} }", new CSharpParseOptions(LanguageVersion.Latest));
+            var tree = CSharpSyntaxTree.ParseText(Header + prelude + RunHeader + "\n" + body + "\n} }", new CSharpParseOptions(LanguageVersion.Latest));
             var compilation = CSharpCompilation.Create(
                 "Cell" + Guid.NewGuid().ToString("N"),
                 [tree],
@@ -381,7 +389,7 @@ public sealed class NotebookRunner
             if (emit.Success) return (stream.ToArray(), []);
             lastErrors = emit.Diagnostics
                 .Where(d => d.Severity == DiagnosticSeverity.Error)
-                .Select(d => $"line {d.Location.GetLineSpan().StartLinePosition.Line}: {d.GetMessage()} ({d.Id})")
+                .Select(d => $"line {d.Location.GetLineSpan().StartLinePosition.Line - preludeLines}: {d.GetMessage()} ({d.Id})")
                 .Distinct().ToList();
         }
         return (null, lastErrors);
