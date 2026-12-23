@@ -443,8 +443,7 @@ public class LogicControlSampleTests
     {
         // double integrator with Q = I, R = 1: P = [[sqrt 3, 1], [1, sqrt 3]] and K = [1, sqrt 3]
         var cell = Run("Exact LQR Riccati solution");
-        Xunit.Assert.Equal(@"\begin{pmatrix} \sqrt{3} & 1 \\ 1 & \sqrt{3} \end{pmatrix}", cell.Latex);
-        Xunit.Assert.StartsWith("K = [1, ", cell.Console);
+        Xunit.Assert.Equal(@"P = \begin{pmatrix} \sqrt{3} & 1 \\ 1 & \sqrt{3} \end{pmatrix}, \quad K = \begin{pmatrix} 1 & \sqrt{3} \end{pmatrix}", cell.Latex);
     }
 
     [Xunit.Fact]

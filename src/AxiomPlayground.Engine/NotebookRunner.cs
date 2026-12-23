@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Reflection;
 using System.Reflection.Metadata;
 using System.Text;
@@ -258,11 +259,40 @@ public sealed class NotebookRunner
                 return (r.Solutions.IsEmpty ? null : string.Join(@",\quad ", r.Solutions.Select(s => s.ToLatex())),
                         r.Solutions.IsEmpty ? "no solution found" : string.Join(", ", r.Solutions));
             case IMathFormattable m: return (m.ToLatex(), value.ToString());
+            case AxiomSharp.Statistics.StatisticalTests.TestResult test: return Describe(test);
+            case AxiomSharp.Control.ExactLqrResult lqr: return Describe(lqr);
             case string s: return (null, s);
             case System.Collections.IEnumerable list:
                 return (null, "[" + string.Join(", ", list.Cast<object?>().Select(o => Describe(o).Text ?? "null")) + "]");
             default: return (null, value.ToString());
         }
+    }
+
+    // four decimals: the statistic and the p-value are long decimal approximations
+    private static (string Latex, string Text) Describe(AxiomSharp.Statistics.StatisticalTests.TestResult test)
+    {
+        var t = test.TestStatistic.ToDouble().ToString("F4", CultureInfo.InvariantCulture);
+        var p = test.PValue.ToDouble().ToString("F4", CultureInfo.InvariantCulture);
+        var verdict = test.RejectNull ? "reject" : "do not reject";
+        return ($@"t \approx {t}, \quad p \approx {p}, \quad \text{{{verdict} }} H_0", $"t = {t}, p = {p}, {verdict} H0");
+    }
+
+    private static (string Latex, string Text) Describe(AxiomSharp.Control.ExactLqrResult lqr)
+    {
+        var gain = lqr.K.Select(k => k.Simplify()).ToList();
+        var latex = @"K = \begin{pmatrix} " + string.Join(" & ", gain.Select(k => k.ToLatex())) + @" \end{pmatrix}";
+        var text = "K = [" + string.Join(", ", gain) + "]";
+        if (lqr.RiccatiMatrix is { } riccati)
+        {
+            latex = "P = " + QueryEngine.MatrixLatex(riccati) + @", \quad " + latex;
+            text = $"P = {riccati}, " + text;
+        }
+        else if (lqr.P is { } scalar)
+        {
+            latex = "P = " + scalar.Simplify().ToLatex() + @", \quad " + latex;
+            text = $"P = {scalar.Simplify()}, " + text;
+        }
+        return (latex, text);
     }
 
     private static string CaptureStatement(IReadOnlyList<string> names)

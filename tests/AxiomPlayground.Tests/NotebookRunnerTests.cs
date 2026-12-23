@@ -184,6 +184,17 @@ public class NotebookRunnerTests
         Assert.Contains("CS0103", error);
     }
 
+    // sample 10..14: mean 12, variance 5/2, n = 5, so t = (12 - 10) / sqrt(1/2) = 2 sqrt 2 = 2.8284;
+    // two-sided p for 4 degrees of freedom is about 0.0474, below 0.05
+    [Fact]
+    public void TheTTestExampleTypesetsItsStepsAndResult()
+    {
+        var r = _runner.Run(Examples.All.Single(e => e.Title == "A t-test with its steps").Text);
+        Assert.True(r.Succeeded, string.Join("; ", r.Errors));
+        Assert.Equal(@"t \approx 2.8284, \quad p \approx 0.0474, \quad \text{reject } H_0", r.Latex);
+        Assert.Contains(r.Steps, s => s.Description == "Test statistic" && s.Latex is not null);
+    }
+
     [Fact]
     public void ASolutionValueShowsItsStepsAsTypesettableData()
     {
