@@ -1,0 +1,33 @@
+<details>
+    <summary>@Steps.Count steps</summary>
+    <ol class="steps">
+        @foreach (var (step, label) in Steps.Zip(Outline(Steps.Select(st => st.Depth))))
+        {
+            <li class="depth-@Math.Min(step.Depth, 4)" style="margin-left:@(step.Depth * 1.2)rem"><span class="step-no">@label</span>
+                <span class="step-text"><MixedText Text="@step.Description" /></span>
+                @if (!string.IsNullOrEmpty(step.Latex))
+                {
+                    <MathView Latex="@step.Latex" Display="false" />
+                }
+            </li>
+        }
+    </ol>
+</details>
+
+@code {
+    /// <summary>Outline labels 1, 2, 2.1, 2.1.1 from the nesting depth of each step.</summary>
+    internal static IEnumerable<string> Outline(IEnumerable<int> depths)
+    {
+        var counters = new List<int>();
+        foreach (var depth in depths)
+        {
+            var d = Math.Max(0, depth);
+            while (counters.Count > d + 1) counters.RemoveAt(counters.Count - 1);
+            while (counters.Count < d + 1) counters.Add(0);
+            counters[d]++;
+            yield return string.Join(".", counters) + ".";
+        }
+    }
+
+    [Parameter, EditorRequired] public IReadOnlyList<StepView> Steps { get; set; } = default!;
+}

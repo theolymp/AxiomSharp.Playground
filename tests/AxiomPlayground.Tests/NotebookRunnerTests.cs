@@ -183,4 +183,17 @@ public class NotebookRunnerTests
         Assert.StartsWith("line 2", error);
         Assert.Contains("CS0103", error);
     }
+
+    [Fact]
+    public void ASolutionValueShowsItsStepsAsTypesettableData()
+    {
+        var r = _runner.Run(Examples.All.Single(e => e.Title == "A real integral by residues").Text);
+        Assert.True(r.Succeeded, string.Join("; ", r.Errors));
+        Assert.NotNull(r.Latex);
+        Assert.Empty(r.Console);
+        Assert.Contains(r.Steps, s => s.Description == "Residue theorem" && s.Latex is not null);
+        Assert.Single(r.Steps, s => s.Description.StartsWith("Square-free decomposition", StringComparison.Ordinal));
+        var back = PlaygroundProtocol.FromDto(PlaygroundProtocol.ToDto(r));
+        Assert.Equal(r.Steps, back.Steps);
+    }
 }

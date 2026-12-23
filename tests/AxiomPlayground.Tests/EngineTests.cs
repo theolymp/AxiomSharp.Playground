@@ -388,7 +388,7 @@ public class NotebookSampleTests
     {
         var cell = Run("A real integral by residues");
         Xunit.Assert.StartsWith(@"\frac{\sqrt{2} \cdot \pi}{2}", cell.Latex);
-        Xunit.Assert.NotEmpty(cell.Console.Trim());
+        Xunit.Assert.NotEmpty(cell.Steps);
     }
 
     [Xunit.Fact]

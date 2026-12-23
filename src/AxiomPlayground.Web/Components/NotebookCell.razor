@@ -34,6 +34,10 @@
                 {
                     <pre class="value">@Result.Text</pre>
                 }
+                @if (Result.Steps.Count > 0)
+                {
+                    <StepList Steps="Result.Steps" />
+                }
                 @if (Result.Tree is not null)
                 {
                     <details class="tree-pod">

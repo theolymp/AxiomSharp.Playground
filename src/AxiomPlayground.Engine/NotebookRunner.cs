@@ -18,6 +18,9 @@ public sealed record CellResult(string? Latex, string? Text, string Console, IRe
 {
     public bool Succeeded => Errors.Count == 0;
 
+    /// <summary>Worked steps when the value is a <see cref="Solution{T}"/> (the value shown is then its result).</summary>
+    public IReadOnlyList<StepView> Steps { get; init; } = [];
+
     /// <summary>Top-level variables and local functions the cell defines, with the values they had at the end of the cell.</summary>
     public IReadOnlyList<NotebookSymbol> Symbols { get; init; } = [];
 
@@ -211,10 +214,17 @@ public sealed class NotebookRunner
         {
             Console.SetOut(previous);
         }
+        IReadOnlyList<StepView> steps = [];
+        if (value?.GetType() is { IsGenericType: true } solution && solution.GetGenericTypeDefinition() == typeof(Solution<>))
+        {
+            steps = [.. ((Derivation)solution.GetProperty("Steps")!.GetValue(value)!).Select(s => new StepView(s.Depth, s.Description, s.Formula))];
+            value = solution.GetProperty("Value")!.GetValue(value);
+        }
         var (latex, text) = Describe(value);
         ExprNode? tree = value is Expression expr and not (AxiomSharp.LinearAlgebra.Matrix or AxiomSharp.LinearAlgebra.Vector) ? ExprTree.Build(expr) : null;
         return new CellResult(latex, text, writer.ToString(), [], DateTime.UtcNow - started, tree)
         {
+            Steps = steps,
             Symbols = [.. NotebookHelpers.Captured.Select(c => Symbol(c.Name, c.Value)), .. functions.Select(f => f.Symbol)],
             Values = NotebookHelpers.Captured.Where(c => c.Value is not null && CSharpTypeName(c.Value.GetType()) is not null)
                 .GroupBy(c => c.Name).ToDictionary(g => g.Key, g => g.Last().Value),
