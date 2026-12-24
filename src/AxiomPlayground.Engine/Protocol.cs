@@ -24,7 +24,8 @@ public sealed record WorkerReply(string Op, string? Id, CellDto? Cell, QueryDto?
 /// <summary>JSON protocol between the page and the engine worker. Both sides use <see cref="Json"/>.</summary>
 public static class PlaygroundProtocol
 {
-    public static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
+    // expression trees nest one object and one array per level (see ExprTree.MaxDepth)
+    public static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web) { MaxDepth = 4 * ExprTree.MaxDepth };
 
     /// <summary>Handles one JSON request and returns the JSON reply; a failing request yields an error reply instead of throwing.</summary>
     public static async Task<string> HandleAsync(PlaygroundSession session, string requestJson)

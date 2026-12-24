@@ -17,7 +17,7 @@ html, body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.5
 .shell { max-width: 62rem; margin: 0 auto; padding: 1.2rem 1rem 3rem; }
 .top { display: flex; flex-direction: column; gap: 1rem; margin-bottom: 1.2rem; }
 .brand { display: flex; gap: .9rem; align-items: center; }
-.brand .mark { display: grid; place-items: center; width: 3rem; height: 3rem; border-radius: .8rem; background: var(--accent); color: var(--accent-ink); font: 1.9rem Georgia, "DejaVu Serif", "Segoe UI Symbol", serif; }
+.brand .mark { flex: none; display: grid; place-items: center; width: 3rem; height: 3rem; border-radius: .8rem; background: var(--accent); color: var(--accent-ink); font: 1.9rem Georgia, "DejaVu Serif", "Segoe UI Symbol", serif; }
 .brand h1 { margin: 0; font: 600 1.7rem var(--serif); letter-spacing: .01em; }
 .brand p { margin: 0; color: var(--muted); font-size: .92rem; }
 .tabs { display: flex; gap: .3rem; align-items: center; border-bottom: 1px solid var(--line); padding-bottom: .5rem; flex-wrap: wrap; }
@@ -43,7 +43,14 @@ code { font-family: var(--mono); background: var(--code); padding: .05rem .3rem;
 .pod { padding: .7rem 0; border-bottom: 1px solid var(--line); }
 .pod:last-child { border-bottom: 0; }
 .pod h4 { margin: 0 0 .3rem; font: 600 .82rem system-ui; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
-.math-display { display: block; overflow-x: auto; padding: .2rem 0; }
+/* long content wraps where it can and scrolls inside its own box where it cannot */
+.math { display: inline-block; max-width: 100%; overflow-x: auto; overflow-y: hidden; vertical-align: bottom; }
+.math-display { display: block; overflow-x: auto; overflow-y: hidden; padding: .2rem 0; }
+.card, .cell, .example, .pod, .card-head, .steps li, .etree li, .symbols, .hint, .foot { min-width: 0; overflow-wrap: anywhere; }
+.card-head > * { max-width: 100%; }
+.math, .source pre, .editor { overflow-wrap: normal; }
+.sym-scroll { overflow-x: auto; }
+.sym-scroll td code { overflow-wrap: normal; white-space: nowrap; }
 .note { margin: 0; }
 .steps { margin: .5rem 0 0; padding-left: 0; list-style: none; }
 .steps li { margin: .25rem 0; }
@@ -60,6 +67,8 @@ details summary { cursor: pointer; color: var(--accent); }
 .plot-axis { stroke: var(--plot-axis); stroke-width: 1.3; }
 .plot-tick, .plot-legend { fill: var(--muted); font: 11px system-ui; }
 .plot-title { fill: var(--ink); font: 600 12px system-ui; }
+/* the drawing is 640 units wide and scales down on a phone, so its text has to grow */
+@media (max-width: 600px) { .plot-tick, .plot-legend { font-size: 17px; } .plot-title { font-size: 18px; } }
 .picture .plot-svg { display: block; width: 100%; max-width: 42rem; }
 .field-mark { stroke: var(--muted); stroke-width: 1.2; fill: none; }
 .graph-svg { display: block; width: 100%; max-width: 36rem; }
@@ -83,14 +92,14 @@ details summary { cursor: pointer; color: var(--accent); }
 .tk-b { background: color-mix(in srgb, var(--accent) 30%, transparent); outline: 1px solid var(--accent); border-radius: 2px; }
 .tk-x { background: color-mix(in srgb, var(--warn) 35%, transparent); }
 @media (prefers-color-scheme: dark) { .tk-k { color: #d9a0ee; } .tk-t { color: #7fd0ea; } .tk-s { color: #f0b27a; } .tk-n { color: #8fd49c; } }
-.cell-out { padding: .6rem .9rem; border-top: 1px dashed var(--line); position: relative; }
-.cell-out pre { margin: 0 0 .4rem; font: .9rem var(--mono); white-space: pre-wrap; }
+.cell-out { padding: .6rem .9rem; border-top: 1px dashed var(--line); display: flow-root; }
+.cell-out pre { margin: 0 0 .4rem; font: .9rem var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; }
 .cell-out .err { color: var(--warn); }
 .cell-out .console { color: var(--muted); }
-.timing { position: absolute; right: .7rem; top: .4rem; color: var(--muted); font-size: .75rem; }
+.timing { float: right; margin-left: .6rem; color: var(--muted); font-size: .75rem; }
 .nb-actions { display: flex; gap: 1rem; align-items: center; flex-wrap: wrap; }
 .nb-actions .hint { margin: 0; }
-.gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr)); gap: .9rem; }
+.gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(17rem, 100%), 1fr)); gap: .9rem; }
 .example { background: var(--panel); border: 1px solid var(--line); border-radius: .8rem; padding: .9rem 1rem; display: flex; flex-direction: column; gap: .4rem; }
 .example h3 { margin: 0; font: 600 1.05rem var(--serif); }
 .example p { margin: 0; color: var(--muted); font-size: .88rem; }
@@ -108,7 +117,8 @@ details summary { cursor: pointer; color: var(--accent); }
 .tree-pod > summary { cursor: pointer; color: var(--muted, #556); }
 .etree { list-style: none; margin: 0; padding-left: 1.1rem; font-size: 0.9rem; }
 .etree.etree-root { padding-left: 0.2rem; }
-.etree li { margin: 0.1rem 0; }
+.tree-pod { overflow-x: auto; }
+.etree li { margin: 0.1rem 0; white-space: nowrap; overflow-wrap: normal; }
 .etree details > summary { cursor: pointer; }
 .en-kind { font-weight: 600; }
 .en-label, .en-leaf { margin-left: 0.4rem; padding: 0 0.3rem; background: rgba(15, 92, 92, 0.08); border-radius: 3px; }

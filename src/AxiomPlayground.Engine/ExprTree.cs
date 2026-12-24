@@ -42,21 +42,26 @@ public static class ExprTree
 {
     private static readonly IReadOnlyList<ExprNode> None = [];
 
-    public static ExprNode Build(Expression e) => e switch
+    /// <summary>Deeper subtrees are shown as one leaf, so that the tree stays readable and can be sent to the page.</summary>
+    public const int MaxDepth = 48;
+
+    public static ExprNode Build(Expression e) => Build(e, 1);
+
+    private static ExprNode Build(Expression e, int depth) => depth >= MaxDepth ? new(KindOf(e), e.ToString() ?? "", None) : e switch
     {
         ConstantExpression c => new("Constant", c.Value.ToString(), None),
         VariableExpression v => new("Variable", v.Name, None),
-        AddExpression a => Binary("Add", "+", a),
-        SubtractExpression s => Binary("Subtract", "-", s),
-        MultiplyExpression m => Binary("Multiply", "*", m),
-        DivideExpression d => Binary("Divide", "/", d),
-        PowerExpression p => Binary("Power", "^", p),
-        NegateExpression n => new("Negate", "-", [Build(n.Operand)]),
-        FunctionExpression f => new("Function", f.FunctionName, [Build(f.Argument)]),
+        AddExpression a => Binary("Add", "+", a, depth),
+        SubtractExpression s => Binary("Subtract", "-", s, depth),
+        MultiplyExpression m => Binary("Multiply", "*", m, depth),
+        DivideExpression d => Binary("Divide", "/", d, depth),
+        PowerExpression p => Binary("Power", "^", p, depth),
+        NegateExpression n => new("Negate", "-", [Build(n.Operand, depth + 1)]),
+        FunctionExpression f => new("Function", f.FunctionName, [Build(f.Argument, depth + 1)]),
         _ => new(KindOf(e), e.ToString() ?? "", None),
     };
 
-    private static ExprNode Binary(string kind, string symbol, BinaryExpression b) => new(kind, symbol, [Build(b.Left), Build(b.Right)]);
+    private static ExprNode Binary(string kind, string symbol, BinaryExpression b, int depth) => new(kind, symbol, [Build(b.Left, depth + 1), Build(b.Right, depth + 1)]);
 
     // other node types (scalars of other rings, indexed or domain-constrained expressions) are shown as one leaf
     private static string KindOf(Expression e)

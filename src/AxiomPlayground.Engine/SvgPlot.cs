@@ -12,6 +12,8 @@ public static class SvgPlot
     private static int _counter;
     private static readonly string[] Colors = ["#1f6fb2", "#c2410c", "#15803d", "#7e22ce", "#b45309", "#0f766e"];
 
+    private const int LegendRow = 20, LegendLength = 64;
+
     public static string Render(IReadOnlyList<Curve> curves, double xMin, double xMax, int width = 640, int height = 380, int samples = 600,
         bool logX = false, (double Min, double Max)? yRange = null, double? yTickStep = null, string? title = null,
         Action<StringBuilder, Func<double, double>, Func<double, double>>? overlay = null)
@@ -56,7 +58,7 @@ public static class SvgPlot
 
         int id = Interlocked.Increment(ref _counter);
         var sb = new StringBuilder();
-        sb.Append($"<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 {width} {height}\" class=\"plot-svg\" role=\"img\" aria-label=\"{System.Net.WebUtility.HtmlEncode(title ?? "Function plot")}\">");
+        sb.Append($"<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 {width} {height + (curves.Count > 1 ? curves.Count * LegendRow + 4 : 0)}\" class=\"plot-svg\" role=\"img\" aria-label=\"{System.Net.WebUtility.HtmlEncode(title ?? "Function plot")}\">");
         sb.Append($"<rect x=\"{left}\" y=\"{top}\" width=\"{F(pw)}\" height=\"{F(ph)}\" class=\"plot-frame\"/>");
 
         // on a logarithmic axis x is the decimal exponent; one tick per decade, thinned for wide ranges
@@ -102,12 +104,15 @@ public static class SvgPlot
         sb.Append("</g>");
         if (title is not null) sb.Append($"<text x=\"{F(left + pw - 6)}\" y=\"{top - 7}\" class=\"plot-title\" text-anchor=\"end\">{System.Net.WebUtility.HtmlEncode(title)}</text>");
 
+        // the legend sits below the axis, one row per curve, so that it never covers a curve
         if (curves.Count > 1)
             for (int s = 0; s < curves.Count; s++)
             {
-                double ly = top + 14 + s * 16;
+                double ly = height + 14 + s * LegendRow;
+                var label = curves[s].Label;
+                var shown = label.Length > LegendLength ? label[..(LegendLength - 1)] + "\u2026" : label;
                 sb.Append($"<line x1=\"{left + 10}\" y1=\"{F(ly - 4)}\" x2=\"{left + 28}\" y2=\"{F(ly - 4)}\" stroke=\"{Colors[s % Colors.Length]}\" stroke-width=\"2\"/>");
-                sb.Append($"<text x=\"{left + 34}\" y=\"{F(ly)}\" class=\"plot-legend\">{System.Net.WebUtility.HtmlEncode(curves[s].Label)}</text>");
+                sb.Append($"<text x=\"{left + 34}\" y=\"{F(ly)}\" class=\"plot-legend\"><title>{System.Net.WebUtility.HtmlEncode(label)}</title>{System.Net.WebUtility.HtmlEncode(shown)}</text>");
             }
         sb.Append("</svg>");
         return sb.ToString();
