@@ -14,7 +14,7 @@ namespace AxiomPlayground.Engine;
 internal sealed class InputException(string message) : Exception(message);
 
 /// <summary>Runs a formula-line query: detects the intent, parses, calls AxiomSharp and assembles result pods.</summary>
-public sealed class QueryEngine(IFormulaParser? parser = null)
+public sealed partial class QueryEngine(IFormulaParser? parser = null)
 {
     private readonly IFormulaParser _parser = parser ?? FormulaParsers.Default;
 
@@ -75,6 +75,12 @@ public sealed class QueryEngine(IFormulaParser? parser = null)
         IntentKind.Sum => Sum(input, intent),
         IntentKind.Product => Product(input, intent),
         IntentKind.MatrixArithmetic => MatrixArithmeticQuery(input, intent),
+        IntentKind.Bode => BodeQuery(input, intent),
+        IntentKind.StepResponse => StepQuery(input, intent),
+        IntentKind.SlopeField => SlopeFieldQuery(input, intent),
+        IntentKind.Phase => PhaseQuery(input, intent),
+        IntentKind.Karnaugh => KarnaughQuery(input, intent),
+        IntentKind.Graph => GraphQuery(input, intent),
         IntentKind.Unsupported => new QueryResult(input, intent, null, [], intent.Operands[0]),
         _ => Evaluate(input, intent),
     };

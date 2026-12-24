@@ -8,6 +8,12 @@ public static class Examples
 {
     public static IReadOnlyList<Example> All { get; } =
     [
+        new("Bode diagram", "Magnitude and phase of a resonant transfer function.", "ask", "bode 10/(s^2 + s + 10)"),
+        new("Step answer of a system", "The exact response to a unit step, drawn.", "ask", "step 10/(s^2 + s + 10) to 12"),
+        new("Direction field", "y' = x - y with three solution curves.", "ask", "slopefield x - y through (0, 1), (0, -1), (-1, -1)"),
+        new("Damped pendulum", "The phase plane of a system of two equations.", "ask", "phase x' = y, y' = -sin x - y/4 through (-3, 2.5), (3, -2.5), (0, 2)"),
+        new("Karnaugh map from minterms", "Groups, the minimal sum of products and product of sums.", "ask", "karnaugh 0,1,2,5,8,9,10 vars a,b,c,d"),
+        new("Weighted graph", "An edge list, drawn with its minimum spanning tree.", "ask", "graph A-B:4, A-C:1, C-B:2, B-D:5, C-D:8, D-E:3, C-E:9"),
         new("Product with a sine", "A plain formula is simplified, evaluated and graphed.", "ask", "x^2 sin x"),
         new("An integral by parts", "The antiderivative with the rule that produced each step.", "ask", "integrate x^2 sin x"),
         new("Derivative of a product", "Product rule, chain rule, then simplification.", "ask", "derivative of e^x cos x"),

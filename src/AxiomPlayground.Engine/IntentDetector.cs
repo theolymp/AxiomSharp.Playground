@@ -3,7 +3,7 @@ using System.Text.RegularExpressions;
 namespace AxiomPlayground.Engine;
 
 /// <summary>What the user wants done with the formula.</summary>
-public enum IntentKind { Evaluate, Simplify, Expand, Factor, Differentiate, Integrate, Solve, Plot, Reduce, Limit, Series, Matrix, Statistics, Ode, System, Sum, Product, MatrixArithmetic, Unsupported }
+public enum IntentKind { Evaluate, Simplify, Expand, Factor, Differentiate, Integrate, Solve, Plot, Reduce, Limit, Series, Matrix, Statistics, Ode, System, Sum, Product, MatrixArithmetic, Bode, StepResponse, SlopeField, Phase, Karnaugh, Graph, Unsupported }
 
 /// <summary>
 /// A detected request. <see cref="Operands"/> are formula texts (several only for plots);
@@ -80,6 +80,7 @@ public static class IntentDetector
     {
         string text = (input ?? "").Trim().TrimEnd('?', '.').Trim();
         text = text.Replace('−', '-');
+        if (VisualCommands.Detect(text) is { } visual) return visual;
         if (RangeCall.Match(text) is { Success: true } call && SplitTopLevel(call.Groups[2].Value, ',') is [var term, var index, var first, var last])
             return new Intent(call.Groups[1].Value.StartsWith("s", StringComparison.OrdinalIgnoreCase) ? IntentKind.Sum : IntentKind.Product,
                 [term], index.ToLowerInvariant(), first, last);
