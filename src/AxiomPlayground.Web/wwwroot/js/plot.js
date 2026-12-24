@@ -77,6 +77,7 @@
     svg.setAttribute("tabindex", "0");
     svg.setAttribute("aria-label", "Surface plot. Arrow keys turn it, plus and minus zoom.");
     svg.style.maxWidth = "36rem";
+    svg.style.touchAction = "none"; // a vertical drag tilts the surface instead of scrolling the page
     const hint = document.createElement("div");
     hint.className = "live-read";
     hint.textContent = `x, y: ${num(lo)} to ${num(hi)}, z: ${num(min)} to ${num(max)}. Drag to turn, pinch or wheel to zoom.`;
