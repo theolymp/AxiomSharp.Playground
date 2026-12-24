@@ -161,7 +161,7 @@ public class EngineTests
     [Theory]
     [InlineData("sum(k, k, 1, n)", @"\frac{1}{2} n \left(n + 1\right)")]
     [InlineData("sum k^2 from k = 1 to n", @"\frac{1}{3} n")]
-    [InlineData("sum_{k=0}^{n} 2^k", @"2 \cdot 2^{n} - 1")]
+    [InlineData("sum_{k=0}^{n} 2^k", @"2^{n + 1} - 1")]
     [InlineData("sum 1 from k = 3 to n", "n - 2")]
     public void SumWithSymbolicUpperBound(string input, string expected)
     {
@@ -186,6 +186,63 @@ public class EngineTests
         Assert.False(r.IsError, r.Error);
     }
 
+    [Theory]
+    [InlineData("sum 1/(k(k+1)) from k = 1 to n", "1")]                  // telescoping: 1 - 1/(n+1)
+    [InlineData("sum k k! from k = 1 to n", @"\left(n + 1\right)!")]       // (n+1)! - 1
+    [InlineData("sum a k from k = 1 to n", "a")]
+    [InlineData("sum n k from k = 1 to n + 1", "n")]                      // the bound letter is also a parameter
+    [InlineData("sum cos(pi k) from k = 0 to n", "-1")]                   // Z-transform fallback
+    public void MoreSumsWithSymbolicUpperBound(string input, string expected)
+    {
+        var r = _engine.Run(input);
+        Assert.False(r.IsError, r.Error);
+        Assert.Contains(expected, r.Pods[0].Latex);
+        Assert.DoesNotContain("factorial", r.Pods[0].Latex);
+        Assert.DoesNotContain("q_upper", string.Join(" ", r.Pods.Select(p => p.Latex)));
+        Assert.NotNull(r.Pods[0].Typst);
+    }
+
+    [Fact]
+    public void ParameterBaseListsConditionAndSpecialCase()
+    {
+        var r = _engine.Run("sum x^k from k = 1 to n");
+        Assert.False(r.IsError, r.Error);
+        var valid = r.Pods.Single(p => p.Title == "Valid for").Latex!;
+        Assert.Contains(@"n \ge 0", valid);
+        Assert.Contains(@"x \ne 1", valid);
+        var special = r.Pods.Single(p => p.Title == "Special case");
+        Assert.StartsWith("x = 1", special.Latex);
+        Assert.EndsWith("= n", special.Latex);
+        Assert.NotNull(special.Typst);
+    }
+
+    [Fact]
+    public void TwoParameterBasesGiveThreeSpecialCases()
+    {
+        var r = _engine.Run("sum x^k + y^k from k = 1 to n");
+        Assert.False(r.IsError, r.Error);
+        Assert.Equal(3, r.Pods.Count(p => p.Title == "Special case"));
+    }
+
+    [Theory]
+    [InlineData("sum k/a from k = 1 to n", @"a \ne 0")]
+    [InlineData("sum x^(k-1) from k = 1 to n", @"x \ne 0")]
+    [InlineData("sum k from k = 1 to n - 1", @"n \ge 1")]                  // the empty sum at n - 1 = 0
+    public void ClosedFormConditions(string input, string expected)
+    {
+        var r = _engine.Run(input);
+        Assert.False(r.IsError, r.Error);
+        Assert.Contains(expected, r.Pods.Single(p => p.Title == "Valid for").Latex);
+    }
+
+    [Fact]
+    public void NumericBaseHasNoSpecialCase()
+    {
+        var r = _engine.Run("sum sqrt(2)^k from k = 1 to n");
+        Assert.False(r.IsError, r.Error);
+        Assert.DoesNotContain(r.Pods, p => p.Title == "Special case");
+    }
+
     [Fact]
     public void DivergentSeriesAndNonSquareMatrixSayWhy()
     {
@@ -196,9 +253,9 @@ public class EngineTests
     [Theory]
     [InlineData("sum k", "range")]
     [InlineData("sum 1/n from 1 to n", "other than the summation variable")]
-    [InlineData("sum 1/(k(k+1)) from k = 1 to n", "no closed form")]
+    [InlineData("sum 1/k from k = 1 to n", "no closed form")]
     [InlineData("sum k! from k = 1 to n", "no closed form")]
-    [InlineData("sum a k from k = 1 to n", "only contain the summation variable")]
+    [InlineData("sum sin(a k) from k = 1 to n", "no closed form")]
     [InlineData("sum k from 1 to 2n", "possibly plus a whole number")]
     [InlineData("product k from k = 1 to n", "symbolic upper bound")]
     [InlineData("product (1 - 1/k^2) from k = 2 to infinity", "Infinite products")]

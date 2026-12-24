@@ -12,5 +12,6 @@
     <PackageReference Include="AxiomSharp.SignalProcessing" />
     <PackageReference Include="AxiomSharp.Control" />
     <PackageReference Include="AxiomSharp.GraphTheory" />
+    <PackageReference Include="AxiomSharp.Combinatorics" />
   </ItemGroup>
 </Project>

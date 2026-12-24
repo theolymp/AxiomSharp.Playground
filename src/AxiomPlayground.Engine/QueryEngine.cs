@@ -1,5 +1,6 @@
 using System.Globalization;
 using AxiomSharp.Calculus;
+using AxiomSharp.Combinatorics;
 using AxiomSharp.LinearAlgebra;
 using AxiomSharp.Statistics;
 using AxiomSharp.Core.Algebra;
@@ -350,21 +351,127 @@ public sealed class QueryEngine(IFormulaParser? parser = null)
 
     private const int MaxOffset = 1000;
 
-    // S(m) = a(0) + ... + a(m) solves S(m+1) - S(m) = a(m+1), S(0) = a(0); the library solves this by the Z-transform and
-    // checks the solution against the recurrence. A start other than 0 subtracts (or adds) the terms in between.
+    private const string CoveredSums = "Closed forms exist here for polynomials in the summation variable, powers such as 2^k or x^k "
+        + "and their products with polynomials, telescoping sums such as 1/(k(k+1)) or k k!, and some periodic terms such as cos(pi k).";
+
+    // stands for the upper bound while the library computes, so that the same letter in the term stays a parameter
+    private const string UpperName = "q_upper";
+
     private QueryResult ClosedFormSum(string input, Intent intent, Expression term, string name, int from, Expression last, string head)
     {
-        const string Covered = "Closed forms exist here for polynomials in the summation variable (up to a moderate degree), "
-            + "powers such as 2^k or (1/2)^k, (-1)^k and products of these.";
-        if (term.GetVariables().Any(n => n != name))
-            throw new InputException($"A sum with a symbolic upper bound may only contain the summation variable. {Covered}");
         if (Math.Abs((long)from) > MaxOffset)
             throw new InputException($"With a symbolic upper bound the sum starts between -{MaxOffset} and {MaxOffset}.");
+        bool parameters = term.GetVariables().Any(n => n != name);
+        ClosedSum? sum;
+        Derivation steps;
+        try
+        {
+            var captured = Steps.Capture(() => FiniteSums.ClosedForm(term, Expression.Variable(name), from, Expression.Variable(UpperName)));
+            sum = captured.Value;
+            steps = captured.Steps;
+        }
+        catch (ArgumentException ex)
+        {
+            throw new InputException($"There is no closed form here. {ex.Message}.");
+        }
+        if (sum is null)
+        {
+            if (parameters) throw NoClosedForm();
+            return ZTransformSum(input, intent, term, name, from, last, head);
+        }
+        CheckAgainstTerms(sum, term, name, from);
+
+        var bound = last.GetVariables().First();
+        Expression AtBound(Expression value)
+        {
+            var moved = value.Substitute(UpperName, last);
+            return last is VariableExpression ? moved : moved.Simplify();
+        }
+        var total = AtBound(sum.Value);
+        var pods = new List<Pod> { Pod.Math("Closed form", $"{head} = {(parameters ? total.ToLatex() : Factored(total, bound))}") };
+
+        // a base without letters, such as sqrt(2), never equals 1
+        var cases = sum.Exceptions.Where(c => c.Bases.All(b => !b.GetVariables().IsEmpty)).ToList();
+        var bases = cases.SelectMany(c => c.Bases).Distinct().ToList();
+        var offset = (last - Expression.Variable(bound)).Simplify();
+        var lowest = (Expression.Constant(new Rational(sum.ValidFrom)) - offset).Simplify();
+        var conditions = new List<string> { $@"{bound} \ge {lowest.ToLatex()}" };
+        conditions.AddRange(bases.Select(b => $@"{b.ToLatex()} \ne 1"));
+        var denominators = new List<Expression>();
+        Denominators(total, denominators);
+        conditions.AddRange(denominators.Distinct()
+            .Where(d => !bases.Any(b => d.Equals((b - 1).Simplify()) || d.Equals(b - 1)))
+            .Select(d => $@"{d.ToLatex()} \ne 0"));
+        pods.Add(Pod.Math("Valid for", string.Join(@",\quad ", conditions)));
+
+        foreach (var c in cases)
+        {
+            var when = c.Bases.Select(b => $"{b.ToLatex()} = 1").Concat(bases.Except(c.Bases).Select(b => $@"{b.ToLatex()} \ne 1"));
+            pods.Add(Pod.Math("Special case", $@"{string.Join(@",\ ", when)}:\quad {head} = {AtBound(c.Value).ToLatex()}"));
+        }
+        if (parameters)
+            pods.Add(Pod.Note("Parameters", $"Letters other than {name} are parameters. The formula holds for values at which every term is defined."));
+        pods.Add(Pod.Note("Method", "Exact summation by AxiomSharp: Faulhaber's formula, geometric summation or Gosper's algorithm."));
+        AddSteps(pods, steps);
+        return WithFactorialSigns(Card(input, intent, head, pods));
+    }
+
+    private static InputException NoClosedForm() => new($"AxiomSharp has no closed form for this sum with a symbolic upper bound. {CoveredSums}");
+
+    // without parameters the closed form is shown only if it agrees with adding the terms one by one
+    private static void CheckAgainstTerms(ClosedSum sum, Expression term, string name, int from)
+    {
+        if (term.GetVariables().Any(n => n != name) || sum.ValidFrom > 500) return;
+        var direct = Rational.Zero;
+        // starts at the empty sum (from - 1) or later, where the library says the formula begins
+        for (int m = from - 1; m < sum.ValidFrom + 8; m++)
+        {
+            if (m >= from)
+            {
+                if (TermAt(term, name, m) is not ConstantExpression next) return;
+                direct += next.Value;
+            }
+            if (m >= sum.ValidFrom && TermAt(sum.Value, UpperName, m) is ConstantExpression c && c.Value != direct)
+                throw new InputException("The closed form AxiomSharp returned did not agree with adding the terms, so it is not shown.");
+        }
+    }
+
+    // the denominators and bases of negative powers that contain letters: the formula needs them to be non-zero
+    private static void Denominators(Expression e, List<Expression> found)
+    {
+        var d = e switch
+        {
+            DivideExpression q => q.Right,
+            PowerExpression { Exponent: ConstantExpression { Value.Numerator.Sign: < 0 } } p => p.Base,
+            _ => null,
+        };
+        while (d is PowerExpression power && power.Exponent.GetVariables().IsEmpty) d = power.Base;
+        if (d is not null && !d.GetVariables().IsEmpty && d.GetVariables().All(n => n.Length == 1)) found.Add(d);
+        foreach (var child in e.GetChildren()) Denominators(child, found);
+    }
+
+    // a polynomial reads best factored: n(n + 1)/2
+    private static string Factored(Expression total, string variable)
+    {
+        try
+        {
+            var factored = PolynomialRoots.Factor(total, variable);
+            if (factored.IsComplete) return FactoredLatex(factored, variable);
+        }
+        catch (Exception ex) when (ex is ArgumentException or NotSupportedException or FormatException) { /* not a polynomial */ }
+        return total.ToLatex();
+    }
+
+    // Terms FiniteSums does not cover, such as sin(pi k/2). S(m) = a(0) + ... + a(m) solves S(m+1) - S(m) = a(m+1),
+    // S(0) = a(0); the library solves this by the Z-transform and checks the solution against the recurrence.
+    // A start other than 0 subtracts (or adds) the terms in between.
+    private QueryResult ZTransformSum(string input, Intent intent, Expression term, string name, int from, Expression last, string head)
+    {
         var v = Expression.Variable(name);
         Rational Value(int k)
         {
-            try { return TermAt(term, name, k) is ConstantExpression c ? c.Value : throw new InputException($"The term is not a rational number at {name} = {k}."); }
-            catch (DivideByZeroException) { throw new InputException($"There is no closed form here: the term is not defined at {name} = {k}. {Covered}"); }
+            try { return TermAt(term, name, k) is ConstantExpression c ? c.Value : throw NoClosedForm(); }
+            catch (DivideByZeroException) { throw NoClosedForm(); }
         }
         var first = Value(0);
         Rational skipped = Rational.Zero;
@@ -381,9 +488,9 @@ public sealed class QueryEngine(IFormulaParser? parser = null)
             solution = captured.Value;
             steps = captured.Steps;
         }
-        catch (NotSupportedException)
+        catch (Exception ex) when (ex is NotSupportedException or ArgumentException or DivideByZeroException)
         {
-            throw new InputException($"AxiomSharp has no closed form for this sum with a symbolic upper bound. {Covered}");
+            throw NoClosedForm();
         }
         if (!solution.Verified)
             throw new InputException("The closed form AxiomSharp returned did not pass its check, so it is not shown.");
@@ -401,14 +508,7 @@ public sealed class QueryEngine(IFormulaParser? parser = null)
         }
         var bound = last.GetVariables().First();
         total = total.Substitute(name, last).Expand().Simplify();
-        string result = total.ToLatex();
-        try
-        {
-            // a polynomial reads best factored: n(n + 1)/2
-            var factored = PolynomialRoots.Factor(total, bound);
-            if (factored.IsComplete) result = FactoredLatex(factored, bound);
-        }
-        catch (Exception ex) when (ex is ArgumentException or NotSupportedException or FormatException) { /* not a polynomial */ }
+        string result = Factored(total, bound);
 
         var pods = new List<Pod>
         {
@@ -485,7 +585,9 @@ public sealed class QueryEngine(IFormulaParser? parser = null)
     private static QueryResult WithFactorialSigns(QueryResult r)
     {
         static string? Signs(string? latex) => latex is null ? null
-            : System.Text.RegularExpressions.Regex.Replace(latex, @"\\operatorname\{factorial\} ?([a-z]|\d+)", "$1!");
+            : System.Text.RegularExpressions.Regex.Replace(
+                System.Text.RegularExpressions.Regex.Replace(latex, @"\\operatorname\{factorial\} ?([a-z]|\d+)", "$1!"),
+                @"\\operatorname\{factorial\} ?(\\left\(.*?\\right\))", "$1!");
         return r with
         {
             InterpretationLatex = Signs(r.InterpretationLatex),
