@@ -61,17 +61,7 @@
     }
     else
     {
-        <div class="gallery">
-            @foreach (var ex in Examples.All)
-            {
-                <article class="example">
-                    <h3>@ex.Title</h3>
-                    <p>@ex.Description</p>
-                    <pre>@ex.Text</pre>
-                    <button class="btn small primary" @onclick="() => OpenExampleAsync(ex)">@(ex.Mode == "ask" ? "Run it" : "Open in notebook")</button>
-                </article>
-            }
-        </div>
+        <Gallery OnOpen="OpenExampleAsync" />
     }
 </main>
 

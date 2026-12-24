@@ -1,0 +1,61 @@
+<div class="finder">
+    <input class="search" type="search" aria-label="Search the examples" placeholder="Search the examples, for example eigenvalues or bode"
+           @bind="_search" @bind:event="oninput" />
+    <div class="chips" role="group" aria-label="Topics">
+        <button class="@Chip(null)" aria-pressed="@Pressed(null)" @onclick="() => _topic = null">All</button>
+        @foreach (var topic in ExampleIndex.Topics)
+        {
+            <button class="@Chip(topic)" aria-pressed="@Pressed(topic)" @onclick="() => _topic = _topic == topic ? null : topic">@topic</button>
+        }
+    </div>
+</div>
+
+@{
+    var found = Examples.All.Where(e => ExampleIndex.Matches(e, _search, _topic)).ToList();
+    var pictures = found.Where(ExampleIndex.HasPicture).ToList();
+    var others = found.Where(e => !ExampleIndex.HasPicture(e)).ToList();
+}
+
+<p class="hint" role="status">@found.Count of @Examples.All.Count examples</p>
+
+@if (found.Count == 0)
+{
+    <p>No example matches. Try a shorter word, or choose All.</p>
+}
+@if (pictures.Count > 0)
+{
+    <div class="gallery pictures">
+        @foreach (var ex in pictures)
+        {
+            <button type="button" class="example picture-card" @key="ex" @onclick="() => OnOpen.InvokeAsync(ex)">
+                <img src="thumbs/@ExampleIndex.Thumbnail(ex)" alt="" loading="lazy" width="320" height="200" />
+                <span class="title">@ex.Title</span>
+                <code>@ex.Text</code>
+            </button>
+        }
+    </div>
+}
+@if (others.Count > 0)
+{
+    <div class="gallery">
+        @foreach (var ex in others)
+        {
+            <article class="example" @key="ex">
+                <h3>@ex.Title</h3>
+                <p>@ex.Description</p>
+                <pre>@ex.Text</pre>
+                <button class="btn small primary" @onclick="() => OnOpen.InvokeAsync(ex)">@(ex.Mode == "ask" ? "Run it" : "Open in notebook")</button>
+            </article>
+        }
+    </div>
+}
+
+@code {
+    [Parameter] public EventCallback<Example> OnOpen { get; set; }
+
+    private string _search = "";
+    private string? _topic;
+
+    private string Chip(string? topic) => _topic == topic ? "chip active" : "chip";
+    private string Pressed(string? topic) => _topic == topic ? "true" : "false";
+}

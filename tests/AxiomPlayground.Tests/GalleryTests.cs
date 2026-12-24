@@ -1,0 +1,57 @@
+using System.Text.RegularExpressions;
+using AxiomPlayground.Engine;
+using Xunit;
+
+namespace AxiomPlayground.Tests;
+
+public class GalleryTests
+{
+    // the embedded style stands in for the page's stylesheet, which an <img> cannot use
+    private const string Style = "<style>:root{--f:#fffdf8;--g:#e6e0d0;--a:#6b7777;--i:#1d2a2a;--c:#0f5c5c}"
+        + "@media(prefers-color-scheme:dark){:root{--f:#1b2a29;--g:#2b3f3d;--a:#93a8a4;--i:#e8efec;--c:#5fc4b4}}"
+        + ".plot-frame{fill:var(--f);stroke:var(--a)}.plot-grid{stroke:var(--g)}.plot-axis{stroke:var(--a);stroke-width:2}"
+        + ".plot-tick,.plot-legend,.plot-title{display:none}path{stroke-width:3}.field-mark{stroke:var(--a);stroke-width:2;fill:none}"
+        + ".graph-edge{stroke:var(--a);stroke-width:2;fill:none}.graph-head{fill:var(--a)}.graph-edge.hi{stroke:var(--c);stroke-width:5}"
+        + ".graph-head.hi{fill:var(--c)}.graph-node{fill:var(--f);stroke:var(--c);stroke-width:2}"
+        + ".graph-label{fill:var(--i);font:600 18px system-ui}.graph-weight{fill:var(--i);font:16px system-ui}</style>";
+
+    private static string Folder()
+    {
+        var dir = new DirectoryInfo(AppContext.BaseDirectory);
+        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "AxiomPlayground.slnx"))) dir = dir.Parent;
+        return Path.Combine(dir!.FullName, "src", "AxiomPlayground.Web", "wwwroot", "thumbs");
+    }
+
+    private static string Draw(Example e)
+    {
+        var svg = new QueryEngine().Run(e.Text).Pods.First(p => p.Kind == PodKind.Plot).Svg!;
+        svg = svg[..(svg.IndexOf("</svg>", StringComparison.Ordinal) + 6)]; // a Bode plot has two panels; the first will do
+        int open = svg.IndexOf('>') + 1;
+        return svg[..open] + Style + svg[open..];
+    }
+
+    /// <summary>Set the environment variable WRITE_THUMBNAILS to redraw the files after a change to a picture.</summary>
+    [Fact]
+    public void EveryPictureExampleHasAThumbnail()
+    {
+        var folder = Folder();
+        var pictures = Examples.All.Where(ExampleIndex.HasPicture).ToList();
+        Assert.NotEmpty(pictures);
+        if (Environment.GetEnvironmentVariable("WRITE_THUMBNAILS") is not null)
+        {
+            Directory.CreateDirectory(folder);
+            foreach (var e in pictures) File.WriteAllText(Path.Combine(folder, ExampleIndex.Thumbnail(e)), Draw(e));
+        }
+        Assert.All(pictures, e => Assert.True(File.Exists(Path.Combine(folder, ExampleIndex.Thumbnail(e))), e.Title));
+        Assert.Equal(pictures.Count, pictures.Select(ExampleIndex.Thumbnail).Distinct().Count());
+    }
+
+    [Fact]
+    public void SearchAndTopicsFilterTheExamples()
+    {
+        Assert.All(Examples.All, e => Assert.Contains(ExampleIndex.Topic(e), ExampleIndex.Topics));
+        Assert.Contains(Examples.All, e => e.Title == "Bode diagram" && ExampleIndex.Matches(e, "BODE resonant", "Control and signals"));
+        Assert.DoesNotContain(Examples.All, e => ExampleIndex.Matches(e, "zzzz", null));
+        Assert.All(Examples.All.Where(e => ExampleIndex.Matches(e, "", "Notebook")), e => Assert.Equal("nb", e.Mode));
+    }
+}
