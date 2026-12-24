@@ -293,7 +293,7 @@ public class EngineTests
     [Theory]
     [InlineData("sum k", "range")]
     [InlineData("sum 1/n from 1 to n", "other than the summation variable")]
-    [InlineData("sum 1/k from k = 1 to n", "no closed form")]
+    [InlineData("sum 1/(3k+1) from k = 1 to n", "no closed form")]
     [InlineData("sum k! from k = 1 to n", "no closed form")]
     [InlineData("sum sin(a k) from k = 1 to n", "no closed form")]
     [InlineData("sum k from 1 to 2n", "possibly plus a whole number")]
