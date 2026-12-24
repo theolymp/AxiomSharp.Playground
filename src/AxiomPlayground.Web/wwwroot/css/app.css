@@ -18,6 +18,7 @@ html, body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.5
 .top { display: flex; flex-direction: column; gap: 1rem; margin-bottom: 1.2rem; }
 .brand { display: flex; gap: .9rem; align-items: center; }
 .brand .mark { flex: none; display: grid; place-items: center; width: 3rem; height: 3rem; border-radius: .8rem; background: var(--accent); color: var(--accent-ink); font: 1.9rem Georgia, "DejaVu Serif", "Segoe UI Symbol", serif; }
+.brand .mark svg { width: 1.8rem; height: 1.8rem; }
 .brand h1 { margin: 0; font: 600 1.7rem var(--serif); letter-spacing: .01em; }
 .brand p { margin: 0; color: var(--muted); font-size: .92rem; }
 .tabs { display: flex; gap: .3rem; align-items: center; border-bottom: 1px solid var(--line); padding-bottom: .5rem; flex-wrap: wrap; }
@@ -133,7 +134,7 @@ details summary { cursor: pointer; color: var(--accent); }
 .foot { margin-top: 2.5rem; color: var(--muted); font-size: .82rem; }
 .foot a { color: var(--accent); }
 .boot { display: grid; place-items: center; gap: .6rem; min-height: 70vh; color: var(--muted); text-align: center; padding: 1rem; }
-.boot-mark { font: 4rem var(--serif); color: var(--accent); animation: pulse 1.4s ease-in-out infinite; }
+.boot-mark { width: 4rem; height: 4rem; color: var(--accent); animation: pulse 1.4s ease-in-out infinite; }
 @keyframes pulse { 50% { opacity: .35; } }
 #blazor-error-ui { background: #fde2e1; color: #7f1d1d; bottom: 0; display: none; left: 0; padding: .6rem 1.2rem; position: fixed; width: 100%; z-index: 1000; }
 #blazor-error-ui .dismiss { cursor: pointer; position: absolute; right: .75rem; top: .5rem; }
@@ -155,5 +156,37 @@ details summary { cursor: pointer; color: var(--accent); }
 .sym-table th, .sym-table td { text-align: left; padding: 0.2rem 0.6rem; border-bottom: 1px solid rgba(0, 0, 0, 0.08); vertical-align: middle; }
 .sym-builtin { opacity: 0.75; }
 .sym-text { white-space: pre-wrap; word-break: break-word; }
+.sym-table th, .sym-table td { overflow-wrap: normal; }
 
 #update-bar { position: fixed; left: 50%; bottom: 1rem; transform: translateX(-50%); z-index: 100; padding: .5rem .9rem; border: 1px solid var(--line); border-radius: .5rem; background: var(--panel); color: var(--ink); }
+
+/* phones: a compact header, the input on its own line with the result right under it */
+@media (max-width: 600px) {
+  .shell { padding: .6rem .6rem 2rem; }
+  .top { gap: .4rem; margin-bottom: .6rem; }
+  .brand { gap: .6rem; }
+  .brand .mark { width: 2rem; height: 2rem; border-radius: .5rem; }
+  .brand .mark svg { width: 1.3rem; height: 1.3rem; }
+  .sym-scroll td code.sym-text { white-space: pre-wrap; }
+  .sym-table td:nth-child(4) { white-space: nowrap; }
+  .brand h1 { font-size: 1.25rem; }
+  .brand p, .wide { display: none; }
+  .tabs { gap: .1rem; padding-bottom: .35rem; }
+  .tab { padding: .4rem .55rem; }
+  .tabs .btn { padding: .3rem .6rem; font-size: .85rem; }
+  .ask { flex-wrap: wrap; gap: .4rem; }
+  .ask .formula { flex-basis: 100%; font-size: 1rem; padding: .65rem .75rem; }
+  .ask .btn { flex: 1; padding: .45rem 1rem; }
+  .hint { margin: .4rem 0 .5rem; }
+  .card { padding: .6rem .75rem; margin-top: .5rem; }
+  .pod { padding: .55rem 0; }
+  .math-display .katex { font-size: 1.05rem; }
+  .math-display .katex-display { margin: .5em 0; }
+  /* 16px keeps phone browsers from zooming into the focused editor */
+  .editor .hl, .code { font-size: 1rem; }
+  .sym-table th, .sym-table td { padding: .2rem .3rem; }
+  .gallery.pictures { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; }
+  .picture-card .title { font-size: .9rem; padding: .4rem .5rem .1rem; }
+  .picture-card code { font-size: .72rem; padding: 0 .5rem .45rem; }
+  .foot { margin-top: 1.5rem; }
+}

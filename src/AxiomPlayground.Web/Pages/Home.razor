@@ -7,7 +7,7 @@
 
 <header class="top">
     <div class="brand">
-        <span class="mark" aria-hidden="true">&#8721;</span>
+        <span class="mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M18 7V4H6l7 8-7 8h12v-3" /></svg></span>
         <div>
             <h1>Axiom Playground</h1>
             <p>Computer algebra in your browser, powered by AxiomSharp. Everything runs on this page.</p>
@@ -18,7 +18,7 @@
         <button role="tab" class="@Tab("nb")" @onclick='() => Switch("nb")'>Notebook</button>
         <button role="tab" class="@Tab("gallery")" @onclick='() => Switch("gallery")'>Examples</button>
         <span class="spacer"></span>
-        <button class="btn" @onclick="ShareAsync" title="Copy a link that restores this input">Copy share link</button>
+        <button class="btn" @onclick="ShareAsync" title="Copy a link that restores this input">Copy <span class="wide">share </span>link</button>
         @if (_copied) { <span class="copied">Link copied</span> }
     </nav>
 </header>
@@ -27,7 +27,7 @@
     @if (_mode == "ask")
     {
         <form class="ask" @onsubmit="RunQueryAsync">
-            <input class="formula" type="text" @bind="_query" @bind:event="oninput" spellcheck="false" autocomplete="off"
+            <input class="formula" type="text" @bind="_query" @bind:event="oninput" spellcheck="false" autocomplete="off" autocapitalize="none" autocorrect="off" enterkeyhint="go"
                    placeholder="Try: integrate x^2 sin x   or   solve x^2 - 5x + 6 = 0   or   plot sin x from 0 to 2pi" />
             <button class="btn primary" type="submit" disabled="@_busy">@(_busy ? "Working..." : "Compute")</button>
             @if (_busy) { <button class="btn" type="button" @onclick="Stop" title="Ends the run: the engine restarts and the cells are restored">Stop</button> }
