@@ -14,7 +14,7 @@ public static class ExampleIndex
         ("Linear algebra", Rx(@"matrix|eigen|determinant|\bdet\b|inverse|\[\[|Cholesky|Jordan|Linear system")),
         ("Numbers and statistics", Rx(@"statistics|t-test|Exact arithmetic|Big exact|harmonic number|notations|MathML")),
         ("Plots", Rx(@"^plot|^plot3d|^contour|^vectorfield|^Product with a sine")),
-        ("Calculus", Rx(@"integr|derivative|diff|limit|\blim\b|series|\bsum\b|^product|taylor|residue|Chain rule|Worked steps")),
+        ("Calculus", Rx(@"integr|derivative|diff|limit|\blim\b|series|recurrence|\bsum\b|^product|taylor|residue|Chain rule|Worked steps")),
         ("Algebra", Rx(@".")),
     ];
 

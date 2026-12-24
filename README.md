@@ -60,6 +60,12 @@ The formula line draws as well as computes:
 | `karnaugh 0,1,2,5 vars a,b,c,d` | Karnaugh map |
 | `graph A-B:4, B-C:2` | graph drawing (`A->B` for directed edges) |
 
+Further commands: `eigenvalues [[1, 1], [1, 0]]` also reports irrational and complex eigenvalues (exact radicals where they
+exist); `sum k binom(n,k) from k = 0 to n` (`binom`, `binomial` or `C`) gives closed forms of binomial sums;
+`recurrence binom(n,k)^3` (optionally `over j in m`) finds a recurrence with certificate by creative telescoping;
+`integrate x^2 y over [0,1] x [0,2]` (or `... for x from 0 to 1, y from 0 to 2`) integrates over a box, exactly where the
+iterated integral works, always with a quasi-Monte Carlo estimate and its standard error.
+
 Function plots are redrawn in the page (`wwwroot/js/plot.js`, no third-party code): drag to move, pinch, wheel or the
 buttons to zoom, hover or tap to read values, arrow keys and `+`/`-` with the keyboard. The same works for step
 responses, Bode diagrams (magnitude and phase move together), contour plots (value readout), slope fields and phase
@@ -83,7 +89,7 @@ and create the feed from its sources:
 ```bash
 export MSBUILDDISABLENODEREUSE=1
 cd ../AxiomSharp
-for p in Core AlgebraicStructures LinearAlgebra Units AdvancedFunctions Statistics Calculus Logic SignalProcessing Control GraphTheory Combinatorics; do
+for p in Core AlgebraicStructures LinearAlgebra Units AdvancedFunctions Statistics Calculus Logic SignalProcessing Control GraphTheory Combinatorics NumericalAnalysis; do
   dotnet pack src/AxiomSharp.$p/AxiomSharp.$p.csproj -c Release -nodeReuse:false \
     -p:EnablePackageValidation=false -p:IncludeSymbols=false -o ../AxiomSharp.Playground/local-feed
 done

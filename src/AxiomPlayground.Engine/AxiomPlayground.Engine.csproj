@@ -7,6 +7,7 @@
     <PackageReference Include="AxiomSharp.Core" />
     <PackageReference Include="AxiomSharp.Calculus" />
     <PackageReference Include="AxiomSharp.LinearAlgebra" />
+    <PackageReference Include="AxiomSharp.NumericalAnalysis" />
     <PackageReference Include="AxiomSharp.Statistics" />
     <PackageReference Include="AxiomSharp.Logic" />
     <PackageReference Include="AxiomSharp.SignalProcessing" />

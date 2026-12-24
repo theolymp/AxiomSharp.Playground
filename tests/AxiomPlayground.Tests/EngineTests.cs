@@ -7,6 +7,59 @@ public class EngineTests
 {
     private readonly QueryEngine _engine = new();
 
+    private static string Math(QueryResult r, string title)
+    {
+        Assert.False(r.IsError, r.Error);
+        return r.Pods.Single(p => p.Title == title).Latex!;
+    }
+
+    [Fact]
+    public void IrrationalAndComplexEigenvaluesAreShown()
+    {
+        // lambda^2 - lambda - 1 has the roots (1 +- sqrt 5)/2; the rotation by a right angle has +-i
+        Assert.Contains(@"\sqrt{5}", Math(_engine.Run("eigenvalues [[1, 1], [1, 0]]"), "Eigenvalues"));
+        Assert.Equal(@"\lambda = -i,\quad \lambda = i", Math(_engine.Run("eigenvalues [[0, -1], [1, 0]]"), "Eigenvalues"));
+        Assert.Contains(@"\sqrt[3]", Math(_engine.Run("eigenvalues [[0, 0, 1], [1, 0, 1], [0, 1, 0]]"), "Eigenvalues"));
+    }
+
+    [Theory]
+    [InlineData("sum binom(n,k) from k = 0 to n", "= 2^{n}")]
+    [InlineData("sum k binom(n,k) from k = 0 to n", @"2^{n - 1} \cdot n")]
+    [InlineData("sum C(n, k)^2 from k = 0 to n", @"\left(2 n\right)!")]
+    public void BinomialSumsHaveClosedForms(string input, string expected) => Assert.Contains(expected, Math(_engine.Run(input), "Closed form"));
+
+    [Fact]
+    public void BinomialSumWithNumbersIsAdded() => Assert.Contains("= 32", Math(_engine.Run("sum binom(5,k) from k = 0 to 5"), "Sum"));
+
+    [Fact]
+    public void RecurrenceOfTheCentralBinomialSum()
+    {
+        // S(n) = (2n)!/n!^2 satisfies (n + 1) S(n + 1) = (4n + 2) S(n)
+        var tex = Math(_engine.Run("recurrence binom(n,k)^2"), "Recurrence of order 1");
+        Assert.Contains("S(n + 1)", tex);
+        Assert.Contains(@"-4 \cdot n - 2", tex);
+        Assert.True(_engine.Run("recurrence k^2").IsError);
+    }
+
+    [Theory]
+    [InlineData("integrate x^2 y over [0,1] x [0,2]")]
+    [InlineData("integrate x^2 y for x from 0 to 1, y from 0 to 2")]
+    [InlineData("integrate x^2 y over x in [0,1], y in [0,2]")]
+    public void BoxIntegralIsExactWithAnEstimate(string input)
+    {
+        var r = _engine.Run(input);
+        Assert.Contains(@"\frac{2}{3}", Math(r, "Exact value (iterated integral)"));
+        Assert.Contains("standard error", Math(r, "Quasi-Monte Carlo estimate"));
+    }
+
+    [Fact]
+    public void WrongIteratedIntegralIsNotShown()
+    {
+        var r = _engine.Run("integrate e^(-x^2-y^2) over [0,1] x [0,1]");
+        Assert.False(r.IsError, r.Error);
+        Assert.DoesNotContain(r.Pods, p => p.Latex?.EndsWith("= 0", StringComparison.Ordinal) == true);
+    }
+
     [Fact]
     public void DerivativeOfXSquaredHasLatexResult()
     {

@@ -2,6 +2,7 @@ using System.Globalization;
 using AxiomSharp.Calculus;
 using AxiomSharp.Combinatorics;
 using AxiomSharp.LinearAlgebra;
+using AxiomSharp.NumericalAnalysis;
 using AxiomSharp.Statistics;
 using AxiomSharp.Core.Algebra;
 using AxiomSharp.Core.Expressions;
@@ -83,6 +84,8 @@ public sealed partial class QueryEngine(IFormulaParser? parser = null)
         IntentKind.Graph => GraphQuery(input, intent),
         IntentKind.Surface or IntentKind.Contour => HeightQuery(input, intent),
         IntentKind.VectorField => VectorFieldQuery(input, intent),
+        IntentKind.Recurrence => Recurrence(input, intent),
+        IntentKind.BoxIntegral => BoxIntegral(input, intent),
         IntentKind.Unsupported => new QueryResult(input, intent, null, [], intent.Operands[0]),
         _ => Evaluate(input, intent),
     };
@@ -214,11 +217,15 @@ public sealed partial class QueryEngine(IFormulaParser? parser = null)
             var lambda = Expression.Variable("lambda");
             var p = Decompositions.CharacteristicPolynomial(m, "lambda").Expand().Simplify();
             pods.Add(Pod.Math("Characteristic polynomial", $@"\det(A - \lambda I) = {p.ToLatex()}"));
-            var eig = Steps.Capture(() => new EquationSolver().Solve(p, lambda));
-            if (!eig.Value.Solutions.IsEmpty)
-                pods.Add(Pod.Math("Eigenvalues", string.Join(@",\quad ", eig.Value.Solutions.Select(s => $@"\lambda = {s.ToLatex()}"))));
-            else pods.Add(Pod.Note("Eigenvalues", "The solver found no closed form for the roots of the characteristic polynomial."));
-            if (hint.Contains("eigen", StringComparison.Ordinal)) steps.AddRange(eig.Steps.Select(ToView));
+            if (RationalEntries(m) is { } exact) AddRationalEigenvalues(pods, steps, exact, hint.Contains("eigen", StringComparison.Ordinal));
+            else
+            {
+                var eig = Steps.Capture(() => new EquationSolver().Solve(p, lambda));
+                if (!eig.Value.Solutions.IsEmpty)
+                    pods.Add(Pod.Math("Eigenvalues", string.Join(@",\quad ", eig.Value.Solutions.Select(s => $@"\lambda = {s.ToLatex()}"))));
+                else pods.Add(Pod.Note("Eigenvalues", "The solver found no closed form for the roots of the characteristic polynomial."));
+                if (hint.Contains("eigen", StringComparison.Ordinal)) steps.AddRange(eig.Steps.Select(ToView));
+            }
         }
         else if (hint.Contains("det", StringComparison.Ordinal) || hint.Contains("inv", StringComparison.Ordinal)
             || hint.Contains("eigen", StringComparison.Ordinal) || hint.Contains("characteristic", StringComparison.Ordinal))
@@ -369,12 +376,18 @@ public sealed partial class QueryEngine(IFormulaParser? parser = null)
     {
         if (Math.Abs((long)from) > MaxOffset)
             throw new InputException($"With a symbolic upper bound the sum starts between -{MaxOffset} and {MaxOffset}.");
-        bool parameters = term.GetVariables().Any(n => n != name);
+        // factorials that hold the index and the bound, as in binom(n, k): a definite sum, where the bound is part of the term
+        var boundName = last.GetVariables().First();
+        bool definite = HasMixedFactorial(term, name, boundName);
+        if (definite && last is not VariableExpression)
+            throw new InputException($"A sum of binomial coefficients in {boundName} runs up to {boundName} itself, for example: sum binom(n,k) from k = 0 to n.");
+        var upper = definite ? (VariableExpression)last : Expression.Variable(UpperName);
+        bool parameters = term.GetVariables().Any(n => n != name && !(definite && n == boundName));
         ClosedSum? sum;
         Derivation steps;
         try
         {
-            var captured = Steps.Capture(() => FiniteSums.ClosedForm(term, Expression.Variable(name), from, Expression.Variable(UpperName)));
+            var captured = Steps.Capture(() => FiniteSums.ClosedForm(term, Expression.Variable(name), from, upper));
             sum = captured.Value;
             steps = captured.Steps;
         }
@@ -384,19 +397,21 @@ public sealed partial class QueryEngine(IFormulaParser? parser = null)
         }
         if (sum is null)
         {
+            if (definite) throw new InputException($"AxiomSharp has no closed form for this sum. A recurrence may exist: try recurrence {intent.Operands[0]}.");
             if (parameters) throw NoClosedForm();
             return ZTransformSum(input, intent, term, name, from, last, head);
         }
-        CheckAgainstTerms(sum, term, name, from);
+        CheckAgainstTerms(sum, term, name, from, definite ? boundName : null);
 
-        var bound = last.GetVariables().First();
+        var bound = boundName;
         Expression AtBound(Expression value)
         {
+            if (definite) return value;
             var moved = value.Substitute(UpperName, last);
             return last is VariableExpression ? moved : moved.Simplify();
         }
         var total = AtBound(sum.Value);
-        var pods = new List<Pod> { Pod.Math("Closed form", $"{head} = {(parameters ? total.ToLatex() : Factored(total, bound))}") };
+        var pods = new List<Pod> { Pod.Math("Closed form", $"{head} = {(parameters || definite ? total.ToLatex() : Factored(total, bound))}") };
 
         // a base without letters, such as sqrt(2), never equals 1
         var cases = sum.Exceptions.Where(c => c.Bases.All(b => !b.GetVariables().IsEmpty)).ToList();
@@ -408,6 +423,7 @@ public sealed partial class QueryEngine(IFormulaParser? parser = null)
         var denominators = new List<Expression>();
         Denominators(total, denominators);
         conditions.AddRange(denominators.Distinct()
+            .Where(d => d is not FunctionExpression { FunctionName: "factorial" })
             .Where(d => !bases.Any(b => d.Equals((b - 1).Simplify()) || d.Equals(b - 1)))
             .Select(d => $@"{d.ToLatex()} \ne 0"));
         pods.Add(Pod.Math("Valid for", string.Join(@",\quad ", conditions)));
@@ -419,27 +435,43 @@ public sealed partial class QueryEngine(IFormulaParser? parser = null)
         }
         if (parameters)
             pods.Add(Pod.Note("Parameters", $"Letters other than {name} are parameters. The formula holds for values at which every term is defined."));
-        pods.Add(Pod.Note("Method", "Exact summation by AxiomSharp: Faulhaber's formula, geometric summation or Gosper's algorithm."));
+        pods.Add(Pod.Note("Method", "Exact summation by AxiomSharp: Faulhaber's formula, geometric summation, Gosper's algorithm, binomial identities or creative telescoping."));
         AddSteps(pods, steps);
         return WithFactorialSigns(Card(input, intent, head, pods));
     }
 
+    private static bool HasMixedFactorial(Expression e, string index, string bound)
+        => (e is FunctionExpression { FunctionName: "factorial" } f && f.Argument.GetVariables() is var v && v.Contains(index) && v.Contains(bound))
+            || e.GetChildren().Any(c => HasMixedFactorial(c, index, bound));
+
     private static InputException NoClosedForm() => new($"AxiomSharp has no closed form for this sum with a symbolic upper bound. {CoveredSums}");
 
     // without parameters the closed form is shown only if it agrees with adding the terms one by one
-    private static void CheckAgainstTerms(ClosedSum sum, Expression term, string name, int from)
+    private static void CheckAgainstTerms(ClosedSum sum, Expression term, string name, int from, string? bound)
     {
-        if (term.GetVariables().Any(n => n != name) || sum.ValidFrom > 500) return;
+        if (term.GetVariables().Any(n => n != name && n != bound) || sum.ValidFrom > 500) return;
         var direct = Rational.Zero;
         // starts at the empty sum (from - 1) or later, where the library says the formula begins
         for (int m = from - 1; m < sum.ValidFrom + 8; m++)
         {
-            if (m >= from)
+            if (bound is not null)
+            {
+                // a definite sum: the terms depend on the upper bound, so each one is added afresh
+                if (m < sum.ValidFrom) continue;
+                direct = Rational.Zero;
+                var at = term.Substitute(bound, Expression.Constant(new Rational(m)));
+                for (int k = from; k <= m; k++)
+                {
+                    if (TermAt(at, name, k) is not ConstantExpression t) return;
+                    direct += t.Value;
+                }
+            }
+            else if (m >= from)
             {
                 if (TermAt(term, name, m) is not ConstantExpression next) return;
                 direct += next.Value;
             }
-            if (m >= sum.ValidFrom && TermAt(sum.Value, UpperName, m) is ConstantExpression c && c.Value != direct)
+            if (m >= sum.ValidFrom && TermAt(sum.Value, bound ?? UpperName, m) is ConstantExpression c && c.Value != direct)
                 throw new InputException("The closed form AxiomSharp returned did not agree with adding the terms, so it is not shown.");
         }
     }
@@ -687,19 +719,35 @@ public sealed partial class QueryEngine(IFormulaParser? parser = null)
         return WithFactorialSigns(Card(input, intent, head, pods));
     }
 
-    // the parser does not know factorials: n! and factorial(n) are read as placeholders and put back afterwards
-    private static readonly System.Text.RegularExpressions.Regex Factorials = new(@"\bfactorial\(\s*([a-z]|\d+)\s*\)|\b([a-z]|\d+)!");
+    // the parser does not know factorials or binomial coefficients: n!, factorial(...) and binom(n, k) (also binomial, C)
+    // are read as placeholders and put back afterwards, a binomial coefficient as n!/(k! (n-k)!)
+    private static readonly System.Text.RegularExpressions.Regex Factorials = new(@"\b([a-z]|\d+)!");
+    private static readonly System.Text.RegularExpressions.Regex Calls = new(@"\b(factorial|binomial|binom|C)\s*\(");
 
     private Expression ParseTerm(string text)
     {
         var arguments = new List<string>();
-        var term = _parser.Parse(Factorials.Replace(text, m =>
+        string Placeholder(string argument)
         {
-            arguments.Add(m.Groups[1].Success ? m.Groups[1].Value : m.Groups[2].Value);
+            arguments.Add(argument);
             return $"q_{arguments.Count}";
-        }));
+        }
+        while (Calls.Match(text) is { Success: true } call)
+        {
+            int depth = 1, end = call.Index + call.Length;
+            for (; end < text.Length && depth > 0; end++) depth += text[end] == '(' ? 1 : text[end] == ')' ? -1 : 0;
+            if (depth != 0) break;
+            var parts = SplitTop(text[(call.Index + call.Length)..(end - 1)]).ToList();
+            string replacement;
+            if (call.Groups[1].Value == "factorial" && parts.Count == 1) replacement = Placeholder(parts[0]);
+            else if (call.Groups[1].Value != "factorial" && parts.Count == 2)
+                replacement = $"({Placeholder(parts[0])}/({Placeholder(parts[1])}*{Placeholder($"({parts[0]})-({parts[1]})")}))";
+            else throw new InputException("Write a binomial coefficient as binom(n, k) and a factorial as n! or factorial(n).");
+            text = text[..call.Index] + replacement + text[end..];
+        }
+        var term = _parser.Parse(Factorials.Replace(text, m => Placeholder(m.Groups[1].Value)));
         for (int i = 0; i < arguments.Count; i++)
-            term = term.Substitute($"q_{i + 1}", Expression.Function("factorial", _parser.Parse(arguments[i])));
+            term = term.Substitute($"q_{i + 1}", Expression.Function("factorial", _parser.Parse(arguments[i]).Simplify()));
         return term;
     }
 

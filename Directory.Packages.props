@@ -8,6 +8,7 @@
     <PackageVersion Include="AxiomSharp.Core" Version="$(AxiomSharpVersion)" />
     <PackageVersion Include="AxiomSharp.Calculus" Version="$(AxiomSharpVersion)" />
     <PackageVersion Include="AxiomSharp.LinearAlgebra" Version="$(AxiomSharpVersion)" />
+    <PackageVersion Include="AxiomSharp.NumericalAnalysis" Version="$(AxiomSharpVersion)" />
     <PackageVersion Include="AxiomSharp.Logic" Version="$(AxiomSharpVersion)" />
     <PackageVersion Include="AxiomSharp.SignalProcessing" Version="$(AxiomSharpVersion)" />
     <PackageVersion Include="AxiomSharp.Control" Version="$(AxiomSharpVersion)" />

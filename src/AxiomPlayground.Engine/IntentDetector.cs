@@ -3,7 +3,7 @@ using System.Text.RegularExpressions;
 namespace AxiomPlayground.Engine;
 
 /// <summary>What the user wants done with the formula.</summary>
-public enum IntentKind { Evaluate, Simplify, Expand, Factor, Differentiate, Integrate, Solve, Plot, Reduce, Limit, Series, Matrix, Statistics, Ode, System, Sum, Product, MatrixArithmetic, Bode, StepResponse, SlopeField, Phase, Karnaugh, Graph, Surface, Contour, VectorField, Unsupported }
+public enum IntentKind { Evaluate, Simplify, Expand, Factor, Differentiate, Integrate, Solve, Plot, Reduce, Limit, Series, Matrix, Statistics, Ode, System, Sum, Product, MatrixArithmetic, Bode, StepResponse, SlopeField, Phase, Karnaugh, Graph, Surface, Contour, VectorField, Recurrence, BoxIntegral, Unsupported }
 
 /// <summary>
 /// A detected request. <see cref="Operands"/> are formula texts (several only for plots);
@@ -48,6 +48,16 @@ public static class IntentDetector
     private static readonly Regex RangeCall = Rx(@"^(sum|product|prod)\s*\((.*)\)$");
     // analyses of a computed matrix: "eigenvalues of [[..]] * [[..]]"
     private static readonly Regex MatrixAnalysis = Rx(@"^(?:(?:please|the|find|compute|calculate|what\s+are|what\s+is)\s+)*(eigenvalues?|eigen|characteristic\s+polynomial)\b\s*(?:of\s+)?");
+    // "recurrence binom(n,k)^2", "recurrence of the sum of binom(n,k)^3 over k in n"
+    private static readonly Regex RecurrenceWord = Rx(@"^(?:please\s+)?(?:(?:find|the|a)\s+)*recurrence(?:\s+relation)?(?:\s+(?:of|for))?(?:\s+the)?(?:\s+sum(?:\s+(?:of|over))?(?=[\s_]))?(?:_[a-z])?\s+");
+    private static readonly Regex RecurrenceBound = Rx(@"\s+(?:in|as\s+a\s+function\s+of)\s+([a-z])$");
+    private static readonly Regex RecurrenceIndex = Rx(@"\s+(?:over|summed\s+over)\s+([a-z])$");
+    // "integrate x y over [0,1] x [0,2]", "integrate x y over x in [0,1], y in [0,2]", "integrate x y for x from 0 to 1, y from 0 to 2"
+    private static readonly Regex BoxSides = Rx(@"^(?:please\s+)?(?:integrate|integral\s+of|the\s+integral\s+of)\s+(?<f>.+?)\s+(?:over|on)\s+(?:the\s+box\s+)?(?<box>\[[^\[\]]*\](?:\s*(?:x|×|\*)\s*\[[^\[\]]*\])+)$");
+    private static readonly Regex BoxNamed = Rx(@"^(?:please\s+)?(?:integrate|integral\s+of|the\s+integral\s+of)\s+(?<f>.+?)\s+(?:over|on|for)\s+(?<ranges>[a-z]\s+(?:in|from|=)\s*.+)$");
+    private static readonly Regex NamedRange = Rx(@"^([a-z])\s*(?:(?:in|=)\s*\[\s*([^,\]]+?)\s*,\s*([^,\]]+?)\s*\]|from\s+(.+?)\s+to\s+(.+?))$");
+    private static readonly Regex Side2 = Rx(@"\[\s*([^,\]]+?)\s*,\s*([^,\]]+?)\s*\]");
+    private static readonly Regex RangeSeparator = Rx(@"\s*(?:,|;|\band\b)\s*(?=[a-z]\s*(?:in\b|from\b|=))");
     private static readonly Regex Politeness = Rx(@"^(?:(?:please|compute|calculate|evaluate|simplify|find|what\s+is)\s+)+");
     private static readonly Regex SumIndexFirst = Rx(@"^_\s*[\{\(]\s*([a-z])\s*=\s*([^\}\)]+?)\s*[\}\)]\s*\^\s*(?:\{([^\}]+)\}|\(([^\)]+)\)|([^\s\{\(]+))\s*(.+)$");
     private static readonly Regex SumRange = Rx(@"(?:\s*,)?\s+(?:(?:for|with|where)\s+)?(?:(?<v>[a-z])\s+)?from\s+(?:(?<v2>[a-z])\s*=\s*)?(?<lo>.+?)\s+to\s+(?<hi>.+)$");
@@ -81,6 +91,8 @@ public static class IntentDetector
         string text = (input ?? "").Trim().TrimEnd('?', '.').Trim();
         text = text.Replace('−', '-');
         if (VisualCommands.Detect(text) is { } visual) return visual;
+        if (RecurrenceWord.Match(text) is { Success: true } rw) return DetectRecurrence(text[rw.Length..].Trim());
+        if (DetectBox(text) is { } box) return box;
         if (RangeCall.Match(text) is { Success: true } call && SplitTopLevel(call.Groups[2].Value, ',') is [var term, var index, var first, var last])
             return new Intent(call.Groups[1].Value.StartsWith("s", StringComparison.OrdinalIgnoreCase) ? IntentKind.Sum : IntentKind.Product,
                 [term], index.ToLowerInvariant(), first, last);
@@ -185,6 +197,43 @@ public static class IntentDetector
         var operands = kind == IntentKind.Plot ? SplitTopLevel(body, ',') : [body];
         if (kind != IntentKind.Integrate && kind != IntentKind.Plot) { lo = hi = null; }
         return new Intent(kind.Value, operands, variable, lo, hi);
+    }
+
+    private static Intent DetectRecurrence(string body)
+    {
+        string index = "k", bound = "n";
+        for (int pass = 0; pass < 2; pass++)
+        {
+            if (RecurrenceBound.Match(body) is { Success: true } b) { bound = b.Groups[1].Value.ToLowerInvariant(); body = body[..b.Index]; }
+            if (RecurrenceIndex.Match(body) is { Success: true } i) { index = i.Groups[1].Value.ToLowerInvariant(); body = body[..i.Index]; }
+        }
+        return body.Length == 0
+            ? Unsupported("A recurrence needs the summand of a sum over k, for example: recurrence binom(n,k)^2.")
+            : new Intent(IntentKind.Recurrence, [body], index, bound);
+    }
+
+    // operands: the integrand, then variable, lower and upper for each side; an empty variable is chosen by the engine
+    private static Intent? DetectBox(string text)
+    {
+        if (BoxSides.Match(text) is { Success: true } sides)
+        {
+            var operands = new List<string> { sides.Groups["f"].Value };
+            foreach (Match side in Side2.Matches(sides.Groups["box"].Value)) operands.AddRange(["", side.Groups[1].Value, side.Groups[2].Value]);
+            return new Intent(IntentKind.BoxIntegral, operands);
+        }
+        if (BoxNamed.Match(text) is { Success: true } named)
+        {
+            var operands = new List<string> { named.Groups["f"].Value };
+            foreach (var part in RangeSeparator.Split(named.Groups["ranges"].Value))
+            {
+                if (NamedRange.Match(part.Trim()) is not { Success: true } r) return null;
+                int lo = r.Groups[2].Success ? 2 : 4;
+                operands.AddRange([r.Groups[1].Value.ToLowerInvariant(), r.Groups[lo].Value, r.Groups[lo + 1].Value]);
+            }
+            // a single range is an ordinary definite integral
+            return operands.Count > 4 ? new Intent(IntentKind.BoxIntegral, operands) : null;
+        }
+        return null;
     }
 
     private static Intent Unsupported(string message) => new(IntentKind.Unsupported, [message]);
