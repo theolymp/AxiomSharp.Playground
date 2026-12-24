@@ -26,6 +26,7 @@ public class GalleryTests
     {
         var svg = new QueryEngine().Run(e.Text).Pods.First(p => p.Kind == PodKind.Plot).Svg!;
         svg = svg[..(svg.IndexOf("</svg>", StringComparison.Ordinal) + 6)]; // a Bode plot has two panels; the first will do
+        svg = svg.Replace("viewBox=\"0 0 640 444\"", "viewBox=\"0 0 640 380\""); // cut off the legend, its text is too small to read
         int open = svg.IndexOf('>') + 1;
         return svg[..open] + Style + svg[open..];
     }
