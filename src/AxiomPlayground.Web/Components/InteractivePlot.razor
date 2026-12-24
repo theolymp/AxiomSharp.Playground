@@ -1,0 +1,14 @@
+@inject IJSRuntime Js
+
+<div class="plot live" @ref="_element"></div>
+
+@code {
+    [Parameter, EditorRequired] public LivePlot Plot { get; set; } = default!;
+
+    private ElementReference _element;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender) await Js.InvokeVoidAsync("axiomPlot.attach", _element, Plot);
+    }
+}

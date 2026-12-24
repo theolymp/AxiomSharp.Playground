@@ -30,7 +30,14 @@ else
                         <p class="note"><MixedText Text="@pod.Text" /></p>
                         break;
                     case PodKind.Plot:
-                        <div class="plot">@((MarkupString)pod.Svg!)</div>
+                        @if (pod.Live is not null)
+                        {
+                            <InteractivePlot @key="pod" Plot="pod.Live" />
+                        }
+                        else
+                        {
+                            <div class="plot">@((MarkupString)pod.Svg!)</div>
+                        }
                         break;
                     case PodKind.Tree:
                         <details class="tree-pod">

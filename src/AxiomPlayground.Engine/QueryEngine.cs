@@ -943,7 +943,8 @@ public sealed partial class QueryEngine(IFormulaParser? parser = null)
                     // from the initial point over ten units, or across the boundary points
                     double x0 = points.Min()!.Value, x1 = initial ? x0 + 10 : points.Max()!.Value;
                     var curve = new Curve("y", DoubleEvaluator.Compile(particular.Solutions[0], "x"));
-                    if (x1 > x0) pods.Add(Pod.Plot($"Graph for {free} from {Format(x0)} to {Format(x1)}", SvgPlot.Render([curve], x0, x1, height: 300)));
+                    if (x1 > x0) pods.Add(Pod.Interactive($"Graph for {free} from {Format(x0)} to {Format(x1)}", SvgPlot.Render([curve], x0, x1, height: 300),
+                        Live(particular.Solutions[0], "x", x0, x1)));
                 }
                 catch (Exception) { /* no graph for this solution */ }
             }
@@ -1004,6 +1005,11 @@ public sealed partial class QueryEngine(IFormulaParser? parser = null)
         return Card(input, intent, head, pods);
     }
 
+    private static LivePlot? Live(Expression f, string variable, double lo, double hi)
+        => Postfix.Write(f, new Dictionary<string, string> { [variable] = "x" }) is { } program
+            ? new LivePlot([new LiveCurve(f.ToString() ?? "", program)], variable, lo, hi, [])
+            : null;
+
     private QueryResult Plot(string input, Intent intent)
     {
         var exprs = intent.Operands.Select(_parser.Parse).ToList();
@@ -1021,10 +1027,19 @@ public sealed partial class QueryEngine(IFormulaParser? parser = null)
         {
             lo = -2 * Math.PI; hi = 2 * Math.PI;
         }
-        var curves = exprs.Select(e => new Curve(e.ToString() ?? "", DoubleEvaluator.Compile(e, v))).ToList();
+        // every other letter becomes a slider, starting at 1
+        var letters = all.Where(n => n != v).ToList();
+        if (letters.Count > 4) throw new InputException("A plot takes at most four letters besides the plot variable.");
+        var fixedExprs = exprs.Select(e => letters.Aggregate(e, (f, n) => f.Substitute(n, Expression.Constant(Rational.One)))).ToList();
+        var curves = exprs.Zip(fixedExprs, (e, f) => new Curve(e.ToString() ?? "", DoubleEvaluator.Compile(f, v))).ToList();
+        var names = letters.Select((n, i) => (n, $"p{i}")).Append((v, "x")).ToDictionary(p => p.Item1, p => p.Item2);
+        var programs = exprs.Select(e => new LiveCurve(e.ToString() ?? "", Postfix.Write(e, names)!)).ToList();
+        var live = programs.All(p => p.Program is not null)
+            ? new LivePlot(programs, v, lo, hi, letters.Select(n => new LiveParameter(n, 1)).ToList())
+            : null;
         string svg = SvgPlot.Render(curves, lo, hi);
         string head = string.Join(@",\; ", exprs.Select(e => e.ToLatex()));
-        var pods = new List<Pod> { Pod.Plot($"Plot for {v} from {Format(lo)} to {Format(hi)}", svg) };
+        var pods = new List<Pod> { Pod.Interactive($"Plot for {v} from {Format(lo)} to {Format(hi)}", svg, live) };
         return Card(input, intent, head, pods);
     }
 
@@ -1071,7 +1086,7 @@ public sealed partial class QueryEngine(IFormulaParser? parser = null)
             try
             {
                 var curve = new Curve(f.ToString() ?? "", DoubleEvaluator.Compile(f, vars.First()));
-                pods.Add(Pod.Plot("Graph", SvgPlot.Render([curve], -10, 10, height: 300)));
+                pods.Add(Pod.Interactive("Graph", SvgPlot.Render([curve], -10, 10, height: 300), Live(f, vars.First(), -10, 10)));
             }
             catch (Exception) { /* no graph for this expression */ }
         }
