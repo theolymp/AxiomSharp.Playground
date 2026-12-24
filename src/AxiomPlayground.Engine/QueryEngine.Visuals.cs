@@ -116,10 +116,6 @@ public sealed partial class QueryEngine
         return Drawn(input, intent, "Phase portrait", Plots.Phase(rhs[0], rhs[1], points ?? [(a, a), (a, b), (b, a), (b, b)], lo, hi, lo, hi));
     }
 
-    // the library reads symbols; the words people type are translated
-    private static string Words(string text) => Regex.Replace(text, @"\b(and|or|not|xor)\b",
-        m => m.Value.ToLowerInvariant() switch { "and" => "&&", "or" => "||", "not" => "!", _ => "^" }, RegexOptions.IgnoreCase);
-
     private QueryResult KarnaughQuery(string input, Intent intent)
     {
         var body = intent.Operands[0];
@@ -139,7 +135,7 @@ public sealed partial class QueryEngine
         }
         var map = MintermList.Match(body.Trim()) is { Success: true } m
             ? KarnaughMap.From(Numbers(m.Groups[1].Value), dontCares, variables)
-            : KarnaughMap.From(BooleanExpression.Parse(Words(body)));
+            : KarnaughMap.From(BooleanNotation.Parse(body));
         return Card(input, intent, $"f({string.Join(", ", map.Variables)})",
         [
             Pod.Plot("Karnaugh map", map.ToSvg()),

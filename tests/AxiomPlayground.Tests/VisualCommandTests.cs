@@ -22,6 +22,8 @@ public class VisualCommandTests
     [InlineData("phase x' = y, y' = -sin x - y/4 through (-3, 2.5)")]
     [InlineData("karnaugh 0,1,2,5,8,9,10 dontcare 3 vars a,b,c,d")]
     [InlineData("karnaugh a and b or not c")]
+    [InlineData("karnaugh ab' + (c + d)'")]
+    [InlineData("karnaugh a nand b")]
     [InlineData("graph A->B, B->C")]
     [InlineData("plot3d sin(x) cos(y)")]
     [InlineData("plot3d z = 1/(x^2 + y^2) from -1 to 1")]
