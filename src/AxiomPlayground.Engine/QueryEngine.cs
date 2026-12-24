@@ -72,6 +72,8 @@ public sealed class QueryEngine(IFormulaParser? parser = null)
         IntentKind.Reduce => Transform(input, intent, "Sum of multiple angles", e => e.TrigReduce()),
         IntentKind.Ode => Ode(input, intent),
         IntentKind.Sum => Sum(input, intent),
+        IntentKind.Product => Product(input, intent),
+        IntentKind.MatrixArithmetic => MatrixArithmeticQuery(input, intent),
         IntentKind.Unsupported => new QueryResult(input, intent, null, [], intent.Operands[0]),
         _ => Evaluate(input, intent),
     };
@@ -153,12 +155,39 @@ public sealed class QueryEngine(IFormulaParser? parser = null)
         return @"\begin{pmatrix} " + string.Join(@" \\ ", rows) + @" \end{pmatrix}";
     }
 
+    private QueryResult MatrixArithmeticQuery(string input, Intent intent)
+    {
+        var evaluator = new MatrixArithmetic(_parser, ParseMatrix);
+        var captured = Steps.Capture(() => evaluator.Evaluate(intent.Operands[0]));
+        var (value, head) = captured.Value;
+        if (intent.Upper is not null)
+        {
+            if (value is not Matrix computed) throw new InputException("Eigenvalues and the characteristic polynomial need a matrix.");
+            return AnalyseMatrix(input, intent, computed, head);
+        }
+        var pods = new List<Pod>();
+        if (value is Matrix m) pods.Add(Pod.Math("Result", $"{head} = {MatrixLatex(m)}"));
+        else
+        {
+            pods.Add(Pod.Math("Result", $"{head} = {value.ToLatex()}"));
+            AddNumeric(pods, value);
+        }
+        if (evaluator.SymbolicInverse) pods.Add(Pod.Note("Condition", "Valid where the determinant of every inverted matrix is not 0."));
+        AddSteps(pods, captured.Steps);
+        return Card(input, intent, head, pods);
+    }
+
     private QueryResult MatrixQuery(string input, Intent intent)
     {
         var m = ParseMatrix(intent.Operands[0]);
+        return AnalyseMatrix(input, intent, m, MatrixLatex(m));
+    }
+
+    private QueryResult AnalyseMatrix(string input, Intent intent, Matrix m, string head)
+    {
         string a = MatrixLatex(m);
         string hint = intent.Upper ?? "";
-        var pods = new List<Pod> { Pod.Math("Matrix", $@"A = {a}") };
+        var pods = new List<Pod> { Pod.Math("Matrix", head == a ? $@"A = {a}" : $@"A = {head} = {a}") };
         var steps = new List<StepView>();
         if (m.Rows == m.Columns)
         {
@@ -189,7 +218,7 @@ public sealed class QueryEngine(IFormulaParser? parser = null)
         pods.Add(Pod.Math("Reduced row echelon form", MatrixLatex(m.Rref())));
         pods.Add(Pod.Math("Transpose", $@"A^{{T}} = {MatrixLatex(m.Transpose())}"));
         if (steps.Count > 0) pods.Add(Pod.Worked("Worked steps", steps));
-        return Card(input, intent, a, pods);
+        return Card(input, intent, head, pods);
     }
 
     private QueryResult Describe(string input, Intent intent)
@@ -252,6 +281,9 @@ public sealed class QueryEngine(IFormulaParser? parser = null)
         int from = IntegerBound(intent.Lower!);
         string Head(string upper) => $@"\sum_{{{name}={from}}}^{{{upper}}} {ExpressionDisplay.Operand(term)}";
 
+        if (InfinitySign(intent.Upper!) == 0 && SymbolicBound(intent.Upper!, name) is { } last)
+            return ClosedFormSum(input, intent, term, name, from, last, Head(last.ToLatex()));
+
         if (InfinitySign(intent.Upper!) > 0)
         {
             if (names.Any(n => n != name)) throw new InputException("An infinite sum may only contain the summation variable.");
@@ -304,6 +336,135 @@ public sealed class QueryEngine(IFormulaParser? parser = null)
         return WithFactorialSigns(Card(input, intent, finite, result));
     }
 
+    /// <summary>An upper bound such as n or n - 1 (a letter other than the index plus a whole number), or null for a number.</summary>
+    private Expression? SymbolicBound(string text, string index)
+    {
+        var bound = _parser.Parse(text).Simplify();
+        var letters = bound.GetVariables();
+        if (letters.IsEmpty) return null;
+        if (letters.Count != 1 || letters.Contains(index)
+            || (bound - Expression.Variable(letters.First())).Expand().Simplify() is not ConstantExpression { Value.Denominator: var d } || d != 1)
+            throw new InputException("A symbolic upper bound is a letter other than the summation variable, possibly plus a whole number: n or n - 1.");
+        return bound;
+    }
+
+    private const int MaxOffset = 1000;
+
+    // S(m) = a(0) + ... + a(m) solves S(m+1) - S(m) = a(m+1), S(0) = a(0); the library solves this by the Z-transform and
+    // checks the solution against the recurrence. A start other than 0 subtracts (or adds) the terms in between.
+    private QueryResult ClosedFormSum(string input, Intent intent, Expression term, string name, int from, Expression last, string head)
+    {
+        const string Covered = "Closed forms exist here for polynomials in the summation variable (up to a moderate degree), "
+            + "powers such as 2^k or (1/2)^k, (-1)^k and products of these.";
+        if (term.GetVariables().Any(n => n != name))
+            throw new InputException($"A sum with a symbolic upper bound may only contain the summation variable. {Covered}");
+        if (Math.Abs((long)from) > MaxOffset)
+            throw new InputException($"With a symbolic upper bound the sum starts between -{MaxOffset} and {MaxOffset}.");
+        var v = Expression.Variable(name);
+        Rational Value(int k)
+        {
+            try { return TermAt(term, name, k) is ConstantExpression c ? c.Value : throw new InputException($"The term is not a rational number at {name} = {k}."); }
+            catch (DivideByZeroException) { throw new InputException($"There is no closed form here: the term is not defined at {name} = {k}. {Covered}"); }
+        }
+        var first = Value(0);
+        Rational skipped = Rational.Zero;
+        for (int k = 0; k < from; k++) skipped += Value(k);
+        for (int k = from; k < 0; k++) skipped -= Value(k);
+
+        ZSolution solution;
+        Derivation steps;
+        try
+        {
+            var captured = Steps.Capture(() => Transforms.ZTransform.SolveDifferenceEquation(
+                [-Rational.One, Rational.One], term.Substitute(name, v + 1).Expand().Simplify(), [first], v,
+                Expression.Variable(name == "z" ? "w" : "z")));
+            solution = captured.Value;
+            steps = captured.Steps;
+        }
+        catch (NotSupportedException)
+        {
+            throw new InputException($"AxiomSharp has no closed form for this sum with a symbolic upper bound. {Covered}");
+        }
+        if (!solution.Verified)
+            throw new InputException("The closed form AxiomSharp returned did not pass its check, so it is not shown.");
+
+        var total = (solution.Solution - Expression.Constant(skipped)).Expand().Simplify();
+        // shown only if it also agrees with adding the terms one by one
+        var direct = Rational.Zero;
+        int start = Math.Max(from, 0);
+        for (int k = from; k < start; k++) direct += Value(k);
+        for (int m = start; m < start + 8; m++)
+        {
+            direct += Value(m);
+            if (total.Substitute(name, Expression.Constant(new Rational(m))).Simplify() is not ConstantExpression c || c.Value != direct)
+                throw new InputException("The closed form AxiomSharp returned did not agree with adding the terms, so it is not shown.");
+        }
+        var bound = last.GetVariables().First();
+        total = total.Substitute(name, last).Expand().Simplify();
+        string result = total.ToLatex();
+        try
+        {
+            // a polynomial reads best factored: n(n + 1)/2
+            var factored = PolynomialRoots.Factor(total, bound);
+            if (factored.IsComplete) result = FactoredLatex(factored, bound);
+        }
+        catch (Exception ex) when (ex is ArgumentException or NotSupportedException or FormatException) { /* not a polynomial */ }
+
+        var pods = new List<Pod>
+        {
+            Pod.Math("Closed form", $"{head} = {result}"),
+            Pod.Note("Method", $"The partial sums S({name}) satisfy S({name} + 1) - S({name}) = a({name} + 1); "
+                + "solved with the Z-transform and checked against this recurrence."),
+        };
+        var lowest = (Expression.Constant(new Rational(Math.Max(from, 0))) - (last - Expression.Variable(bound))).Simplify();
+        pods.Add(Pod.Math("Valid for", $@"{bound} \ge {lowest.ToLatex()}"));
+        AddSteps(pods, steps);
+        return Card(input, intent, head, pods);
+    }
+
+    private const int MaxFactors = 1000, MaxSymbolicFactors = 30, MaxProductBits = 20000;
+
+    private QueryResult Product(string input, Intent intent)
+    {
+        string text = intent.Operands[0];
+        if (text.Contains("..", StringComparison.Ordinal) || text.Contains('…'))
+            throw new InputException("Give the general factor, not dots: product k from k = 1 to 10.");
+        var factor = ParseTerm(text);
+        var names = factor.GetVariables();
+        string name = intent.Variable ?? new[] { "n", "k", "i", "j", "m" }.FirstOrDefault(names.Contains)
+            ?? (names.Count == 1 ? names.First() : names.IsEmpty ? "n" : throw new InputException("Say which variable runs, for example: product ... from k = 1 to 10."));
+        if (InfinitySign(intent.Upper!) != 0)
+            throw new InputException("Infinite products are not supported: AxiomSharp has no convergence test or closed forms for them.");
+        int from = IntegerBound(intent.Lower!);
+        if (SymbolicBound(intent.Upper!, name) is not null)
+            throw new InputException("A product with a symbolic upper bound is not supported: AxiomSharp has no closed forms for products. Give a whole number.");
+        int to = IntegerBound(intent.Upper!);
+        long count = Math.Max(0L, (long)to - from + 1);
+        bool symbolic = names.Any(n => n != name);
+        if (count > (symbolic ? MaxSymbolicFactors : MaxFactors))
+            throw new InputException($"The formula line multiplies at most {(symbolic ? MaxSymbolicFactors : MaxFactors)} factors{(symbolic ? " with other letters in them" : "")}.");
+        Rational numbers = Rational.One;
+        Expression? rest = null;
+        for (int i = 0; i < count; i++)
+        {
+            int k = from + i;
+            Expression t;
+            try { t = TermAt(factor, name, k); }
+            catch (DivideByZeroException) { throw new InputException($"The factor is not defined at {name} = {k}."); }
+            if (t is ConstantExpression c) numbers *= c.Value;
+            else rest = rest is null ? t : (rest * t).Simplify();
+            if (numbers.Numerator.GetBitLength() + numbers.Denominator.GetBitLength() > MaxProductBits)
+                throw new InputException("The product has too many digits to show; use a smaller range.");
+        }
+        var total = rest is null || numbers.IsZero ? Expression.Constant(numbers)
+            : numbers == Rational.One ? rest : (Expression.Constant(numbers) * rest).Simplify();
+        string head = $@"\prod_{{{name}={from}}}^{{{to}}} {ExpressionDisplay.Operand(factor)}";
+        var pods = new List<Pod> { Pod.Math("Product", $"{head} = {total.ToLatex()}") };
+        AddNumeric(pods, total);
+        pods.Add(Pod.Note("Method", $"Multiplied exactly, factor by factor ({count} {(count == 1 ? "factor" : "factors")})."));
+        return WithFactorialSigns(Card(input, intent, head, pods));
+    }
+
     // the parser does not know factorials: n! and factorial(n) are read as placeholders and put back afterwards
     private static readonly System.Text.RegularExpressions.Regex Factorials = new(@"\bfactorial\(\s*([a-z]|\d+)\s*\)|\b([a-z]|\d+)!");
 
@@ -354,7 +515,7 @@ public sealed class QueryEngine(IFormulaParser? parser = null)
         => InfinitySign(text) == 0 && _parser.Parse(text).Simplify() is ConstantExpression { Value: var r } && r.Denominator == 1
             && r.Numerator >= -1_000_000_000 && r.Numerator <= 1_000_000_000
             ? (int)r.Numerator
-            : throw new InputException("The bounds of a sum are whole numbers (the upper one may also be infinity); a symbolic upper bound is not supported.");
+            : throw new InputException("The lower bound of a sum or product is a whole number; the upper one is a whole number, for a sum also a letter such as n or infinity.");
 
     private QueryResult Differentiate(string input, Intent intent)
     {

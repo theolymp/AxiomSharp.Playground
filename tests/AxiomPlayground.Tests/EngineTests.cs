@@ -116,6 +116,76 @@ public class EngineTests
         Assert.Contains(expected, string.Join("\n", r.Pods.Select(p => p.Latex)));
     }
 
+    [Theory]
+    // [[1,2],[3,4]] [[0,1],[1,0]] swaps the columns
+    [InlineData("[[1, 2], [3, 4]] * [[0, 1], [1, 0]]", @"= \begin{pmatrix} 2 & 1 \\ 4 & 3 \end{pmatrix}")]
+    [InlineData("[[0, 1], [1, 0]] [[1, 2], [3, 4]]", @"= \begin{pmatrix} 3 & 4 \\ 1 & 2 \end{pmatrix}")]
+    [InlineData("[[1, 2], [3, 4]] + [[1, 0], [0, 1]]", @"= \begin{pmatrix} 2 & 2 \\ 3 & 5 \end{pmatrix}")]
+    [InlineData("2 [[1, 2], [3, 4]] - [[1, 0], [0, 1]]", @"= \begin{pmatrix} 1 & 4 \\ 6 & 7 \end{pmatrix}")]
+    [InlineData("[[2, 4]] / 2", @"= \begin{pmatrix} 1 & 2 \end{pmatrix}")]
+    [InlineData("[[1, 1], [0, 1]]^5", @"= \begin{pmatrix} 1 & 5 \\ 0 & 1 \end{pmatrix}")]
+    [InlineData("([[1, 1], [0, 1]]^-1)^2", @"= \begin{pmatrix} 1 & -2 \\ 0 & 1 \end{pmatrix}")]
+    [InlineData("det([[1, 2], [3, 4]] * [[2, 0], [0, 2]])", "= -8")]          // (-2) * 4
+    [InlineData("det([[1, 2], [3, 4]])^2", "= 4")]
+    [InlineData("det [[1, 2], [3, 4]]^2", "= 4")]                             // det(A^2)
+    [InlineData("3 det [[1, 2], [3, 4]]", "= -6")]
+    [InlineData("trace [[1, 2], [3, 4]]", "= 5")]
+    [InlineData("rank([[1, 2], [3, 4]] - [[0, 0], [2, 2]])", "= 1")]
+    [InlineData("the inverse of [[2, 0], [0, 4]] * [[1, 0], [0, 1]]", @"\frac{1}{4}")]
+    [InlineData("transpose([[1, 2]]) * [[1, 2]]", @"= \begin{pmatrix} 1 & 2 \\ 2 & 4 \end{pmatrix}")]
+    [InlineData("eigenvalues of [[1, 0], [0, 1]] + [[1, 1], [1, 1]]", @"\lambda = 3")]
+    [InlineData("[[x, 0], [0, 1]] * [[x, 0], [0, 1]]", "x^{2}")]
+    public void MatrixArithmetic(string input, string expected)
+    {
+        var r = _engine.Run(input);
+        Assert.False(r.IsError, r.Error);
+        Assert.Contains(expected, string.Join("\n", r.Pods.Select(p => p.Latex)));
+        Assert.NotNull(r.Pods.First(p => p.Kind == PodKind.Math).Typst);
+    }
+
+    [Theory]
+    [InlineData("product k from k = 1 to 5", "= 120")]
+    [InlineData("prod_{k=2}^{10} (1 - 1/k^2)", @"\frac{11}{20}")]             // (n+1)/(2n)
+    [InlineData("product(k, k, 1, 4)", "= 24")]
+    [InlineData("∏ k! from k = 1 to 3", "= 12")]                              // 1*2*6
+    [InlineData("product (x + k) from k = 1 to 2", "x + 2")]
+    [InlineData("product k from 3 to 1", "= 1")]
+    [InlineData("sum(k, k, 1, 10)", "= 55")]
+    public void FiniteProducts(string input, string expected)
+    {
+        var r = _engine.Run(input);
+        Assert.False(r.IsError, r.Error);
+        Assert.Contains(expected, r.Pods[0].Latex);
+    }
+
+    [Theory]
+    [InlineData("sum(k, k, 1, n)", @"\frac{1}{2} n \left(n + 1\right)")]
+    [InlineData("sum k^2 from k = 1 to n", @"\frac{1}{3} n")]
+    [InlineData("sum_{k=0}^{n} 2^k", @"2 \cdot 2^{n} - 1")]
+    [InlineData("sum 1 from k = 3 to n", "n - 2")]
+    public void SumWithSymbolicUpperBound(string input, string expected)
+    {
+        var r = _engine.Run(input);
+        Assert.False(r.IsError, r.Error);
+        Assert.Contains(expected, r.Pods[0].Latex);
+        Assert.NotNull(r.Pods[0].Typst);
+    }
+
+    // the engine shows a closed form only if it agrees with adding the terms one by one
+    [Theory]
+    [InlineData("k", 1)]
+    [InlineData("k^3", 0)]
+    [InlineData("k^5", 4)]
+    [InlineData("k (k + 1)", -3)]
+    [InlineData("k 2^k", 1)]
+    [InlineData("k^2 (1/2)^k", 2)]
+    [InlineData("(-1)^k k", -2)]
+    public void ClosedFormsExistForPolynomialsAndPowers(string term, int from)
+    {
+        var r = _engine.Run($"sum {term} from k = {from} to n");
+        Assert.False(r.IsError, r.Error);
+    }
+
     [Fact]
     public void DivergentSeriesAndNonSquareMatrixSayWhy()
     {
@@ -125,7 +195,16 @@ public class EngineTests
 
     [Theory]
     [InlineData("sum k", "range")]
-    [InlineData("sum k from 1 to n", "symbolic upper bound")]
+    [InlineData("sum 1/n from 1 to n", "other than the summation variable")]
+    [InlineData("sum 1/(k(k+1)) from k = 1 to n", "no closed form")]
+    [InlineData("sum k! from k = 1 to n", "no closed form")]
+    [InlineData("sum a k from k = 1 to n", "only contain the summation variable")]
+    [InlineData("sum k from 1 to 2n", "possibly plus a whole number")]
+    [InlineData("product k from k = 1 to n", "symbolic upper bound")]
+    [InlineData("product (1 - 1/k^2) from k = 2 to infinity", "Infinite products")]
+    [InlineData("product k", "range")]
+    [InlineData("product 1/k from 0 to 3", "not defined at k = 0")]
+    [InlineData("product k from 1 to 5000", "at most")]
     [InlineData("sum 1/n from 0 to 5", "not defined at n = 0")]
     [InlineData("sum 1/n^2 from 0 to infinity", "start the sum later")]
     [InlineData("sum x^n from 0 to infinity", "only contain the summation variable")]
@@ -134,8 +213,16 @@ public class EngineTests
     [InlineData("limit sin x", "tends to")]
     [InlineData("y' + y", "'=' sign")]
     [InlineData("y' = y, y(0)", "Conditions look like")]
-    [InlineData("[[1, 2], [3, 4]] * [[1, 0], [0, 1]]", "one matrix at a time")]
-    [InlineData("trace [[1, 2], [3, 4]]", "one matrix at a time")]
+    [InlineData("[[1, 2], [3, 4]] + [[1, 2, 3]]", "same size")]
+    [InlineData("[[1, 2], [3, 4]] * [[1, 2]]", "columns")]
+    [InlineData("[[1, 2], [3, 4]] + 1", "matrix and a number")]
+    [InlineData("1 / [[1, 2], [3, 4]]", "inverse")]
+    [InlineData("[[1, 2], [2, 4]]^-2", "singular")]
+    [InlineData("[[1, 2, 3]]^2", "square")]
+    [InlineData("[[1, 2], [3, 4]]^(1/2)", "whole number")]
+    [InlineData("[[1, 2], [3, 4]] x = [[1], [2]]", "Equations")]
+    [InlineData("exp([[1, 2], [3, 4]])", "not supported")]
+    [InlineData("[[1, 2], [3, 4]] times [[1, 2], [3, 4]]", "times")]
     [InlineData("det [[1, 2], [3, 4]", "brackets")]
     [InlineData("det [[1, 2], [3]]", "same number of entries")]
     public void UnsupportedInputGetsAClearMessage(string input, string expected)
