@@ -31,7 +31,17 @@ internal static class Plots
         double span = data.PhaseDegrees.Max() - data.PhaseDegrees.Min();
         var svg = Panel("magnitude (dB) over ω (rad/s)", data.MagnitudeDb, null)
             + Panel("phase (degrees) over ω (rad/s)", data.PhaseDegrees, span > 360 ? 90 : span > 135 ? 45 : 15);
-        return new Picture(svg, "G(s) = " + g.ToTypst(), "G(s) = " + g.ToLatex());
+
+        // wider than the drawing, so that zooming out keeps the right branch of the phase
+        var wide = g.Bode(Math.Pow(10, a - 2), Math.Pow(10, b + 2), 1601);
+        double last = 0;
+        var anchor = wide.PhaseDegrees.Select(p => last = double.IsFinite(p) ? p : last).ToArray();
+        static double[] Numbers(IEnumerable<AxiomSharp.Core.NumberSystems.Rational> c) => c.Select(r => r.ToDouble()).ToArray();
+        double[] num = Numbers(g.Numerator.Coefficients), den = Numbers(g.Denominator.Coefficients);
+        var live = num.Concat(den).All(double.IsFinite)
+            ? new LivePlot([], "ω", a, b, [], "bode") { Bode = new LiveBode(num, den, a - 2, b + 2, anchor) }
+            : null;
+        return new Picture(svg, "G(s) = " + g.ToTypst(), "G(s) = " + g.ToLatex(), live);
     }
 
     public static Picture StepResponse(TransferFunction g, double until)
@@ -39,7 +49,9 @@ internal static class Plots
         if (!(until > 0)) throw new ArgumentException("The step response needs an end time above 0.");
         var response = g.StepResponse(NotebookHelpers.t);
         var svg = SvgPlot.Render([new Curve("y", DoubleEvaluator.Compile(response, "t"))], 0, until, height: 300, title: "step response y(t)");
-        return new Picture(svg, "y(t) = " + response.ToTypst(), "y(t) = " + response.ToLatex());
+        var program = Postfix.Write(response, new Dictionary<string, string> { ["t"] = "x" });
+        var live = program is null ? null : new LivePlot([new LiveCurve("y", program)], "t", 0, until, []) { From = 0 };
+        return new Picture(svg, "y(t) = " + response.ToTypst(), "y(t) = " + response.ToLatex(), live);
     }
 
     public static Picture SlopeField(Expression slope, IReadOnlyList<(double X, double Y)> through,
@@ -48,7 +60,8 @@ internal static class Plots
         var f = DoubleEvaluator.Compile(slope, "x", "y");
         var curves = through.Select(p => Trace((_, x, y) => (1, f(x, y)), p, (xMax - xMin) / 600, xMin, xMax, yMin, yMax)).ToList();
         var svg = Field((x, y) => (1, f(x, y)), curves, through, false, xMin, xMax, yMin, yMax, "slope field");
-        return new Picture(svg, "y' = " + slope.ToTypst(), "y' = " + slope.ToLatex());
+        return new Picture(svg, "y' = " + slope.ToTypst(), "y' = " + slope.ToLatex(),
+            Plane("slope", [slope], through, xMin, xMax, yMin, yMax));
     }
 
     public static Picture Phase(Expression dx, Expression dy, IReadOnlyList<(double X, double Y)> from,
@@ -59,7 +72,26 @@ internal static class Plots
         double h = 0.01;
         var curves = from.Select(p => Trace((_, x, y) => (f(x, y), g(x, y)), p, h, xMin, xMax, yMin, yMax)).ToList();
         var svg = Field((x, y) => (f(x, y), g(x, y)), curves, from, true, xMin, xMax, yMin, yMax, "phase portrait");
-        return new Picture(svg, $"x' = {dx.ToTypst()}, quad y' = {dy.ToTypst()}", $@"x' = {dx.ToLatex()}, \quad y' = {dy.ToLatex()}");
+        return new Picture(svg, $"x' = {dx.ToTypst()}, quad y' = {dy.ToTypst()}", $@"x' = {dx.ToLatex()}, \quad y' = {dy.ToLatex()}",
+            Plane("phase", [dx, dy], from, xMin, xMax, yMin, yMax));
+    }
+
+    /// <summary>The live form of a picture over the (x, y) plane, or null when the page cannot evaluate a formula.</summary>
+    internal static LivePlot? Plane(string kind, IReadOnlyList<Expression> formulas, IReadOnlyList<(double X, double Y)> starts,
+        double xMin, double xMax, double yMin, double yMax)
+    {
+        var names = new Dictionary<string, string> { ["x"] = "x", ["y"] = "y" };
+        var curves = new List<LiveCurve>();
+        foreach (var f in formulas)
+        {
+            if (Postfix.Write(f, names) is not { } program) return null;
+            curves.Add(new LiveCurve(f.ToString() ?? "", program));
+        }
+        return new LivePlot(curves, "x", xMin, xMax, [], kind)
+        {
+            YMin = yMin, YMax = yMax,
+            Starts = starts.Where(p => double.IsFinite(p.X) && double.IsFinite(p.Y)).Select(p => new[] { p.X, p.Y }).ToList(),
+        };
     }
 
     /// <summary>Classical Runge-Kutta, forwards and backwards from the start until the curve leaves the (widened) window.</summary>

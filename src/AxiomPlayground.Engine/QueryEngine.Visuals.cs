@@ -63,7 +63,7 @@ public sealed partial class QueryEngine
     private static QueryResult Drawn(string input, Intent intent, string title, Picture picture)
         => Card(input, intent, picture.Latex ?? title,
         [
-            Pod.Plot(title, picture.Svg),
+            Pod.Interactive(title, picture.Svg, picture.Live),
             .. picture.Latex is { } latex ? new[] { Pod.Math("Formula", latex) } : [],
         ]);
 
@@ -170,7 +170,8 @@ public sealed partial class QueryEngine
         else
         {
             var (svg, levels) = SpacePlots.Contour(value, lo, hi);
-            pods.Add(Pod.Plot($"Level lines for x and y from {lo:0.###} to {hi:0.###}", svg));
+            var live = Plots.Plane("contour", [f], [], lo, hi, lo, hi) is { } plane ? plane with { Levels = levels } : null;
+            pods.Add(Pod.Interactive($"Level lines for x and y from {lo:0.###} to {hi:0.###}", svg, live));
             pods.Add(Pod.Note("Levels, from blue to red", string.Join(", ", levels.Select(Format))));
         }
         return Card(input, intent, "z = " + f.ToLatex(), pods);

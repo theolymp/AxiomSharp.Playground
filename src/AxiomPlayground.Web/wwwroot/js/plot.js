@@ -143,44 +143,239 @@
     draw();
   }
 
-  function attach(host, plot) {
-    if (!host) return;
-    if (plot.kind === "surface") { surface(host, plot); return; }
-    const fs = plot.curves.map((c) => compile(c.program));
-    const params = plot.parameters.map((p) => p.value);
-    const clip = "live-clip-" + ++count;
-    let view, manual, cursor = null;
+  const el = (tag, cls, text) => {
+    const e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text) e.textContent = text;
+    return e;
+  };
+  const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 
-    const el = (tag, cls, text) => {
-      const e = document.createElement(tag);
-      if (cls) e.className = cls;
-      if (text) e.textContent = text;
-      return e;
+  // One drawing with its own view, which is moved, zoomed and read by pointer, wheel and keyboard. The options say what is
+  // drawn inside the frame; changed() is told about every move so that linked drawings and the readout can follow.
+  function pane(parent, o) {
+    const clip = "live-clip-" + ++count;
+    const margin = { l: 48, r: 12, t: o.title ? 20 : 10, b: 24 };
+    const self = { view: null, cursor: null };
+    let size = { w: 640, h: 380 };
+    const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    svg.setAttribute("class", "plot-svg");
+    svg.setAttribute("role", "img");
+    svg.setAttribute("aria-label", o.label);
+    svg.setAttribute("tabindex", "0");
+    parent.append(svg);
+
+    const sx = (x) => margin.l + (x - self.view.x0) / (self.view.x1 - self.view.x0) * (size.w - margin.l - margin.r);
+    const sy = (y) => margin.t + (self.view.y1 - y) / (self.view.y1 - self.view.y0) * (size.h - margin.t - margin.b);
+    const ux = (px) => self.view.x0 + (px - margin.l) / (size.w - margin.l - margin.r) * (self.view.x1 - self.view.x0);
+    const uy = (py) => self.view.y1 - (py - margin.t) / (size.h - margin.t - margin.b) * (self.view.y1 - self.view.y0);
+    const line = (x1, y1, x2, y2, cls, extra = "") => `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" class="${cls}"${extra}/>`;
+    const tick = (x, y, anchor, text) => `<text x="${x}" y="${y}" class="plot-tick" style="font-size:11px" text-anchor="${anchor}">${text}</text>`;
+
+    self.draw = () => {
+      const max = o.maxWidth || 720;
+      const w = clamp(parent.clientWidth || 640, 240, max);
+      size = { w, h: Math.round(o.height(w)) };
+      if (o.fit) o.fit(self.view);
+      const v = self.view;
+      svg.setAttribute("viewBox", `0 0 ${size.w} ${size.h}`);
+      svg.style.maxWidth = size.w + "px";
+      const right = size.w - margin.r, bottom = size.h - margin.b;
+      let s = `<rect x="${margin.l}" y="${margin.t}" width="${right - margin.l}" height="${bottom - margin.t}" class="plot-frame"/>`;
+      const xTicks = o.xTicks ? o.xTicks(v, w) : ticks(v.x0, v.x1, Math.max(3, Math.round(w / 80))).map((t) => [t, num(t)]);
+      for (const [t, text] of xTicks) s += line(sx(t), margin.t, sx(t), bottom, "plot-grid") + tick(sx(t), bottom + 16, "middle", text);
+      for (const t of o.yTicks ? o.yTicks(v) : ticks(v.y0, v.y1, 6))
+        s += line(margin.l, sy(t), right, sy(t), "plot-grid") + tick(margin.l - 6, sy(t) + 4, "end", num(t));
+      if (!o.xTicks && v.x0 < 0 && v.x1 > 0) s += line(sx(0), margin.t, sx(0), bottom, "plot-axis");
+      if (v.y0 < 0 && v.y1 > 0) s += line(margin.l, sy(0), right, sy(0), "plot-axis");
+      if (o.title) s += `<text x="${right - 4}" y="${margin.t - 6}" class="plot-title" style="font-size:12px" text-anchor="end">${o.title}</text>`;
+      s += `<clipPath id="${clip}"><rect x="${margin.l}" y="${margin.t}" width="${right - margin.l}" height="${bottom - margin.t}"/></clipPath><g clip-path="url(#${clip})">`;
+      const g = { view: v, size, sx, sy };
+      s += o.content(g);
+      const c = self.cursor;
+      if (c && c.x >= v.x0 && c.x <= v.x1) {
+        s += line(sx(c.x), margin.t, sx(c.x), bottom, "plot-axis", ' stroke-dasharray="4 3"');
+        if (o.crosshair && c.y >= v.y0 && c.y <= v.y1) s += line(margin.l, sy(c.y), right, sy(c.y), "plot-axis", ' stroke-dasharray="4 3"');
+        if (o.marks) s += o.marks(g, c);
+      }
+      svg.innerHTML = s + "</g>";
     };
+
+    const changed = () => { self.draw(); o.changed(self); };
+
+    self.zoom = (factor, cx = (self.view.x0 + self.view.x1) / 2, cy = (self.view.y0 + self.view.y1) / 2) => {
+      const v = self.view, width = (v.x1 - v.x0) * factor;
+      if (width < 1e-6 || width > o.maxSpan) return;
+      self.view = { x0: cx + (v.x0 - cx) * factor, x1: cx + (v.x1 - cx) * factor, y0: cy + (v.y0 - cy) * factor, y1: cy + (v.y1 - cy) * factor };
+      if (o.moved) o.moved();
+      changed();
+    };
+
+    function move(dx, dy) {
+      const v = self.view, x = dx * (v.x1 - v.x0) / (size.w - margin.l - margin.r), y = dy * (v.y1 - v.y0) / (size.h - margin.t - margin.b);
+      self.view = { x0: v.x0 - x, x1: v.x1 - x, y0: v.y0 + y, y1: v.y1 + y };
+      if (o.moved) o.moved();
+      changed();
+    }
+
+    const read = (p) => { self.cursor = { x: ux(p.x), y: uy(p.y) }; changed(); };
+    const at = (e) => {
+      const r = svg.getBoundingClientRect(), k = size.w / r.width;
+      return { x: (e.clientX - r.left) * k, y: (e.clientY - r.top) * k };
+    };
+    const pointers = new Map();
+    let travelled = 0;
+    svg.addEventListener("pointerdown", (e) => {
+      svg.setPointerCapture(e.pointerId);
+      pointers.set(e.pointerId, at(e));
+      travelled = pointers.size === 1 ? 0 : 100;
+    });
+    svg.addEventListener("pointermove", (e) => {
+      const p = at(e), old = pointers.get(e.pointerId);
+      if (!old) {
+        if (e.pointerType === "mouse") read(p);
+        return;
+      }
+      if (pointers.size === 1) {
+        travelled += Math.abs(p.x - old.x) + Math.abs(p.y - old.y);
+        pointers.set(e.pointerId, p);
+        if (travelled > 4) move(p.x - old.x, p.y - old.y);
+      } else {
+        const other = [...pointers].find(([id]) => id !== e.pointerId)[1];
+        const before = Math.hypot(old.x - other.x, old.y - other.y), after = Math.hypot(p.x - other.x, p.y - other.y);
+        pointers.set(e.pointerId, p);
+        move((p.x - old.x) / 2, (p.y - old.y) / 2);
+        if (before > 0 && after > 0) self.zoom(before / after, ux((p.x + other.x) / 2), uy((p.y + other.y) / 2));
+      }
+    });
+    const release = (e) => {
+      if (e.type === "pointerup" && pointers.size === 1 && travelled <= 4) {
+        const p = at(e);
+        if (o.tap) o.tap(ux(p.x), uy(p.y));
+        read(p);
+      }
+      pointers.delete(e.pointerId);
+    };
+    svg.addEventListener("pointerup", release);
+    svg.addEventListener("pointercancel", release);
+    svg.addEventListener("wheel", (e) => {
+      e.preventDefault();
+      const p = at(e);
+      self.zoom(Math.exp(clamp(e.deltaY, -100, 100) * 0.002), ux(p.x), uy(p.y));
+    }, { passive: false });
+    svg.addEventListener("keydown", (e) => {
+      const step = { ArrowLeft: [40, 0], ArrowRight: [-40, 0], ArrowUp: [0, 40], ArrowDown: [0, -40] }[e.key];
+      if (step) move(...step);
+      else if (e.key === "+" || e.key === "=") self.zoom(0.8);
+      else if (e.key === "-") self.zoom(1.25);
+      else if (e.key === "Enter" && o.tap) {
+        const c = self.cursor || { x: (self.view.x0 + self.view.x1) / 2, y: (self.view.y0 + self.view.y1) / 2 };
+        o.tap(c.x, c.y);
+        changed();
+      } else return;
+      e.preventDefault();
+    });
+    return self;
+  }
+
+  // the readout line and the buttons under the drawings
+  function frame(host, hint) {
     host.textContent = "";
-    const box = el("div"), bar = el("div", "live-bar"), read = el("div", "live-read");
+    const box = el("div"), read = el("div", "live-read"), bar = el("div", "live-bar");
     read.setAttribute("aria-live", "polite");
-    const button = (text, label, action) => {
+    host.append(box, read, bar);
+    const button = (text, action) => {
       const b = el("button", "btn small", text);
       b.type = "button";
-      b.setAttribute("aria-label", label);
       b.onclick = action;
       bar.append(b);
     };
-    button("Zoom in", "Zoom in", () => zoom(0.7));
-    button("Zoom out", "Zoom out", () => zoom(1 / 0.7));
-    button("Reset view", "Reset view", () => { reset(); draw(); });
-    host.append(box, read, bar);
-    plot.parameters.forEach((p, i) => {
-      const row = el("label", "live-slider"), input = el("input"), out = el("output", null, num(p.value));
-      input.type = "range"; input.min = "-5"; input.max = "5"; input.step = "0.1"; input.value = p.value;
+    const show = (html) => { read.innerHTML = html || hint; };
+    return { box, button, show };
+  }
+
+  function standardButtons(button, zoom, reset) {
+    button("Zoom in", () => zoom(0.7));
+    button("Zoom out", () => zoom(1 / 0.7));
+    button("Reset view", reset);
+  }
+
+  function whenResized(box, draw) {
+    let last = box.clientWidth;
+    new ResizeObserver(() => { if (box.clientWidth !== last) { last = box.clientWidth; draw(); } }).observe(box);
+  }
+
+  const span = (text, color) => `<span${color ? ` style="color:${color}"` : ""}>${text}</span>`;
+
+  // the path of y = f(x) over the view, broken at poles and gaps
+  function graph(g, f, color) {
+    const v = g.view, samples = Math.round(g.size.w * 1.5), jump = (v.y1 - v.y0) * 1.5;
+    let d = "", prev = null;
+    for (let k = 0; k <= samples; k++) {
+      const x = v.x0 + (v.x1 - v.x0) * k / samples, y = f(x);
+      if (!Number.isFinite(y)) { prev = null; continue; }
+      const move = prev === null || Math.abs(y - prev) > jump;
+      d += (move ? "M" : "L") + g.sx(x).toFixed(2) + " " + clamp(g.sy(y), -1e5, 1e5).toFixed(2);
+      prev = y;
+    }
+    return `<path d="${d}" fill="none" style="stroke:${color}" stroke-width="2" stroke-linejoin="round"/>`;
+  }
+
+  const dot = (g, x, y, color, r = 4) => `<circle cx="${g.sx(x)}" cy="${g.sy(y)}" r="${r}" style="fill:${color}"/>`;
+
+  function curves(host, plot) {
+    const params = plot.parameters.map((p) => p.value);
+    const from = plot.from ?? -Infinity;
+    const fs = plot.curves.map((c) => compile(c.program)).map((f) => (x) => (x < from ? NaN : f(x, 0, params)));
+    let manual = false;
+    const ui = frame(host, "Drag to move, pinch or use the buttons to zoom, tap to read a value.");
+    // a response has no poles to cut off: show every value, so that its start at 0 stays in view
+    const fitted = plot.from == null
+      ? (x0, x1) => autoRange(fs.map((f) => (x) => f(x)), params, x0, x1)
+      : (x0, x1) => {
+        let lo = 0, hi = 0;
+        for (let i = 0; i <= 600; i++) for (const f of fs) {
+          const y = f(Math.max(x0, from) + (x1 - Math.max(x0, from)) * i / 600);
+          if (Number.isFinite(y)) { lo = Math.min(lo, y); hi = Math.max(hi, y); }
+        }
+        const pad = (hi - lo || 1) * 0.06;
+        return [lo - pad, hi + pad];
+      };
+    const p = pane(ui.box, {
+      label: "Function plot. Arrow keys move it, plus and minus zoom.",
+      height: (w) => Math.max(220, w * 0.6),
+      maxSpan: 1e7,
+      moved: () => { manual = true; },
+      content: (g) => fs.map((f, i) => graph(g, f, colors[i % colors.length])).join(""),
+      marks: (g, c) => fs.map((f, i) => (Number.isFinite(f(c.x)) ? dot(g, c.x, f(c.x), colors[i % colors.length]) : "")).join(""),
+      changed: () => show(),
+    });
+    function show() {
+      const c = p.cursor;
+      ui.show(c && c.x >= p.view.x0 && c.x <= p.view.x1
+        ? span(`${esc(plot.variable)} = ${num(c.x)}`) + fs.map((f, i) => span(num(f(c.x)), colors[i % colors.length])).join("")
+        : "");
+    }
+    function reset() {
+      const [y0, y1] = fitted(plot.xMin, plot.xMax);
+      p.view = { x0: plot.xMin, x1: plot.xMax, y0, y1 };
+      p.cursor = null;
+      manual = false;
+      p.draw();
+      show();
+    }
+    standardButtons(ui.button, (k) => p.zoom(k), reset);
+    plot.parameters.forEach((q, i) => {
+      const row = el("label", "live-slider"), input = el("input"), out = el("output", null, num(q.value));
+      input.type = "range"; input.min = "-5"; input.max = "5"; input.step = "0.1"; input.value = q.value;
       input.oninput = () => {
         params[i] = +input.value;
         out.textContent = num(params[i]);
-        if (!manual) [view.y0, view.y1] = autoRange(fs, params, view.x0, view.x1);
-        draw();
+        if (!manual) [p.view.y0, p.view.y1] = fitted(p.view.x0, p.view.x1);
+        p.draw();
+        show();
       };
-      row.append(el("span", null, p.name), input, out);
+      row.append(el("span", null, q.name), input, out);
       host.append(row);
     });
     if (plot.curves.length > 1) {
@@ -193,141 +388,228 @@
       });
       host.append(legend);
     }
+    reset();
+    whenResized(ui.box, p.draw);
+  }
 
-    function reset() {
-      const [y0, y1] = autoRange(fs, params, plot.xMin, plot.xMax);
-      view = { x0: plot.xMin, x1: plot.xMax, y0, y1 };
-      manual = false;
-      cursor = null;
-    }
+  // magnitude and phase over log10 of the frequency; both share the horizontal view and the cursor
+  function bode(host, plot) {
+    const b = plot.bode;
+    // p(jw) by Horner's scheme, coefficients from the constant term up
+    const at = (c, w) => {
+      let re = 0, im = 0;
+      for (let k = c.length - 1; k >= 0; k--) [re, im] = [c[k] - im * w, re * w];
+      return [re, im];
+    };
+    const response = (e) => {
+      const w = Math.pow(10, e), n = at(b.numerator, w), d = at(b.denominator, w);
+      return { db: 20 * Math.log10(Math.hypot(...n) / Math.hypot(...d)), arg: (Math.atan2(n[1], n[0]) - Math.atan2(d[1], d[0])) * 180 / Math.PI };
+    };
+    const magnitude = (e) => response(e).db;
+    const phase = (e) => {
+      const last = b.anchor.length - 1, t = clamp((e - b.anchorFrom) / (b.anchorTo - b.anchorFrom) * last, 0, last);
+      const i = Math.min(last - 1, Math.floor(t)), near = b.anchor[i] + (t - i) * (b.anchor[i + 1] - b.anchor[i]);
+      const arg = response(e).arg;
+      return arg + 360 * Math.round((near - arg) / 360);
+    };
 
-    let size = { w: 640, h: 380 };
-    const margin = { l: 48, r: 12, t: 10, b: 24 };
-    const sx = (x) => margin.l + (x - view.x0) / (view.x1 - view.x0) * (size.w - margin.l - margin.r);
-    const sy = (y) => margin.t + (view.y1 - y) / (view.y1 - view.y0) * (size.h - margin.t - margin.b);
-    const ux = (px) => view.x0 + (px - margin.l) / (size.w - margin.l - margin.r) * (view.x1 - view.x0);
-    const uy = (py) => view.y1 - (py - margin.t) / (size.h - margin.t - margin.b) * (view.y1 - view.y0);
-
-    const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-    svg.setAttribute("class", "plot-svg");
-    svg.setAttribute("role", "img");
-    svg.setAttribute("aria-label", "Function plot. Arrow keys move it, plus and minus zoom.");
-    svg.setAttribute("tabindex", "0");
-    box.append(svg);
-
-    function draw() {
-      const w = Math.max(240, Math.min(box.clientWidth || 640, 720));
-      size = { w, h: Math.round(Math.max(220, w * 0.6)) };
-      svg.setAttribute("viewBox", `0 0 ${size.w} ${size.h}`);
-      svg.style.maxWidth = size.w + "px";
-      const right = size.w - margin.r, bottom = size.h - margin.b;
-      let s = `<rect x="${margin.l}" y="${margin.t}" width="${right - margin.l}" height="${bottom - margin.t}" class="plot-frame"/>`;
-      for (const t of ticks(view.x0, view.x1, Math.max(3, Math.round(w / 80)))) {
-        s += `<line x1="${sx(t)}" y1="${margin.t}" x2="${sx(t)}" y2="${bottom}" class="plot-grid"/>` +
-          `<text x="${sx(t)}" y="${bottom + 16}" class="plot-tick" style="font-size:11px" text-anchor="middle">${num(t)}</text>`;
-      }
-      for (const t of ticks(view.y0, view.y1, 6)) {
-        s += `<line x1="${margin.l}" y1="${sy(t)}" x2="${right}" y2="${sy(t)}" class="plot-grid"/>` +
-          `<text x="${margin.l - 6}" y="${sy(t) + 4}" class="plot-tick" style="font-size:11px" text-anchor="end">${num(t)}</text>`;
-      }
-      if (view.x0 < 0 && view.x1 > 0) s += `<line x1="${sx(0)}" y1="${margin.t}" x2="${sx(0)}" y2="${bottom}" class="plot-axis"/>`;
-      if (view.y0 < 0 && view.y1 > 0) s += `<line x1="${margin.l}" y1="${sy(0)}" x2="${right}" y2="${sy(0)}" class="plot-axis"/>`;
-      s += `<clipPath id="${clip}"><rect x="${margin.l}" y="${margin.t}" width="${right - margin.l}" height="${bottom - margin.t}"/></clipPath><g clip-path="url(#${clip})">`;
-      const jump = (view.y1 - view.y0) * 1.5, samples = Math.round(w * 1.5);
-      fs.forEach((f, i) => {
-        let d = "", prev = null;
-        for (let k = 0; k <= samples; k++) {
-          const x = view.x0 + (view.x1 - view.x0) * k / samples, y = f(x, 0, params);
-          if (!Number.isFinite(y)) { prev = null; continue; }
-          const move = prev === null || Math.abs(y - prev) > jump;
-          d += (move ? "M" : "L") + sx(x).toFixed(2) + " " + Math.max(-1e5, Math.min(1e5, sy(y))).toFixed(2);
-          prev = y;
+    // 1-2-5 frequencies per decade, decades only when zoomed out, plain steps when zoomed far in
+    const frequencies = (v, w) => {
+      const room = Math.max(3, Math.round(w / 60)), decades = v.x1 - v.x0;
+      if (decades < 0.5) return ticks(Math.pow(10, v.x0), Math.pow(10, v.x1), room - 1).filter((t) => t > 0).map((t) => [Math.log10(t), num(t)]);
+      const units = decades * 3 <= room ? [1, 2, 5] : [1], every = Math.max(1, Math.ceil(decades / room)), list = [];
+      for (let k = Math.floor(v.x0); k <= v.x1; k++)
+        for (const u of units) {
+          const e = k + Math.log10(u);
+          if (e >= v.x0 - 1e-9 && e <= v.x1 + 1e-9 && k % every === 0) list.push([e, num(u * Math.pow(10, k))]);
         }
-        s += `<path d="${d}" fill="none" style="stroke:${colors[i % colors.length]}" stroke-width="2" stroke-linejoin="round"/>`;
-      });
-      let text = "";
-      if (cursor !== null && cursor >= view.x0 && cursor <= view.x1) {
-        s += `<line x1="${sx(cursor)}" y1="${margin.t}" x2="${sx(cursor)}" y2="${bottom}" class="plot-axis" stroke-dasharray="4 3"/>`;
-        text = `<span>${esc(plot.variable)} = ${num(cursor)}</span>`;
-        fs.forEach((f, i) => {
-          const y = f(cursor, 0, params);
-          if (Number.isFinite(y)) s += `<circle cx="${sx(cursor)}" cy="${sy(y)}" r="4" style="fill:${colors[i % colors.length]}"/>`;
-          text += `<span style="color:${colors[i % colors.length]}">${num(y)}</span>`;
+      return list;
+    };
+
+    // the vertical range always follows what is visible
+    const fit = (f, least) => (v) => {
+      let lo = Infinity, hi = -Infinity;
+      for (let i = 0; i <= 600; i++) {
+        const y = f(v.x0 + (v.x1 - v.x0) * i / 600);
+        if (Number.isFinite(y)) { lo = Math.min(lo, y); hi = Math.max(hi, y); }
+      }
+      if (lo > hi) { lo = -1; hi = 1; }
+      const pad = Math.max((hi - lo) * 0.08, least);
+      v.y0 = lo - pad;
+      v.y1 = hi + pad;
+    };
+    const degrees = (v) => {
+      const step = [1, 2, 5, 15, 30, 45, 90, 180, 360, 720].find((s) => (v.y1 - v.y0) / s <= 6) || 1440, list = [];
+      for (let k = Math.ceil(v.y0 / step); k * step <= v.y1; k++) list.push(k * step);
+      return list;
+    };
+
+    const ui = frame(host, "Drag to move, pinch or use the buttons to zoom, tap to read a value.");
+    const panes = [];
+    const follow = (source) => {
+      for (const p of panes) if (p !== source) { p.view.x0 = source.view.x0; p.view.x1 = source.view.x1; p.cursor = source.cursor; p.draw(); }
+      const c = source.cursor;
+      ui.show(c && c.x >= source.view.x0 && c.x <= source.view.x1
+        ? span(`ω = ${num(Math.pow(10, c.x))} rad/s`) + span(`${num(magnitude(c.x))} dB`, colors[0]) + span(`${num(phase(c.x))}°`, colors[1])
+        : "");
+    };
+    [[magnitude, "magnitude (dB) over ω (rad/s)", 1, colors[0]], [phase, "phase (degrees) over ω (rad/s)", 3, colors[1], degrees]]
+      .forEach(([f, title, least, color, yTicks]) => panes.push(pane(ui.box, {
+        label: `Bode plot, ${title}. Arrow keys move it, plus and minus zoom.`,
+        title, yTicks, xTicks: frequencies, fit: fit(f, least),
+        height: (w) => Math.max(180, w * 0.39),
+        maxSpan: 12,
+        content: (g) => graph(g, f, color),
+        marks: (g, c) => (Number.isFinite(f(c.x)) ? dot(g, c.x, f(c.x), color) : ""),
+        changed: follow,
+      })));
+    function reset() {
+      for (const p of panes) { p.view = { x0: plot.xMin, x1: plot.xMax, y0: 0, y1: 1 }; p.cursor = null; p.draw(); }
+      ui.show("");
+    }
+    standardButtons(ui.button, (k) => panes[0].zoom(k), reset);
+    reset();
+    whenResized(ui.box, () => panes.forEach((p) => p.draw()));
+  }
+
+  const home = (plot) => ({ x0: plot.xMin, x1: plot.xMax, y0: plot.yMin, y1: plot.yMax });
+
+  // level lines of f(x, y) by marching squares; the levels stay, so that a colour keeps its meaning while moving
+  function contour(host, plot) {
+    const f = compile(plot.curves[0].program), levels = plot.levels;
+    const values = [];
+    for (let i = 0; i <= 60; i++) for (let j = 0; j <= 60; j++) {
+      const v = f(plot.xMin + (plot.xMax - plot.xMin) * i / 60, plot.yMin + (plot.yMax - plot.yMin) * j / 60, []);
+      if (Number.isFinite(v)) values.push(v);
+    }
+    values.sort((a, b) => a - b);
+    const low = values[Math.floor((values.length - 1) * 0.02)], high = values[Math.floor((values.length - 1) * 0.98)];
+    const hue = (level) => `hsl(${Math.round(210 - 190 * clamp((level - low) / (high - low || 1), 0, 1))},62%,50%)`;
+
+    function content(g) {
+      const n = 120, v = g.view, z = [];
+      const x = (i) => v.x0 + (v.x1 - v.x0) * i / n, y = (j) => v.y0 + (v.y1 - v.y0) * j / n;
+      for (let i = 0; i <= n; i++) for (let j = 0; j <= n; j++) z.push(f(x(i), y(j), []));
+      const d = levels.map(() => "");
+      for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) {
+        const corners = [[i, j], [i + 1, j], [i + 1, j + 1], [i, j + 1]];
+        const at = corners.map(([a, b]) => z[a * (n + 1) + b]);
+        if (!at.every(Number.isFinite)) continue;
+        levels.forEach((level, l) => {
+          const cuts = [];
+          for (let k = 0; k < 4; k++) {
+            const m = (k + 1) % 4;
+            if ((at[k] < level) === (at[m] < level)) continue;
+            const t = (level - at[k]) / (at[m] - at[k]);
+            cuts.push(g.sx(x(corners[k][0] + t * (corners[m][0] - corners[k][0]))).toFixed(1) + " " +
+              g.sy(y(corners[k][1] + t * (corners[m][1] - corners[k][1]))).toFixed(1));
+          }
+          for (let k = 0; k + 1 < cuts.length; k += 2) d[l] += `M${cuts[k]}L${cuts[k + 1]}`;
         });
       }
-      svg.innerHTML = s + "</g>";
-      read.innerHTML = text || "Drag to move, pinch or use the buttons to zoom, tap to read a value.";
+      return levels.map((level, l) => `<path d="${d[l]}" fill="none" stroke="${hue(level)}" stroke-width="1.8"><title>f = ${num(level)}</title></path>`).join("");
     }
 
-    function zoom(factor, cx = (view.x0 + view.x1) / 2, cy = (view.y0 + view.y1) / 2) {
-      const width = (view.x1 - view.x0) * factor;
-      if (width < 1e-6 || width > 1e7) return;
-      view = { x0: cx + (view.x0 - cx) * factor, x1: cx + (view.x1 - cx) * factor, y0: cy + (view.y0 - cy) * factor, y1: cy + (view.y1 - cy) * factor };
-      manual = true;
-      draw();
+    const ui = frame(host, "Point at or tap the picture to read the value. Drag to move, pinch or use the buttons to zoom.");
+    const p = pane(ui.box, {
+      label: "Contour plot. Arrow keys move it, plus and minus zoom.",
+      height: (w) => w, maxWidth: 482, maxSpan: 1e7, crosshair: true, content,
+      marks: (g, c) => dot(g, c.x, c.y, "var(--ink)", 3),
+      changed: () => show(),
+    });
+    function show() {
+      const c = p.cursor;
+      ui.show(c ? span(`x = ${num(c.x)}`) + span(`y = ${num(c.y)}`) + span(`f = ${num(f(c.x, c.y, []))}`) : "");
     }
-
-    function move(dx, dy) {
-      const x = dx * (view.x1 - view.x0) / (size.w - margin.l - margin.r), y = dy * (view.y1 - view.y0) / (size.h - margin.t - margin.b);
-      view = { x0: view.x0 - x, x1: view.x1 - x, y0: view.y0 + y, y1: view.y1 + y };
-      manual = true;
-      draw();
-    }
-
-    const at = (e) => {
-      const r = svg.getBoundingClientRect(), k = size.w / r.width;
-      return { x: (e.clientX - r.left) * k, y: (e.clientY - r.top) * k };
-    };
-    const pointers = new Map();
-    let travelled = 0;
-    svg.addEventListener("pointerdown", (e) => {
-      svg.setPointerCapture(e.pointerId);
-      pointers.set(e.pointerId, at(e));
-      if (pointers.size === 1) travelled = 0;
-    });
-    svg.addEventListener("pointermove", (e) => {
-      const p = at(e), old = pointers.get(e.pointerId);
-      if (!old) {
-        if (e.pointerType === "mouse") { cursor = ux(p.x); draw(); }
-        return;
-      }
-      if (pointers.size === 1) {
-        travelled += Math.abs(p.x - old.x) + Math.abs(p.y - old.y);
-        pointers.set(e.pointerId, p);
-        if (travelled > 4) move(p.x - old.x, p.y - old.y);
-      } else {
-        const other = [...pointers].find(([id]) => id !== e.pointerId)[1];
-        const before = Math.hypot(old.x - other.x, old.y - other.y), after = Math.hypot(p.x - other.x, p.y - other.y);
-        pointers.set(e.pointerId, p);
-        travelled = 100;
-        move((p.x - old.x) / 2, (p.y - old.y) / 2);
-        if (before > 0 && after > 0) zoom(before / after, ux((p.x + other.x) / 2), uy((p.y + other.y) / 2));
-      }
-    });
-    const release = (e) => {
-      if (e.type === "pointerup" && pointers.size === 1 && travelled <= 4) { cursor = ux(at(e).x); draw(); }
-      pointers.delete(e.pointerId);
-    };
-    svg.addEventListener("pointerup", release);
-    svg.addEventListener("pointercancel", release);
-    svg.addEventListener("wheel", (e) => {
-      e.preventDefault();
-      const p = at(e);
-      zoom(Math.exp(Math.max(-100, Math.min(100, e.deltaY)) * 0.002), ux(p.x), uy(p.y));
-    }, { passive: false });
-    svg.addEventListener("keydown", (e) => {
-      const step = { ArrowLeft: [40, 0], ArrowRight: [-40, 0], ArrowUp: [0, 40], ArrowDown: [0, -40] }[e.key];
-      if (step) move(...step);
-      else if (e.key === "+" || e.key === "=") zoom(0.8);
-      else if (e.key === "-") zoom(1.25);
-      else return;
-      e.preventDefault();
-    });
-
+    function reset() { p.view = home(plot); p.cursor = null; p.draw(); show(); }
+    standardButtons(ui.button, (k) => p.zoom(k), reset);
     reset();
-    draw();
-    let last = box.clientWidth;
-    new ResizeObserver(() => { if (box.clientWidth !== last) { last = box.clientWidth; draw(); } }).observe(box);
+    whenResized(ui.box, p.draw);
+  }
+
+  // slope field (y' = f) or phase portrait (x' = f, y' = g); a tap starts another trajectory there
+  function field(host, plot) {
+    const arrows = plot.kind === "phase";
+    const fs = plot.curves.map((c) => compile(c.program));
+    const flow = arrows ? (x, y) => [fs[0](x, y, []), fs[1](x, y, [])] : (x, y) => [1, fs[0](x, y, [])];
+    let starts = plot.starts.slice(), traced = new Map(), bounds = home(plot);
+
+    // classical Runge-Kutta, forwards and backwards until the curve leaves the widened window (as in the static drawing)
+    function trace([x0, y0]) {
+      const b = bounds, mx = b.x1 - b.x0, my = b.y1 - b.y0, h = arrows ? 0.01 : mx / 600;
+      const run = (step) => {
+        const points = [];
+        let x = x0, y = y0;
+        for (let i = 0; i < 2000; i++) {
+          const k1 = flow(x, y), k2 = flow(x + step / 2 * k1[0], y + step / 2 * k1[1]);
+          const k3 = flow(x + step / 2 * k2[0], y + step / 2 * k2[1]), k4 = flow(x + step * k3[0], y + step * k3[1]);
+          x += step / 6 * (k1[0] + 2 * k2[0] + 2 * k3[0] + k4[0]);
+          y += step / 6 * (k1[1] + 2 * k2[1] + 2 * k3[1] + k4[1]);
+          if (!Number.isFinite(x) || !Number.isFinite(y) || x < b.x0 - mx || x > b.x1 + mx || y < b.y0 - my || y > b.y1 + my) break;
+          points.push([x, y]);
+        }
+        return points;
+      };
+      return [...run(-h).reverse(), [x0, y0], ...run(h)];
+    }
+
+    function content(g) {
+      const v = g.view;
+      // trace again only when the view has left the window the curves were traced for, or has become much smaller
+      if (v.x0 < bounds.x0 || v.x1 > bounds.x1 || v.y0 < bounds.y0 || v.y1 > bounds.y1 || v.x1 - v.x0 < (bounds.x1 - bounds.x0) / 4) {
+        bounds = { ...v };
+        traced = new Map();
+      }
+      const columns = Math.max(11, Math.round(g.size.w / 28)), rows = Math.max(9, Math.round(g.size.h / 28));
+      const cx = (v.x1 - v.x0) / columns, cy = (v.y1 - v.y0) / rows;
+      const length = 0.65 * Math.min(g.sx(v.x0 + cx) - g.sx(v.x0), g.sy(v.y0) - g.sy(v.y0 + cy));
+      let d = "";
+      for (let i = 0; i < columns; i++) for (let j = 0; j < rows; j++) {
+        const x = v.x0 + (i + 0.5) * cx, y = v.y0 + (j + 0.5) * cy, [a, b] = flow(x, y);
+        let px = a * (g.sx(1) - g.sx(0)), py = b * (g.sy(1) - g.sy(0));
+        const norm = Math.hypot(px, py);
+        if (!Number.isFinite(norm) || norm === 0) continue;
+        px *= length / norm;
+        py *= length / norm;
+        const ex = g.sx(x) + px / 2, ey = g.sy(y) + py / 2;
+        const to = (u, w) => u.toFixed(1) + " " + w.toFixed(1);
+        d += `M${to(ex - px, ey - py)}L${to(ex, ey)}`;
+        if (arrows) d += `M${to(ex - 0.35 * px - 0.2 * py, ey - 0.35 * py + 0.2 * px)}L${to(ex, ey)}L${to(ex - 0.35 * px + 0.2 * py, ey - 0.35 * py - 0.2 * px)}`;
+      }
+      let s = `<path d="${d}" class="field-mark"/>`;
+      starts.forEach((start, i) => {
+        if (!traced.has(start)) traced.set(start, trace(start));
+        const color = colors[i % colors.length];
+        const path = traced.get(start).map(([x, y], k) => (k ? "L" : "M") + g.sx(x).toFixed(1) + " " + clamp(g.sy(y), -1e5, 1e5).toFixed(1)).join("");
+        s += `<path d="${path}" fill="none" style="stroke:${color}" stroke-width="2" class="field-curve"/>` + dot(g, start[0], start[1], color, 3.5);
+      });
+      return s;
+    }
+
+    const ui = frame(host, "Tap or click to add a curve through that point. Drag to move, pinch or use the buttons to zoom.");
+    const p = pane(ui.box, {
+      label: `${arrows ? "Phase portrait" : "Slope field"}. Arrow keys move it, plus and minus zoom, Enter adds a curve.`,
+      height: (w) => Math.max(260, w * 0.66), maxSpan: 1e5, crosshair: true, content,
+      tap: (x, y) => { if (starts.length < 60) starts.push([x, y]); },
+      changed: () => show(),
+    });
+    function show() {
+      const c = p.cursor;
+      if (!c) { ui.show(""); return; }
+      const [a, b] = flow(c.x, c.y);
+      ui.show(span(`x = ${num(c.x)}`) + span(`y = ${num(c.y)}`) + (arrows ? span(`x' = ${num(a)}`) + span(`y' = ${num(b)}`) : span(`y' = ${num(b)}`)));
+    }
+    function reset() { p.view = home(plot); p.cursor = null; p.draw(); show(); }
+    standardButtons(ui.button, (k) => p.zoom(k), reset);
+    ui.button("Reset curves", () => { starts = plot.starts.slice(); p.draw(); });
+    reset();
+    whenResized(ui.box, p.draw);
+  }
+
+  function attach(host, plot) {
+    if (!host) return;
+    const kinds = { surface, bode, contour, slope: field, phase: field };
+    (kinds[plot.kind] || curves)(host, plot);
   }
 
   window.axiomPlot = { attach, compile };

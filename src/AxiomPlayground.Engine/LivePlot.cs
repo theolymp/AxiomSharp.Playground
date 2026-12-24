@@ -10,8 +10,31 @@ public sealed record LiveCurve(string Label, string Program);
 /// <summary>A letter besides the plot variable, offered as a slider.</summary>
 public sealed record LiveParameter(string Name, double Value);
 
-/// <summary>What the page needs to redraw a function plot itself while it is zoomed, panned or a slider moves.</summary>
-public sealed record LivePlot(IReadOnlyList<LiveCurve> Curves, string Variable, double XMin, double XMax, IReadOnlyList<LiveParameter> Parameters, string Kind = "curves");
+/// <summary>
+/// The coefficients (constant term first) of a transfer function, and the library's unwrapped phase in degrees, equally
+/// spaced in log10 of the frequency from <see cref="AnchorFrom"/> to <see cref="AnchorTo"/>: the page computes the response
+/// itself and takes the branch of the phase from these samples.
+/// </summary>
+public sealed record LiveBode(double[] Numerator, double[] Denominator, double AnchorFrom, double AnchorTo, double[] Anchor);
+
+/// <summary>
+/// What the page needs to redraw a picture itself while it is zoomed, panned, read or a slider moves. <see cref="Kind"/> is
+/// <c>curves</c>, <c>surface</c>, <c>contour</c>, <c>slope</c> (one program: y'), <c>phase</c> (two: x', y') or <c>bode</c>
+/// (x is log10 of the frequency).
+/// </summary>
+public sealed record LivePlot(IReadOnlyList<LiveCurve> Curves, string Variable, double XMin, double XMax, IReadOnlyList<LiveParameter> Parameters, string Kind = "curves")
+{
+    /// <summary>The vertical range of a plane picture.</summary>
+    public double YMin { get; init; }
+    public double YMax { get; init; }
+    /// <summary>The curves are not defined left of this (a step response starts at 0).</summary>
+    public double? From { get; init; }
+    /// <summary>Start points (x, y) of the trajectories of a slope field or phase portrait.</summary>
+    public IReadOnlyList<double[]>? Starts { get; init; }
+    /// <summary>The levels of a contour plot.</summary>
+    public IReadOnlyList<double>? Levels { get; init; }
+    public LiveBode? Bode { get; init; }
+}
 
 /// <summary>
 /// Writes an expression as space-separated postfix tokens: numbers, <c>x</c> and <c>y</c> for the variables, <c>p0</c>,

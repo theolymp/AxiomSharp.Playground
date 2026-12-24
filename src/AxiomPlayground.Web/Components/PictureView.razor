@@ -1,4 +1,11 @@
-<div class="picture">@((MarkupString)Picture.Svg)</div>
+@if (Picture.Live is not null)
+{
+    <InteractivePlot @key="Picture.Live" Plot="Picture.Live" />
+}
+else
+{
+    <div class="picture">@((MarkupString)Picture.Svg)</div>
+}
 @if (Picture.Typst is not null)
 {
     <SourceView Name="Typst" Source="@Picture.Typst" Open="true" />

@@ -61,8 +61,11 @@ The formula line draws as well as computes:
 | `graph A-B:4, B-C:2` | graph drawing (`A->B` for directed edges) |
 
 Function plots are redrawn in the page (`wwwroot/js/plot.js`, no third-party code): drag to move, pinch, wheel or the
-buttons to zoom, hover or tap to read values, arrow keys and `+`/`-` with the keyboard. Level lines, vector fields and
-the other pictures are static SVG. Long formulas, code and results scroll inside their box.
+buttons to zoom, hover or tap to read values, arrow keys and `+`/`-` with the keyboard. The same works for step
+responses, Bode diagrams (magnitude and phase move together), contour plots (value readout), slope fields and phase
+portraits, in results and in notebook cells; in the last two a tap or click (or Enter) adds a curve through that point.
+Vector fields, graphs, Karnaugh maps and expression trees are static SVG. Long formulas, code and results scroll inside
+their box.
 
 The Examples page has a search field, topic filters and preview pictures. The pictures are files in
 `wwwroot/thumbs`; after adding or changing a visual example, rewrite them with `WRITE_THUMBNAILS=1 dotnet test`.
@@ -132,7 +135,8 @@ strips keywords (`integrate`, `from a to b`, `=`) before the text reaches the pa
 * Download size is about 20 MB on the first visit (Roslyn and AxiomSharp, untrimmed).
 * The code editor highlights C# but has no IntelliSense.
 * Function plots accept up to four extra letters as sliders (range -5 to 5). Surfaces are painted back to front, so very
-  steep surfaces can overlap slightly wrongly. Level lines and vector fields are not zoomable.
+  steep surfaces can overlap slightly wrongly. Vector fields are not zoomable. Level lines keep the levels chosen for the
+  first view. Pictures whose formula the page cannot evaluate stay static.
 * The `AxiomSharp.Visualization` module is not used: it depends on SkiaSharp and System.Drawing, which do not run in
   WebAssembly. Plots are drawn by `SvgPlot` instead.
 * Compiler error messages for cells that end in an unfinished expression can mention the generated `return`.

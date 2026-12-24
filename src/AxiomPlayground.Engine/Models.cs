@@ -7,9 +7,10 @@ public sealed record StepView(int Depth, string Description, string? Latex);
 
 /// <summary>
 /// A value drawn as a picture: the SVG and, where the library can write them, Typst and LaTeX source of the plotted
-/// object (the Karnaugh map itself; the formula behind a Bode, response or field plot; none for a graph).
+/// object (the Karnaugh map itself; the formula behind a Bode, response or field plot; none for a graph). <see cref="Live"/>
+/// is set where the page can redraw the picture.
 /// </summary>
-public sealed record Picture(string Svg, string? Typst = null, string? Latex = null);
+public sealed record Picture(string Svg, string? Typst = null, string? Latex = null, LivePlot? Live = null);
 
 /// <summary>One titled block of a result card.</summary>
 public sealed record Pod(string Title, PodKind Kind, string? Latex = null, string? Text = null, string? Svg = null,
