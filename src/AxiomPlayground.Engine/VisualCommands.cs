@@ -4,7 +4,7 @@ namespace AxiomPlayground.Engine;
 
 /// <summary>
 /// The formula-line commands that draw a picture: <c>bode</c>, <c>step</c>, <c>slopefield</c>, <c>phase</c>,
-/// <c>karnaugh</c> and <c>graph</c> with an edge list. The first operand is the text after the command word.
+/// <c>karnaugh</c>, <c>plot3d</c>, <c>contour</c>, <c>vectorfield</c> and <c>graph</c> with an edge list. The first operand is the text after the command word.
 /// </summary>
 internal static class VisualCommands
 {
@@ -17,6 +17,9 @@ internal static class VisualCommands
         (Rx(@"^(?:please\s+)?(?:slope|direction)\s*field(?:\s+of)?\s+(?:y'\s*=\s*)?"), IntentKind.SlopeField),
         (Rx(@"^(?:please\s+)?phase(?:\s*(?:portrait|plane))?(?:\s+of)?\s+"), IntentKind.Phase),
         (Rx(@"^(?:please\s+)?(?:karnaugh|kmap|k-map)(?:\s+map)?(?:\s+of)?\s+"), IntentKind.Karnaugh),
+        (Rx(@"^(?:please\s+)?(?:plot3d|surface(?:\s+plot)?)(?:\s+of)?\s+(?:z\s*=\s*)?"), IntentKind.Surface),
+        (Rx(@"^(?:please\s+)?contour(?:\s*(?:plot|lines))?(?:\s+of)?\s+"), IntentKind.Contour),
+        (Rx(@"^(?:please\s+)?vector\s*field(?:\s+of)?\s+"), IntentKind.VectorField),
     ];
 
     private static readonly Regex GraphWord = Rx(@"^(?:please\s+)?(graph|digraph|draw\s+graph)\s+");

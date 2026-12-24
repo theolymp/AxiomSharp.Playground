@@ -58,8 +58,93 @@
 
   let count = 0;
 
+  // a surface z = f(x, y) that is turned by dragging or with the arrow keys; the same view as the static drawing
+  function surface(host, plot) {
+    const f = compile(plot.curves[0].program), n = 36, lo = plot.xMin, hi = plot.xMax;
+    const z = [];
+    let min = Infinity, max = -Infinity;
+    for (let i = 0; i <= n; i++) for (let j = 0; j <= n; j++) {
+      const v = f(lo + (hi - lo) * i / n, lo + (hi - lo) * j / n, []);
+      z.push(v);
+      if (Number.isFinite(v)) { min = Math.min(min, v); max = Math.max(max, v); }
+    }
+    if (max - min < 1e-9) { min -= 1; max += 1; }
+    let azimuth = 0.6, elevation = 0.5, zoom = 1;
+    const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    svg.setAttribute("class", "plot-svg");
+    svg.setAttribute("viewBox", "60 0 520 440");
+    svg.setAttribute("role", "img");
+    svg.setAttribute("tabindex", "0");
+    svg.setAttribute("aria-label", "Surface plot. Arrow keys turn it, plus and minus zoom.");
+    svg.style.maxWidth = "36rem";
+    const hint = document.createElement("div");
+    hint.className = "live-read";
+    hint.textContent = `x, y: ${num(lo)} to ${num(hi)}, z: ${num(min)} to ${num(max)}. Drag to turn, pinch or wheel to zoom.`;
+    host.textContent = "";
+    host.append(svg, hint);
+
+    function project(x, y, h) {
+      const u = x * Math.cos(azimuth) - y * Math.sin(azimuth), w = x * Math.sin(azimuth) + y * Math.cos(azimuth);
+      return [320 + 165 * zoom * u, 220 - 165 * zoom * (h * Math.cos(elevation) + w * Math.sin(elevation)),
+        w * Math.cos(elevation) - h * Math.sin(elevation)];
+    }
+
+    function draw() {
+      const points = z.map((v, k) => Number.isFinite(v)
+        ? project(2 * Math.floor(k / (n + 1)) / n - 1, 2 * (k % (n + 1)) / n - 1, 1.2 * (v - min) / (max - min) - 0.6) : null);
+      const faces = [];
+      for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) {
+        const at = [i * (n + 1) + j, (i + 1) * (n + 1) + j, (i + 1) * (n + 1) + j + 1, i * (n + 1) + j + 1];
+        if (at.some((k) => !points[k])) continue;
+        const hue = 210 - 190 * (at.reduce((s, k) => s + z[k], 0) / 4 - min) / (max - min);
+        faces.push([at.reduce((s, k) => s + points[k][2], 0),
+          `<path d="M${at.map((k) => points[k][0].toFixed(1) + " " + points[k][1].toFixed(1)).join("L")}Z" fill="hsl(${hue.toFixed(0)},62%,50%)" class="face"/>`]);
+      }
+      const corners = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([x, y]) => project(x, y, -0.6));
+      const label = (x, y, text) => {
+        const p = project(x, y, -0.6);
+        return `<text x="${p[0]}" y="${p[1] + 4}" class="plot-tick axis-name" text-anchor="middle">${text}</text>`;
+      };
+      svg.innerHTML = `<path d="M${corners.map((p) => p[0] + " " + p[1]).join("L")}Z" class="plot-grid" fill="none"/>` +
+        faces.sort((a, b) => b[0] - a[0]).map((face) => face[1]).join("") +
+        label(1.18, -1, "x") + label(-1, 1.18, "y");
+    }
+
+    function turn(a, e) {
+      azimuth += a;
+      elevation = Math.max(-1.5, Math.min(1.5, elevation + e));
+      draw();
+    }
+    const scale = (k) => { zoom = Math.max(0.5, Math.min(3, zoom * k)); draw(); };
+    const pointers = new Map();
+    svg.addEventListener("pointerdown", (e) => { svg.setPointerCapture(e.pointerId); pointers.set(e.pointerId, [e.clientX, e.clientY]); });
+    svg.addEventListener("pointermove", (e) => {
+      const old = pointers.get(e.pointerId);
+      if (!old) return;
+      pointers.set(e.pointerId, [e.clientX, e.clientY]);
+      if (pointers.size === 1) turn((e.clientX - old[0]) * 0.01, (e.clientY - old[1]) * 0.01);
+      else {
+        const other = [...pointers].find(([id]) => id !== e.pointerId)[1];
+        const before = Math.hypot(old[0] - other[0], old[1] - other[1]);
+        if (before > 0) scale(Math.hypot(e.clientX - other[0], e.clientY - other[1]) / before);
+      }
+    });
+    for (const type of ["pointerup", "pointercancel"]) svg.addEventListener(type, (e) => pointers.delete(e.pointerId));
+    svg.addEventListener("wheel", (e) => { e.preventDefault(); scale(Math.exp(-Math.max(-100, Math.min(100, e.deltaY)) * 0.002)); }, { passive: false });
+    svg.addEventListener("keydown", (e) => {
+      const step = { ArrowLeft: [-0.15, 0], ArrowRight: [0.15, 0], ArrowUp: [0, -0.15], ArrowDown: [0, 0.15] }[e.key];
+      if (step) turn(...step);
+      else if (e.key === "+" || e.key === "=") scale(1.2);
+      else if (e.key === "-") scale(1 / 1.2);
+      else return;
+      e.preventDefault();
+    });
+    draw();
+  }
+
   function attach(host, plot) {
     if (!host) return;
+    if (plot.kind === "surface") { surface(host, plot); return; }
     const fs = plot.curves.map((c) => compile(c.program));
     const params = plot.parameters.map((p) => p.value);
     const clip = "live-clip-" + ++count;

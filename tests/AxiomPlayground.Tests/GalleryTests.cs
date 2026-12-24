@@ -10,10 +10,10 @@ public class GalleryTests
     private const string Style = "<style>:root{--f:#fffdf8;--g:#e6e0d0;--a:#6b7777;--i:#1d2a2a;--c:#0f5c5c}"
         + "@media(prefers-color-scheme:dark){:root{--f:#1b2a29;--g:#2b3f3d;--a:#93a8a4;--i:#e8efec;--c:#5fc4b4}}"
         + ".plot-frame{fill:var(--f);stroke:var(--a)}.plot-grid{stroke:var(--g)}.plot-axis{stroke:var(--a);stroke-width:2}"
-        + ".plot-tick,.plot-legend,.plot-title{display:none}path{stroke-width:3}.field-mark{stroke:var(--a);stroke-width:2;fill:none}"
+        + ".plot-tick,.plot-legend,.plot-title{display:none}.field-mark{stroke:var(--a);stroke-width:2;fill:none}"
         + ".graph-edge{stroke:var(--a);stroke-width:2;fill:none}.graph-head{fill:var(--a)}.graph-edge.hi{stroke:var(--c);stroke-width:5}"
         + ".graph-head.hi{fill:var(--c)}.graph-node{fill:var(--f);stroke:var(--c);stroke-width:2}"
-        + ".graph-label{fill:var(--i);font:600 18px system-ui}.graph-weight{fill:var(--i);font:16px system-ui}</style>";
+        + ".face{stroke:var(--f);stroke-width:.5}.graph-label{fill:var(--i);font:600 18px system-ui}.graph-weight{fill:var(--i);font:16px system-ui}</style>";
 
     private static string Folder()
     {

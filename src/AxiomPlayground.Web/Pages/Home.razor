@@ -39,7 +39,8 @@
             <br />Pictures: <code>bode 10/(s^2+s+10)</code>, <code>step 1/(s^2+s+1) to 20</code>, <code>slopefield x - y through (0,1)</code>,
             <code>phase x' = y, y' = -x</code>, <code>karnaugh 0,1,2,5 vars a,b,c</code> or <code>karnaugh a and b or not c</code>,
             <code>graph A-B:4, B-C:2</code> (<code>A-&gt;B</code> for directed edges).
-            Letters besides x in a plot, as in <code>plot sin(a x) from 0 to 6</code>, become sliders.
+            Letters besides x in a plot, as in <code>plot sin(a x) from 0 to 6</code>, become sliders. Two variables: <code>plot3d sin(x) cos(y)</code>,
+            <code>contour x^2 - y^2</code>, <code>vectorfield -y, x</code>.
         </p>
         @if (_result is not null) { <ResultCard Result="_result" Kind="@_resultKind" /> }
         <SymbolPanel Table="_symbols" OnUse="UseSymbol" />

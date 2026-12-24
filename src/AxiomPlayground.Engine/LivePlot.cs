@@ -11,7 +11,7 @@ public sealed record LiveCurve(string Label, string Program);
 public sealed record LiveParameter(string Name, double Value);
 
 /// <summary>What the page needs to redraw a function plot itself while it is zoomed, panned or a slider moves.</summary>
-public sealed record LivePlot(IReadOnlyList<LiveCurve> Curves, string Variable, double XMin, double XMax, IReadOnlyList<LiveParameter> Parameters);
+public sealed record LivePlot(IReadOnlyList<LiveCurve> Curves, string Variable, double XMin, double XMax, IReadOnlyList<LiveParameter> Parameters, string Kind = "curves");
 
 /// <summary>
 /// Writes an expression as space-separated postfix tokens: numbers, <c>x</c> and <c>y</c> for the variables, <c>p0</c>,

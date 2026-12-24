@@ -81,6 +81,8 @@ public sealed partial class QueryEngine(IFormulaParser? parser = null)
         IntentKind.Phase => PhaseQuery(input, intent),
         IntentKind.Karnaugh => KarnaughQuery(input, intent),
         IntentKind.Graph => GraphQuery(input, intent),
+        IntentKind.Surface or IntentKind.Contour => HeightQuery(input, intent),
+        IntentKind.VectorField => VectorFieldQuery(input, intent),
         IntentKind.Unsupported => new QueryResult(input, intent, null, [], intent.Operands[0]),
         _ => Evaluate(input, intent),
     };

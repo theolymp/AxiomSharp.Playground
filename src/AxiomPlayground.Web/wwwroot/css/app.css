@@ -69,6 +69,9 @@ details summary { cursor: pointer; color: var(--accent); }
 .live-slider { display: flex; gap: .6rem; align-items: center; font: .9rem var(--mono); }
 .live-slider input { flex: 1; min-width: 0; max-width: 24rem; accent-color: var(--accent); height: 2rem; }
 .live-slider output { min-width: 3.5rem; }
+.face { stroke: var(--plot-frame); stroke-width: .5; }
+.plot svg.plot-svg[viewBox="0 0 482 464"] { max-width: 34rem; }
+.axis-name { font-weight: 700; paint-order: stroke; stroke: var(--panel); stroke-width: 4px; }
 .picture { overflow-x: auto; }
 .picture svg { max-width: 100%; height: auto; }
 .source pre { max-height: 14rem; overflow: auto; margin: .4rem 0; padding: .5rem .7rem; background: var(--code); border-radius: .4rem; white-space: pre; }

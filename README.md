@@ -45,6 +45,28 @@ entirely client-side (Blazor WebAssembly, .NET 10): no server, so it can be host
   Opening such a link restores the state and runs a formula-line query. Notebook cells are never run automatically.
 * **Examples** tab: a gallery of ready-made inputs.
 
+## Plots and pictures
+
+The formula line draws as well as computes:
+
+| Command | Result |
+|---|---|
+| `plot sin(a x), x/4 from 0 to 6` | curves; every letter besides the plot variable becomes a slider |
+| `plot3d sin(x) cos(y)` | surface that can be turned and zoomed |
+| `contour x^2 - y^2 from -3 to 3` | level lines |
+| `vectorfield -y, x` | arrows of a plane field |
+| `bode 10/(s^2+s+10)`, `step 10/(s^2+s+10) to 12` | Bode diagram and step response |
+| `slopefield x - y through (0, 1)`, `phase x' = y, y' = -x` | direction field and phase portrait |
+| `karnaugh 0,1,2,5 vars a,b,c,d` | Karnaugh map |
+| `graph A-B:4, B-C:2` | graph drawing (`A->B` for directed edges) |
+
+Function plots are redrawn in the page (`wwwroot/js/plot.js`, no third-party code): drag to move, pinch, wheel or the
+buttons to zoom, hover or tap to read values, arrow keys and `+`/`-` with the keyboard. Level lines, vector fields and
+the other pictures are static SVG. Long formulas, code and results scroll inside their box.
+
+The Examples page has a search field, topic filters and preview pictures. The pictures are files in
+`wwwroot/thumbs`; after adding or changing a visual example, rewrite them with `WRITE_THUMBNAILS=1 dotnet test`.
+
 ## Build
 
 AxiomSharp is consumed as NuGet packages from a local feed (`local-feed/`, not committed; see `nuget.config`).
@@ -104,7 +126,9 @@ strips keywords (`integrate`, `from a to b`, `=`) before the text reaches the pa
   run by terminating the worker; the cells are then replayed in a fresh one (see below).
 * Notebook cells are independent: variables do not carry over from one cell to the next (the Symbols panel only reports them).
 * Download size is about 20 MB on the first visit (Roslyn and AxiomSharp, untrimmed).
-* The plain `textarea` editor has no highlighting or IntelliSense.
+* The code editor highlights C# but has no IntelliSense.
+* Function plots accept up to four extra letters as sliders (range -5 to 5). Surfaces are painted back to front, so very
+  steep surfaces can overlap slightly wrongly. Level lines and vector fields are not zoomable.
 * The `AxiomSharp.Visualization` module is not used: it depends on SkiaSharp and System.Drawing, which do not run in
   WebAssembly. Plots are drawn by `SvgPlot` instead.
 * Compiler error messages for cells that end in an unfinished expression can mention the generated `return`.

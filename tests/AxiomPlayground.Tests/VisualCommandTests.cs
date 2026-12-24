@@ -23,6 +23,10 @@ public class VisualCommandTests
     [InlineData("karnaugh 0,1,2,5,8,9,10 dontcare 3 vars a,b,c,d")]
     [InlineData("karnaugh a and b or not c")]
     [InlineData("graph A->B, B->C")]
+    [InlineData("plot3d sin(x) cos(y)")]
+    [InlineData("plot3d z = 1/(x^2 + y^2) from -1 to 1")]
+    [InlineData("contour x^2 - y^2")]
+    [InlineData("vectorfield (-y, x)")]
     public void CommandsDrawAPicture(string input) => Assert.StartsWith("<svg", Run(input).Pods[0].Svg);
 
     [Fact]
@@ -43,6 +47,8 @@ public class VisualCommandTests
     [InlineData("bode s*t")]
     [InlineData("phase y")]
     [InlineData("slopefield x through 1")]
+    [InlineData("plot3d x + a")]
+    [InlineData("vectorfield x")]
     public void WrongInputIsExplained(string input) => Assert.True(new QueryEngine().Run(input).IsError);
 
     [Fact]

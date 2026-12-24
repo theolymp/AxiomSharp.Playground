@@ -148,6 +148,49 @@ public sealed partial class QueryEngine
         ]);
     }
 
+    // -5..5, or two periods when there is a sine or cosine
+    private static (double, double) DefaultSquare(IEnumerable<Expression> formulas)
+        => formulas.Any(e => e.ToString() is { } t && (t.Contains("sin") || t.Contains("cos"))) ? (-Math.PI * 2, Math.PI * 2) : (-5, 5);
+
+    private QueryResult HeightQuery(string input, Intent intent)
+    {
+        var body = intent.Operands[0];
+        var range = TakeRange(ref body);
+        var f = _parser.Parse(body);
+        var (lo, hi) = range ?? DefaultSquare([f]);
+        if (!(hi > lo)) throw new InputException("The range needs from < to.");
+        var value = DoubleEvaluator.Compile(f, "x", "y");
+        List<Pod> pods = [];
+        if (intent.Kind == IntentKind.Surface)
+        {
+            var program = Postfix.Write(f, new Dictionary<string, string> { ["x"] = "x", ["y"] = "y" });
+            var live = program is null ? null : new LivePlot([new LiveCurve(f.ToString() ?? "", program)], "x", lo, hi, [], "surface");
+            pods.Add(Pod.Interactive($"Surface over x and y from {lo:0.###} to {hi:0.###}", SpacePlots.Surface(value, lo, hi), live));
+        }
+        else
+        {
+            var (svg, levels) = SpacePlots.Contour(value, lo, hi);
+            pods.Add(Pod.Plot($"Level lines for x and y from {lo:0.###} to {hi:0.###}", svg));
+            pods.Add(Pod.Note("Levels, from blue to red", string.Join(", ", levels.Select(Format))));
+        }
+        return Card(input, intent, "z = " + f.ToLatex(), pods);
+    }
+
+    private QueryResult VectorFieldQuery(string input, Intent intent)
+    {
+        var body = intent.Operands[0];
+        var range = TakeRange(ref body);
+        if (body.StartsWith('(') && body.EndsWith(')') && Items(body[1..^1]).Count == 2) body = body[1..^1];
+        var parts = Items(body);
+        if (parts.Count != 2) throw new InputException("A vector field needs two components, for example: vectorfield -y, x.");
+        var f = parts.Select(_parser.Parse).ToList();
+        var (lo, hi) = range ?? DefaultSquare(f);
+        if (!(hi > lo)) throw new InputException("The range needs from < to.");
+        var svg = SpacePlots.Vectors(DoubleEvaluator.Compile(f[0], "x", "y"), DoubleEvaluator.Compile(f[1], "x", "y"), lo, hi);
+        string head = $@"F(x, y) = \left({f[0].ToLatex()},\; {f[1].ToLatex()}\right)";
+        return Card(input, intent, head, [Pod.Plot("Vector field", svg)]);
+    }
+
     private QueryResult GraphQuery(string input, Intent intent)
     {
         bool directed = intent.Variable == "directed";
