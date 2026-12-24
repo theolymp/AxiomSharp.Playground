@@ -9,8 +9,9 @@ entirely client-side (Blazor WebAssembly, .NET 10): no server, so it can be host
   `sum k^2 from k = 1 to 10`, `sum 2^n/n! from n = 0 to infinity` (finite sums exactly, infinite series with a convergence test),
   `sum k^2 from k = 1 to n` or `sum(k, k, 1, n)` (a closed form for polynomials, powers such as `2^k` or `x^k`, their products and
   telescoping sums such as `1/(k(k+1))` or `k k!`, with the conditions of validity and the special cases such as `x = 1`; a few periodic
-  terms such as `cos(pi k)` are solved with the Z-transform), `product (1 - 1/k^2) from k = 2 to 10` or `product(k, k, 1, 5)` (finite products; infinite
-  products and symbolic upper bounds are not available), `taylor series of e^x at 0 to order 5`, `solve x + y = 3, x - y = 1` (a system of equations),
+  terms such as `cos(pi k)` are solved with the Z-transform), `product (1 - 1/k^2) from k = 2 to 10` or `product(k, k, 1, 5)` (finite products),
+  `product (2k-1)/(2k) from k = 1 to n` (a closed form with factorials or gamma values and its conditions),
+  `product (1 - 1/(4k^2)) from k = 1 to infinity` (convergence and exact value for rational factors), `taylor series of e^x at 0 to order 5`, `solve x + y = 3, x - y = 1` (a system of equations),
   `det [[1, 2], [3, 4]]`, `inverse [[1, 2], [3, 4]]`, `eigenvalues [[2, 1], [1, 2]]` (matrices),
   `[[1, 2], [3, 4]] * [[0, 1], [1, 0]]`, `[[1, 1], [0, 1]]^5`, `inverse([[a, b], [c, d]]) * [[1], [2]]`, `det([[1, 2], [3, 4]])^2`
   (matrix arithmetic: `+ - * / ^`, parentheses, `^T`, det, inverse, transpose, trace, rank, rref; `det A^2` is det(A^2)),
@@ -141,7 +142,7 @@ maps do not apply in workers, so the worker and the page use relative URLs only 
 
 * IntelliSense (Roslyn completion service) in the cell editor.
 * Domains and guards in the symbol table (it lists names, types and values only), embeddable "try it" links for the AxiomSharp docs.
-* Infinite products and products with a symbolic upper bound in the formula line (they need library support).
+* Infinite products of factors other than rational functions, and parameters in infinite products (they need library support).
 * Trimming once the library is trim-safe.
 
 ## License

@@ -526,6 +526,8 @@ public sealed class QueryEngine(IFormulaParser? parser = null)
 
     private QueryResult Product(string input, Intent intent)
     {
+        // gamma values in results are evaluated by AdvancedFunctions
+        AxiomSharp.AdvancedFunctions.SpecialFunctionRegistration.EnsureRegistered();
         string text = intent.Operands[0];
         if (text.Contains("..", StringComparison.Ordinal) || text.Contains('…'))
             throw new InputException("Give the general factor, not dots: product k from k = 1 to 10.");
@@ -533,11 +535,15 @@ public sealed class QueryEngine(IFormulaParser? parser = null)
         var names = factor.GetVariables();
         string name = intent.Variable ?? new[] { "n", "k", "i", "j", "m" }.FirstOrDefault(names.Contains)
             ?? (names.Count == 1 ? names.First() : names.IsEmpty ? "n" : throw new InputException("Say which variable runs, for example: product ... from k = 1 to 10."));
-        if (InfinitySign(intent.Upper!) != 0)
-            throw new InputException("Infinite products are not supported: AxiomSharp has no convergence test or closed forms for them.");
+        int infinity = InfinitySign(intent.Upper!);
+        if (infinity < 0) throw new InputException("A product runs upwards: give a whole number, a letter such as n or infinity as the upper bound.");
         int from = IntegerBound(intent.Lower!);
-        if (SymbolicBound(intent.Upper!, name) is not null)
-            throw new InputException("A product with a symbolic upper bound is not supported: AxiomSharp has no closed forms for products. Give a whole number.");
+        string shown = ExpressionDisplay.Operand(factor);
+        if (factor is AddExpression or SubtractExpression) shown = $@"\left({shown}\right)";
+        string Head(string upper) => $@"\prod_{{{name}={from}}}^{{{upper}}} {shown}";
+        if (infinity > 0) return InfiniteProductCard(input, intent, factor, name, from, Head(@"\infty"));
+        if (SymbolicBound(intent.Upper!, name) is { } last)
+            return ClosedFormProduct(input, intent, factor, name, from, last, Head(last.ToLatex()));
         int to = IntegerBound(intent.Upper!);
         long count = Math.Max(0L, (long)to - from + 1);
         bool symbolic = names.Any(n => n != name);
@@ -558,10 +564,118 @@ public sealed class QueryEngine(IFormulaParser? parser = null)
         }
         var total = rest is null || numbers.IsZero ? Expression.Constant(numbers)
             : numbers == Rational.One ? rest : (Expression.Constant(numbers) * rest).Simplify();
-        string head = $@"\prod_{{{name}={from}}}^{{{to}}} {ExpressionDisplay.Operand(factor)}";
+        string head = Head(to.ToString(CultureInfo.InvariantCulture));
         var pods = new List<Pod> { Pod.Math("Product", $"{head} = {total.ToLatex()}") };
         AddNumeric(pods, total);
         pods.Add(Pod.Note("Method", $"Multiplied exactly, factor by factor ({count} {(count == 1 ? "factor" : "factors")})."));
+        return WithFactorialSigns(Card(input, intent, head, pods));
+    }
+
+    private const string CoveredProducts = "Closed forms exist here for factors that are a rational function of the index "
+        + "with rational zeros and poles, such as k, 1 - 1/k^2 or (2k - 1)/(2k), times constants and powers such as 2^k.";
+
+    // the factor as written comes first, so that a pole is not cancelled away; unreduced constants such as k + 1/2 need Simplify
+    private static T? OrSimplified<T>(Expression factor, Func<Expression, T?> evaluate) where T : class
+        => evaluate(factor) ?? evaluate(factor.Simplify());
+
+    private QueryResult ClosedFormProduct(string input, Intent intent, Expression factor, string name, int from, Expression last, string head)
+    {
+        if (Math.Abs((long)from) > MaxOffset)
+            throw new InputException($"With a symbolic upper bound the product starts between -{MaxOffset} and {MaxOffset}.");
+        bool parameters = factor.GetVariables().Any(n => n != name);
+        ClosedProduct? product;
+        Derivation steps;
+        try
+        {
+            var captured = Steps.Capture(() => OrSimplified(factor, f => FiniteProducts.ClosedForm(f, Expression.Variable(name), from, Expression.Variable(UpperName))));
+            product = captured.Value;
+            steps = captured.Steps;
+        }
+        catch (ArgumentException ex)
+        {
+            throw new InputException($"There is no closed form here. {ex.Message.TrimEnd('.')}.");
+        }
+        if (product is null)
+            throw new InputException($"AxiomSharp has no closed form for this product with a symbolic upper bound. {CoveredProducts}");
+        CheckAgainstFactors(product, factor, name, from);
+
+        var bound = last.GetVariables().First();
+        var total = product.Value.Substitute(UpperName, last);
+        if (last is not VariableExpression) total = total.Simplify();
+        var pods = new List<Pod> { Pod.Math("Closed form", $"{head} = {total.ToLatex()}") };
+
+        var offset = (last - Expression.Variable(bound)).Simplify();
+        var lowest = (Expression.Constant(new Rational(product.ValidFrom)) - offset).Simplify();
+        var conditions = new List<string> { $@"{bound} \ge {lowest.ToLatex()}" };
+        var denominators = new List<Expression>();
+        Denominators(total, denominators);
+        // factorials and gamma values are never 0
+        conditions.AddRange(denominators.Distinct()
+            .Where(d => d is not FunctionExpression && d.GetVariables().Any(n => n != bound))
+            .Select(d => $@"{d.ToLatex()} \ne 0"));
+        pods.Add(Pod.Math("Valid for", string.Join(@",\quad ", conditions)));
+        if (product.ValidFrom > from - 1)
+            pods.Add(Pod.Note("Zero factor", $"The factor is 0 at {name} = {product.ValidFrom}, so every product that reaches it is 0."));
+        if (parameters)
+            pods.Add(Pod.Note("Parameters", $"Letters other than {name} are parameters. The formula holds for values at which every factor is defined and no negative power of 0 occurs."));
+        pods.Add(Pod.Note("Method", "Exact multiplication by AxiomSharp: gamma quotients, factorials and Faulhaber's formula for powers."));
+        AddSteps(pods, steps);
+        return WithFactorialSigns(Card(input, intent, head, pods));
+    }
+
+    // without parameters the closed form is compared with the factors multiplied one by one, where it can be computed exactly
+    private static void CheckAgainstFactors(ClosedProduct product, Expression factor, string name, int from)
+    {
+        if (factor.GetVariables().Any(n => n != name) || product.ValidFrom > 500) return;
+        var direct = Rational.One;
+        for (int m = from - 1; m < product.ValidFrom + 6; m++)
+        {
+            if (m >= from)
+            {
+                if (TermAt(factor, name, m) is not ConstantExpression next) return;
+                direct *= next.Value;
+            }
+            if (m >= product.ValidFrom && TermAt(product.Value, UpperName, m) is ConstantExpression c && c.Value != direct)
+                throw new InputException("The closed form AxiomSharp returned did not agree with multiplying the factors, so it is not shown.");
+        }
+    }
+
+    private QueryResult InfiniteProductCard(string input, Intent intent, Expression factor, string name, int from, string head)
+    {
+        if (factor.GetVariables().Any(n => n != name)) throw new InputException("An infinite product may only contain the product variable.");
+        InfiniteProduct? product;
+        Derivation steps;
+        try
+        {
+            var captured = Steps.Capture(() => OrSimplified(factor, f => InfiniteProducts.Evaluate(f, Expression.Variable(name), from)));
+            product = captured.Value;
+            steps = captured.Steps;
+        }
+        catch (ArgumentException ex)
+        {
+            throw new InputException($"The product cannot be evaluated. {ex.Message.TrimEnd('.')}.");
+        }
+        if (product is null)
+            throw new InputException($"AxiomSharp decides infinite products only for factors that are a rational function of {name} with rational coefficients, such as 1 - 1/{name}^2.");
+
+        var pods = new List<Pod>();
+        var behaviour = product.Behaviour switch
+        {
+            ProductBehaviour.Converges => "The product converges: the partial products tend to a limit other than 0.",
+            ProductBehaviour.ZeroFactor => "A factor is 0, so all partial products from there on are 0.",
+            ProductBehaviour.DivergesToZero => "No factor is 0, but the partial products tend to 0: the product diverges to 0.",
+            ProductBehaviour.DivergesToInfinity => "The product diverges: the modulus of the partial products grows without bound.",
+            _ => "The product diverges: the partial products alternate in sign and have no limit.",
+        };
+        if (product.Value is { } value)
+        {
+            pods.Add(Pod.Math("Value of the product", $"{head} = {value.ToLatex()}"));
+            AddNumeric(pods, value);
+        }
+        else if (product.Behaviour == ProductBehaviour.Converges)
+            pods.Add(Pod.Note("Value of the product", "The product converges, but no exact value is available: it needs rational zeros and poles."));
+        pods.Add(Pod.Note("Convergence", behaviour));
+        AddSteps(pods, steps);
         return WithFactorialSigns(Card(input, intent, head, pods));
     }
 
@@ -584,15 +698,41 @@ public sealed class QueryEngine(IFormulaParser? parser = null)
     // the library typesets factorial as a named function; show it as n!
     private static QueryResult WithFactorialSigns(QueryResult r)
     {
-        static string? Signs(string? latex) => latex is null ? null
-            : System.Text.RegularExpressions.Regex.Replace(
-                System.Text.RegularExpressions.Regex.Replace(latex, @"\\operatorname\{factorial\} ?([a-z]|\d+)", "$1!"),
-                @"\\operatorname\{factorial\} ?(\\left\(.*?\\right\))", "$1!");
         return r with
         {
             InterpretationLatex = Signs(r.InterpretationLatex),
             Pods = [.. r.Pods.Select(p => p.Kind == PodKind.Math ? p with { Latex = Signs(p.Latex), Typst = TypstSource.FromLatex(Signs(p.Latex)) } : p)],
         };
+    }
+
+    // \operatorname{factorial} of a letter, a number or a bracket (which may hold brackets itself) becomes n!, gamma becomes \Gamma
+    private static string? Signs(string? latex)
+    {
+        if (latex is null) return null;
+        latex = latex.Replace(@"\operatorname{gamma}", @"\Gamma", StringComparison.Ordinal);
+        const string Name = @"\operatorname{factorial}";
+        for (int at; (at = latex.LastIndexOf(Name, StringComparison.Ordinal)) >= 0;)
+        {
+            int start = at + Name.Length;
+            while (start < latex.Length && latex[start] == ' ') start++;
+            int end = start;
+            if (string.CompareOrdinal(latex, start, @"\left(", 0, 6) == 0)
+            {
+                for (int depth = 0; end < latex.Length;)
+                {
+                    if (string.CompareOrdinal(latex, end, @"\left(", 0, 6) == 0) { depth++; end += 6; }
+                    else if (string.CompareOrdinal(latex, end, @"\right)", 0, 7) == 0) { end += 7; if (--depth == 0) break; }
+                    else end++;
+                }
+            }
+            else
+            {
+                while (end < latex.Length && char.IsAsciiLetterOrDigit(latex[end])) end++;
+            }
+            if (end == start) break;
+            latex = latex[..at] + latex[start..end] + "!" + latex[end..];
+        }
+        return latex;
     }
 
     private static Expression TermAt(Expression term, string name, int k)
@@ -617,7 +757,7 @@ public sealed class QueryEngine(IFormulaParser? parser = null)
         => InfinitySign(text) == 0 && _parser.Parse(text).Simplify() is ConstantExpression { Value: var r } && r.Denominator == 1
             && r.Numerator >= -1_000_000_000 && r.Numerator <= 1_000_000_000
             ? (int)r.Numerator
-            : throw new InputException("The lower bound of a sum or product is a whole number; the upper one is a whole number, for a sum also a letter such as n or infinity.");
+            : throw new InputException("The lower bound of a sum or product is a whole number; the upper one is a whole number, also a letter such as n or infinity.");
 
     private QueryResult Differentiate(string input, Intent intent)
     {

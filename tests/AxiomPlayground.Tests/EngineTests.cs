@@ -159,6 +159,46 @@ public class EngineTests
     }
 
     [Theory]
+    [InlineData("product k from k = 1 to n", "n!")]
+    [InlineData("product (1 - 1/k^2) from k = 2 to n", @"\left(1 - \frac{1}{k^{2}}\right)")]
+    [InlineData("product k+1/2 from k = 1 to n", "!")]
+    [InlineData("product (2k-1)/(2k) from k = 1 to n", @"\left(2 n\right)!")]
+    [InlineData("product 3k+1 from k = 1 to n", @"\Gamma")]
+    [InlineData("product x^k from k = 1 to n", "x^{")]
+    [InlineData("product (k-3)/k from k = 1 to n", "= 0")]
+    [InlineData("product k from k = 1 to n - 1", "!")]
+    public void ProductWithSymbolicUpperBound(string input, string expected)
+    {
+        var r = _engine.Run(input);
+        Assert.False(r.IsError, r.Error);
+        Assert.Contains(expected, r.Pods[0].Latex);
+        Assert.DoesNotContain("operatorname", r.Pods[0].Latex);
+        Assert.DoesNotContain("q_upper", string.Join(" ", r.Pods.Select(p => p.Latex)));
+        Assert.NotNull(r.Pods[0].Typst);
+        Assert.Contains(r.Pods, p => p.Title == "Valid for");
+    }
+
+    [Theory]
+    [InlineData("product (1 - 1/k^2) from k = 2 to infinity", @"\frac{1}{2}", "converges")]
+    [InlineData("product (1 - 1/(4k^2)) from k = 1 to infinity", @"\pi", "converges")]
+    [InlineData("product k(5k+3)/((5k+1)(5k+2)/5) from k = 1 to infinity", @"\Gamma", "converges")]
+    [InlineData("product (1 - 4/k^2) from k = 1 to infinity", "= 0", "A factor is 0")]
+    [InlineData("product (1 + 1/k^2) from k = 1 to infinity", null, "no exact value")]
+    [InlineData("product (1 + 1/k) from k = 1 to infinity", null, "grows without bound")]
+    [InlineData("product (k+1)/(2k+1) from k = 1 to infinity", "= 0", "diverges to 0")]
+    [InlineData("product -(k^2+1)/k^2 from k = 1 to infinity", null, "alternate in sign")]
+    public void InfiniteProductValues(string input, string? value, string note)
+    {
+        var r = _engine.Run(input);
+        Assert.False(r.IsError, r.Error);
+        Assert.Contains(note, string.Join("\n", r.Pods.Select(p => p.Text)));
+        var pod = r.Pods.FirstOrDefault(p => p.Kind == PodKind.Math && p.Title == "Value of the product");
+        if (value is null) { Assert.Null(pod); return; }
+        Assert.Contains(value, pod!.Latex);
+        Assert.NotNull(pod.Typst);
+    }
+
+    [Theory]
     [InlineData("sum(k, k, 1, n)", @"\frac{1}{2} n \left(n + 1\right)")]
     [InlineData("sum k^2 from k = 1 to n", @"\frac{1}{3} n")]
     [InlineData("sum_{k=0}^{n} 2^k", @"2^{n + 1} - 1")]
@@ -257,8 +297,11 @@ public class EngineTests
     [InlineData("sum k! from k = 1 to n", "no closed form")]
     [InlineData("sum sin(a k) from k = 1 to n", "no closed form")]
     [InlineData("sum k from 1 to 2n", "possibly plus a whole number")]
-    [InlineData("product k from k = 1 to n", "symbolic upper bound")]
-    [InlineData("product (1 - 1/k^2) from k = 2 to infinity", "Infinite products")]
+    [InlineData("product k^2 + 1 from k = 1 to n", "no closed form")]
+    [InlineData("product 1/(k-3) from k = 1 to n", "no closed form")]
+    [InlineData("product 2^k from k = 1 to infinity", "rational function")]
+    [InlineData("product (1 + x/k) from k = 1 to infinity", "only contain the product variable")]
+    [InlineData("product 1/(k-3) from k = 1 to infinity", "cannot be evaluated")]
     [InlineData("product k", "range")]
     [InlineData("product 1/k from 0 to 3", "not defined at k = 0")]
     [InlineData("product k from 1 to 5000", "at most")]

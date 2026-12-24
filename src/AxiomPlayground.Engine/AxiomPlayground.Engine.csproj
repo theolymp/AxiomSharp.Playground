@@ -13,5 +13,6 @@
     <PackageReference Include="AxiomSharp.Control" />
     <PackageReference Include="AxiomSharp.GraphTheory" />
     <PackageReference Include="AxiomSharp.Combinatorics" />
+    <PackageReference Include="AxiomSharp.AdvancedFunctions" />
   </ItemGroup>
 </Project>

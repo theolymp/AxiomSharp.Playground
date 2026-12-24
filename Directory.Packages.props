@@ -4,6 +4,7 @@
     <AxiomSharpVersion>0.1.0-alpha</AxiomSharpVersion>
   </PropertyGroup>
   <ItemGroup>
+    <PackageVersion Include="AxiomSharp.AdvancedFunctions" Version="$(AxiomSharpVersion)" />
     <PackageVersion Include="AxiomSharp.Core" Version="$(AxiomSharpVersion)" />
     <PackageVersion Include="AxiomSharp.Calculus" Version="$(AxiomSharpVersion)" />
     <PackageVersion Include="AxiomSharp.LinearAlgebra" Version="$(AxiomSharpVersion)" />
