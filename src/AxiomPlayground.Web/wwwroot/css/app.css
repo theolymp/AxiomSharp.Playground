@@ -33,6 +33,7 @@ html, body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.5
 .formula { flex: 1; font: 1.15rem var(--mono); padding: .8rem 1rem; border-radius: .7rem; border: 1.5px solid var(--line); background: var(--panel); color: var(--ink); min-width: 0; }
 .formula:focus, .code:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
 .hint { color: var(--muted); font-size: .88rem; margin: .6rem 0 1rem; }
+details.hint summary { cursor: pointer; }
 code { font-family: var(--mono); background: var(--code); padding: .05rem .3rem; border-radius: .25rem; font-size: .9em; }
 .card { background: var(--panel); border: 1px solid var(--line); border-radius: .9rem; padding: 1rem 1.2rem; margin-top: 1rem; }
 .card-error { border-color: var(--warn); }
