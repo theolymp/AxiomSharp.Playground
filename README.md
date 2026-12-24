@@ -67,6 +67,10 @@ the other pictures are static SVG. Long formulas, code and results scroll inside
 The Examples page has a search field, topic filters and preview pictures. The pictures are files in
 `wwwroot/thumbs`; after adding or changing a visual example, rewrite them with `WRITE_THUMBNAILS=1 dotnet test`.
 
+The page follows `prefers-color-scheme`. Pictures take their colours from CSS variables (series colours `--s0` to `--s5`);
+the thumbnails carry the same values in an embedded style, and the library's Karnaugh map colours are overridden in dark mode.
+At widths up to 600px the header is compact and the input has its own line.
+
 ## Build
 
 AxiomSharp is consumed as NuGet packages from a local feed (`local-feed/`, not committed; see `nuget.config`).

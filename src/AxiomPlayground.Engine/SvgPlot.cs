@@ -10,7 +10,8 @@ public sealed record Curve(string Label, Func<double, double> Function);
 public static class SvgPlot
 {
     private static int _counter;
-    private static readonly string[] Colors = ["#1f6fb2", "#c2410c", "#15803d", "#7e22ce", "#b45309", "#0f766e"];
+    /// <summary>Series colours: CSS variables the page sets per colour scheme, with the light values as fallback.</summary>
+    internal static readonly string[] Colors = ["var(--s0,#1f6fb2)", "var(--s1,#c2410c)", "var(--s2,#15803d)", "var(--s3,#7e22ce)", "var(--s4,#b45309)", "var(--s5,#0f766e)"];
 
     private const int LegendRow = 20, LegendLength = 64;
 
@@ -98,7 +99,7 @@ public static class SvgPlot
                 pen = true;
                 prev = y;
             }
-            sb.Append($"<path d=\"{d}\" fill=\"none\" stroke=\"{Colors[s % Colors.Length]}\" stroke-width=\"2\" stroke-linejoin=\"round\"/>");
+            sb.Append($"<path d=\"{d}\" fill=\"none\" style=\"stroke:{Colors[s % Colors.Length]}\" stroke-width=\"2\" stroke-linejoin=\"round\"/>");
         }
         overlay?.Invoke(sb, SX, SY);
         sb.Append("</g>");
@@ -111,7 +112,7 @@ public static class SvgPlot
                 double ly = height + 14 + s * LegendRow;
                 var label = curves[s].Label;
                 var shown = label.Length > LegendLength ? label[..(LegendLength - 1)] + "\u2026" : label;
-                sb.Append($"<line x1=\"{left + 10}\" y1=\"{F(ly - 4)}\" x2=\"{left + 28}\" y2=\"{F(ly - 4)}\" stroke=\"{Colors[s % Colors.Length]}\" stroke-width=\"2\"/>");
+                sb.Append($"<line x1=\"{left + 10}\" y1=\"{F(ly - 4)}\" x2=\"{left + 28}\" y2=\"{F(ly - 4)}\" style=\"stroke:{Colors[s % Colors.Length]}\" stroke-width=\"2\"/>");
                 sb.Append($"<text x=\"{left + 34}\" y=\"{F(ly)}\" class=\"plot-legend\"><title>{System.Net.WebUtility.HtmlEncode(label)}</title>{System.Net.WebUtility.HtmlEncode(shown)}</text>");
             }
         sb.Append("</svg>");

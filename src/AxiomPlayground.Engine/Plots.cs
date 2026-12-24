@@ -96,7 +96,7 @@ internal static class Plots
     {
         if (!(xMax > xMin) || !(yMax > yMin)) throw new ArgumentException("The plot range must have max > min.");
         const int columns = 23, rows = 15;
-        string[] colors = ["#1f6fb2", "#c2410c", "#15803d", "#7e22ce", "#b45309", "#0f766e"];
+        var colors = SvgPlot.Colors;
         static string F(double v) => v.ToString("0.##", CultureInfo.InvariantCulture);
 
         void Overlay(StringBuilder sb, Func<double, double> sx, Func<double, double> sy)
@@ -126,8 +126,8 @@ internal static class Plots
             for (int s = 0; s < curves.Count; s++)
             {
                 var path = string.Concat(curves[s].Select((p, k) => (k == 0 ? "M" : "L") + F(sx(p.X)) + " " + F(sy(p.Y))));
-                sb.Append($"<path d=\"{path}\" fill=\"none\" stroke=\"{colors[s % colors.Length]}\" stroke-width=\"2\" class=\"field-curve\"/>");
-                sb.Append($"<circle cx=\"{F(sx(starts[s].X))}\" cy=\"{F(sy(starts[s].Y))}\" r=\"3.5\" fill=\"{colors[s % colors.Length]}\"/>");
+                sb.Append($"<path d=\"{path}\" fill=\"none\" style=\"stroke:{colors[s % colors.Length]}\" stroke-width=\"2\" class=\"field-curve\"/>");
+                sb.Append($"<circle cx=\"{F(sx(starts[s].X))}\" cy=\"{F(sy(starts[s].Y))}\" r=\"3.5\" style=\"fill:{colors[s % colors.Length]}\"/>");
             }
         }
 

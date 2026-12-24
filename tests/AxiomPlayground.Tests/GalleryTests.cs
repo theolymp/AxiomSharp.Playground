@@ -7,8 +7,9 @@ namespace AxiomPlayground.Tests;
 public class GalleryTests
 {
     // the embedded style stands in for the page's stylesheet, which an <img> cannot use
-    private const string Style = "<style>:root{--f:#fffdf8;--g:#e6e0d0;--a:#6b7777;--i:#1d2a2a;--c:#0f5c5c}"
-        + "@media(prefers-color-scheme:dark){:root{--f:#1b2a29;--g:#2b3f3d;--a:#93a8a4;--i:#e8efec;--c:#5fc4b4}}"
+    private const string Style = "<style>:root{--f:#fffdf8;--g:#e6e0d0;--a:#6b7777;--i:#1d2a2a;--c:#0f5c5c}svg{color:var(--i)}"
+        + "@media(prefers-color-scheme:dark){:root{--f:#1b2a29;--g:#2b3f3d;--a:#93a8a4;--i:#e8efec;--c:#5fc4b4;--s0:#6cb4f0;--s1:#fb923c;--s2:#4ade80;--s3:#c99bff;--s4:#fbbf24;--s5:#2dd4bf}"
+        + "[stroke='#0072B2']{stroke:#56b4e9}[stroke='#D55E00']{stroke:#ff8a3d}[stroke='#009E73']{stroke:#2fd3a5}}"
         + ".plot-frame{fill:var(--f);stroke:var(--a)}.plot-grid{stroke:var(--g)}.plot-axis{stroke:var(--a);stroke-width:2}"
         + ".plot-tick,.plot-legend,.plot-title{display:none}.field-mark{stroke:var(--a);stroke-width:2;fill:none}"
         + ".graph-edge{stroke:var(--a);stroke-width:2;fill:none}.graph-head{fill:var(--a)}.graph-edge.hi{stroke:var(--c);stroke-width:5}"

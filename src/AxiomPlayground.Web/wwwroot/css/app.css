@@ -1,4 +1,6 @@
 :root {
+  color-scheme: light dark;
+  --s0: #1f6fb2; --s1: #c2410c; --s2: #15803d; --s3: #7e22ce; --s4: #b45309; --s5: #0f766e;
   --bg: #f6f3ec; --panel: #fffdf8; --ink: #1d2a2a; --muted: #5d6b6b; --line: #ddd6c6;
   --accent: #0f5c5c; --accent-ink: #ffffff; --warn: #9a3412; --code: #f0ebdd;
   --plot-grid: #e6e0d0; --plot-axis: #6b7777; --plot-frame: #fffdf8;
@@ -10,7 +12,12 @@
     --bg: #14201f; --panel: #1b2a29; --ink: #e8efec; --muted: #93a8a4; --line: #2f4543;
     --accent: #5fc4b4; --accent-ink: #0b1c1a; --warn: #fdba74; --code: #14201f;
     --plot-grid: #2b3f3d; --plot-axis: #93a8a4; --plot-frame: #1b2a29;
+    --s0: #6cb4f0; --s1: #fb923c; --s2: #4ade80; --s3: #c99bff; --s4: #fbbf24; --s5: #2dd4bf;
   }
+  /* the Karnaugh map comes from the library with fixed colours; these are their lighter partners */
+  :is(.plot, .picture) [stroke="#0072B2"] { stroke: #56b4e9; }
+  :is(.plot, .picture) [stroke="#D55E00"] { stroke: #ff8a3d; }
+  :is(.plot, .picture) [stroke="#009E73"] { stroke: #2fd3a5; }
 }
 * { box-sizing: border-box; }
 html, body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.5 system-ui, "Segoe UI", sans-serif; }
@@ -57,10 +64,12 @@ code { font-family: var(--mono); background: var(--code); padding: .05rem .3rem;
 .steps { margin: .5rem 0 0; padding-left: 0; list-style: none; }
 .steps li { margin: .25rem 0; }
 .steps .step-no { display: inline-block; min-width: 2.6rem; color: var(--accent, #5fc4b0); font-variant-numeric: tabular-nums; }
-.steps li[class^="depth-"]:not(.depth-0) { border-left: 2px solid rgba(255,255,255,.12); padding-left: .5rem; }
+.steps li[class^="depth-"]:not(.depth-0) { border-left: 2px solid var(--line); padding-left: .5rem; }
 .step-text { margin-right: .6rem; }
 details summary { cursor: pointer; color: var(--accent); }
 .plot svg { width: 100%; height: auto; max-width: 42rem; }
+/* the Karnaugh map has no class and is small: do not blow it up */
+.plot svg:not([class]) { max-width: 26rem; }
 .live svg { display: block; width: 100%; touch-action: pan-y; cursor: crosshair; user-select: none; -webkit-user-select: none; outline: none; }
 .live svg:focus-visible { outline: 2px solid var(--accent); }
 .live-bar { display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; margin: .3rem 0; }
@@ -137,6 +146,7 @@ details summary { cursor: pointer; color: var(--accent); }
 .boot-mark { width: 4rem; height: 4rem; color: var(--accent); animation: pulse 1.4s ease-in-out infinite; }
 @keyframes pulse { 50% { opacity: .35; } }
 #blazor-error-ui { background: #fde2e1; color: #7f1d1d; bottom: 0; display: none; left: 0; padding: .6rem 1.2rem; position: fixed; width: 100%; z-index: 1000; }
+#blazor-error-ui a { color: inherit; }
 #blazor-error-ui .dismiss { cursor: pointer; position: absolute; right: .75rem; top: .5rem; }
 
 /* expression tree viewer */
@@ -153,7 +163,7 @@ details summary { cursor: pointer; color: var(--accent); }
 .symbols { margin-top: 1.2rem; }
 .symbols > summary { cursor: pointer; font-weight: 600; }
 .sym-table { border-collapse: collapse; width: 100%; font-size: 0.9rem; margin-top: 0.4rem; }
-.sym-table th, .sym-table td { text-align: left; padding: 0.2rem 0.6rem; border-bottom: 1px solid rgba(0, 0, 0, 0.08); vertical-align: middle; }
+.sym-table th, .sym-table td { text-align: left; padding: 0.2rem 0.6rem; border-bottom: 1px solid var(--line); vertical-align: middle; }
 .sym-builtin { opacity: 0.75; }
 .sym-text { white-space: pre-wrap; word-break: break-word; }
 .sym-table th, .sym-table td { overflow-wrap: normal; }

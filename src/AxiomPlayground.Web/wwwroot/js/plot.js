@@ -1,7 +1,7 @@
 // Function plots that are zoomed, panned, read out and re-evaluated in the page. The formulas arrive as postfix programs.
 (function () {
   "use strict";
-  const colors = ["#1f6fb2", "#c2410c", "#15803d", "#7e22ce", "#b45309", "#0f766e"];
+  const colors = ["#1f6fb2", "#c2410c", "#15803d", "#7e22ce", "#b45309", "#0f766e"].map((c, i) => `var(--s${i},${c})`);
   const binary = {
     "+": (a, b) => a + b, "-": (a, b) => a - b, "*": (a, b) => a * b, "/": (a, b) => a / b, "^": (a, b) => Math.pow(a, b),
   };
@@ -243,7 +243,7 @@
           d += (move ? "M" : "L") + sx(x).toFixed(2) + " " + Math.max(-1e5, Math.min(1e5, sy(y))).toFixed(2);
           prev = y;
         }
-        s += `<path d="${d}" fill="none" stroke="${colors[i % colors.length]}" stroke-width="2" stroke-linejoin="round"/>`;
+        s += `<path d="${d}" fill="none" style="stroke:${colors[i % colors.length]}" stroke-width="2" stroke-linejoin="round"/>`;
       });
       let text = "";
       if (cursor !== null && cursor >= view.x0 && cursor <= view.x1) {
@@ -251,7 +251,7 @@
         text = `<span>${esc(plot.variable)} = ${num(cursor)}</span>`;
         fs.forEach((f, i) => {
           const y = f(cursor, 0, params);
-          if (Number.isFinite(y)) s += `<circle cx="${sx(cursor)}" cy="${sy(y)}" r="4" fill="${colors[i % colors.length]}"/>`;
+          if (Number.isFinite(y)) s += `<circle cx="${sx(cursor)}" cy="${sy(y)}" r="4" style="fill:${colors[i % colors.length]}"/>`;
           text += `<span style="color:${colors[i % colors.length]}">${num(y)}</span>`;
         });
       }
