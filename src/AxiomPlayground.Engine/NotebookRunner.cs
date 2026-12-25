@@ -338,6 +338,10 @@ public sealed class NotebookRunner
     private static string AsMember(LocalFunctionStatementSyntax fn)
         => (fn.Modifiers.Any(SyntaxKind.StaticKeyword) ? "" : "static ") + fn.WithoutLeadingTrivia().ToFullString();
 
+    /// <summary>What a run puts before and after the cell's code, for the language service.</summary>
+    internal static (string Prefix, string Suffix) Frame(IEnumerable<CellResult?>? above)
+        => (Header + Inherit(above).Prelude + RunHeader + "\n", "\n;\nreturn null;\n} }");
+
     private sealed record Inherited(string Prelude, IReadOnlyDictionary<string, object?> Values);
 
     /// <summary>
@@ -475,7 +479,7 @@ public sealed class NotebookRunner
         return sb.ToString();
     }
 
-    private static IReadOnlyList<MetadataReference> References()
+    internal static IReadOnlyList<MetadataReference> References()
     {
         lock (Gate)
         {

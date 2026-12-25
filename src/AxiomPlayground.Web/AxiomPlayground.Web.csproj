@@ -24,6 +24,7 @@
   <PropertyGroup>
     <EngineWorkerProject>$(MSBuildThisFileDirectory)../AxiomPlayground.Worker/AxiomPlayground.Worker.csproj</EngineWorkerProject>
     <EngineWorkerBuildDir>$(MSBuildThisFileDirectory)../AxiomPlayground.Worker/bin/$(Configuration)/net10.0/</EngineWorkerBuildDir>
+    <DocPackProject>$(MSBuildThisFileDirectory)../../tools/DocPack/DocPack.csproj</DocPackProject>
     <EngineWorkerOut>$([MSBuild]::EnsureTrailingSlash('$(PublishDir)'))wwwroot/worker/</EngineWorkerOut>
   </PropertyGroup>
   <Target Name="PublishEngineWorker" AfterTargets="Publish">
@@ -37,6 +38,10 @@
     </ItemGroup>
     <Copy SourceFiles="@(EngineWorkerFramework)" DestinationFiles="@(EngineWorkerFramework->'$(EngineWorkerOut)_framework/%(RecursiveDir)%(Filename)%(Extension)')" />
     <Copy SourceFiles="@(EngineWorkerRoot);@(EngineWorkerScript)" DestinationFolder="$(EngineWorkerOut)" />
+    <!-- the documentation index of the editor assistance, fetched by the worker on the first such request -->
+    <MSBuild Projects="$(DocPackProject)" Targets="Restore" Properties="Configuration=$(Configuration);RestoreDocPack=true" />
+    <MSBuild Projects="$(DocPackProject)" Targets="Build" Properties="Configuration=$(Configuration)" />
+    <Exec Command="dotnet &quot;$(MSBuildThisFileDirectory)../../tools/DocPack/bin/$(Configuration)/net10.0/DocPack.dll&quot; &quot;$(EngineWorkerOut)docs&quot;" />
     <ItemGroup>
       <EngineWorkerAsset Include="$(EngineWorkerOut)**/*" Exclude="$(EngineWorkerOut)assets.txt" />
     </ItemGroup>

@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Writes the documentation index of the editor assistance from the XML files of the packages; run by the publish of the Web project. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable>
+    <CopyDocumentationFilesFromPackages>true</CopyDocumentationFilesFromPackages>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../src/AxiomPlayground.Engine/AxiomPlayground.Engine.csproj" />
+  </ItemGroup>
+</Project>
