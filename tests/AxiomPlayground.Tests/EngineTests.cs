@@ -236,7 +236,7 @@ public class EngineTests
     [InlineData("product (1 - 1/(4k^2)) from k = 1 to infinity", @"\pi", "converges")]
     [InlineData("product k(5k+3)/((5k+1)(5k+2)/5) from k = 1 to infinity", @"\Gamma", "converges")]
     [InlineData("product (1 - 4/k^2) from k = 1 to infinity", "= 0", "A factor is 0")]
-    [InlineData("product (1 + 1/k^2) from k = 1 to infinity", null, "no exact value")]
+    [InlineData("product (1 + 1/k^2) from k = 1 to infinity", @"\sinh", "converges")]
     [InlineData("product (1 + 1/k) from k = 1 to infinity", null, "grows without bound")]
     [InlineData("product (k+1)/(2k+1) from k = 1 to infinity", "= 0", "diverges to 0")]
     [InlineData("product -(k^2+1)/k^2 from k = 1 to infinity", null, "alternate in sign")]
