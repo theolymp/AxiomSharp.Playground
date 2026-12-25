@@ -16,6 +16,8 @@ public sealed class PlaygroundClient(IJSRuntime js)
     private readonly CellLedger _ledger = new();
     private IReadOnlyList<string> _order = [];
     private bool _restoreNeeded;
+    private int _stops;
+    private int _crashes;
     private readonly LanguageQueue _language = new();
 
     /// <summary>Raised when the state of a run, a restore or the busy flags changed.</summary>
@@ -107,6 +109,7 @@ public sealed class PlaygroundClient(IJSRuntime js)
     {
         _order = order.ToList();
         _restoreNeeded = true;
+        _stops++;
         await js.InvokeVoidAsync("axiomWorker.restart");
         _ = RestoreInBackgroundAsync();
     }
@@ -130,6 +133,9 @@ public sealed class PlaygroundClient(IJSRuntime js)
     /// <summary>Replays the successful cells after a Stop (or a crash). Runs under the gate, before the request that follows.</summary>
     private async Task RestoreIfNeededAsync()
     {
+        // a worker that crashed, also while idle, lost the session
+        var crashes = await js.InvokeAsync<int>("axiomWorker.crashes");
+        if (crashes != _crashes) (_crashes, _restoreNeeded) = (crashes, true);
         if (!_restoreNeeded) return;
         _restoreNeeded = false;
         Restoring = true;
@@ -138,9 +144,18 @@ public sealed class PlaygroundClient(IJSRuntime js)
         {
             foreach (var (id, code) in _ledger.ReplayPlan(_order))
             {
+                int stops = _stops;
                 CellResult result;
                 try { result = await SendCellAsync(id, code, _order); }
-                catch (EngineStoppedException) { _restoreNeeded = true; return; } // stopped again: the next request retries
+                catch (EngineStoppedException ex)
+                {
+                    // the next request tries again; a cell that took the worker down is not replayed a second time
+                    _restoreNeeded = true;
+                    if (stops != _stops) return;
+                    _ledger.Record(id, code, false);
+                    CellRestored?.Invoke(id, new CellResult(null, null, "", [ex.Message], TimeSpan.Zero));
+                    return;
+                }
                 _ledger.Record(id, code, result.Succeeded);
                 CellRestored?.Invoke(id, result);
             }

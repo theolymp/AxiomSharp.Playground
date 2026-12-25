@@ -4,6 +4,7 @@
 window.axiomWorker = (() => {
   let worker = null;
   let seq = 0;
+  let crashes = 0; // workers lost without a Stop: the page then replays its cells
   const pending = new Map();
 
   const failAll = reason => {
@@ -23,6 +24,7 @@ window.axiomWorker = (() => {
       if (event.data.id === undefined) {
         // the runtime did not start: report it to the waiting requests and let the next request try again
         stopWorker();
+        crashes++;
         failAll(event.data.text);
         return;
       }
@@ -33,12 +35,14 @@ window.axiomWorker = (() => {
     worker.onerror = event => {
       event.preventDefault();
       stopWorker();
+      crashes++;
       failAll('The engine stopped unexpectedly. Its files may be missing: publish the playground first.');
     };
   };
 
   return {
     start,
+    crashes: () => crashes,
     request(json) {
       start();
       const id = ++seq;

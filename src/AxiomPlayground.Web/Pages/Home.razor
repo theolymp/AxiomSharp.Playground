@@ -53,7 +53,7 @@
         @for (int i = 0; i < _cells.Count; i++)
         {
             int index = i;
-            <NotebookCell Index="index + 1" Assistant="(kind, code, position) => AssistCellAsync(_ids[index], kind, code, position)" Source="@_cells[index]" SourceChanged="s => _cells[index] = s"
+            <NotebookCell @key="_ids[index]" Index="index + 1" Assistant="(kind, code, position) => AssistCellAsync(_ids[index], kind, code, position)" Source="@_cells[index]" SourceChanged="s => _cells[index] = s"
                           Result="@_results[index]" Busy="@(_runningCell == index)" OnStop="Stop"
                           OnRun="() => RunCellAsync(index)" OnRemove="() => RemoveCell(index)" />
         }
