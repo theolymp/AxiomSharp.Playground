@@ -228,3 +228,5 @@ details summary { cursor: pointer; color: var(--accent); }
   .editor-box.formula .cm-editor { font-size: 1rem; }
   .editor-box .cm-completionInfo { max-height: 9rem; }
 }
+.help dt { margin-top: .6rem; }
+.help dd { margin: .1rem 0 0 1rem; }
