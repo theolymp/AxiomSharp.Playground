@@ -41,8 +41,7 @@ entirely client-side (Blazor WebAssembly, .NET 10): no server, so it can be host
 * **Symbols** panel (below the formula line and the notebook cells): the predefined names and every top-level variable and
   local function the notebook cells define, with type, short value (typeset when it is an expression) and defining cell.
   Variables that hold an expression can be used by name in the formula line: after a cell `var f = x * x * Sin(x);`,
-  `derivative of f` differentiates it and the card lists the symbols used. Values are a snapshot from the cell's last run;
-  cells still do not see each other's variables.
+  `derivative of f` differentiates it and the card lists the symbols used. Values are a snapshot from the cell's last run.
 * **Offline use**: the published site installs a service worker (`wwwroot/service-worker.published.js`, shipped as
   `service-worker.js`) that caches every file of the build, listed in the manifest `service-worker-assets.js` that
   `dotnet publish` generates. After one visit the playground starts without a network. The cache name carries the manifest
@@ -155,7 +154,7 @@ strips keywords (`integrate`, `from a to b`, `=`) before the text reaches the pa
 
 * The first cell run takes about a second in the worker (Roslyn metadata setup), later runs a few hundred ms. Stop ends a
   run by terminating the worker; the cells are then replayed in a fresh one (see below).
-* Notebook cells are independent: variables do not carry over from one cell to the next (the Symbols panel only reports them).
+* A changed cell does not re-run the cells below it (see [Shared state between cells](#shared-state-between-cells)).
 * Download size is about 20 MB on the first visit (Roslyn and AxiomSharp, untrimmed).
 * Editor assistance for cells needs the engine worker: during a run it offers nothing.
 * Function plots accept up to four extra letters as sliders (range -5 to 5). Surfaces are painted back to front, so very

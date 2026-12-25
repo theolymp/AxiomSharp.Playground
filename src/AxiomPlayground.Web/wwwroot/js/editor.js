@@ -69,7 +69,7 @@ window.axiomEditor = (() => {
           label: item.label,
           type: ({ method: 'method', command: 'keyword', constant: 'constant' })[item.kind] || item.kind,
           detail: item.overloads > 1 ? `+${item.overloads - 1}` : undefined,
-          boost: -item.rank * 10,
+          boost: [0, -10, -90, -30][item.rank] ?? 0, // own names, AxiomSharp, rest of .NET, keywords
           item,
           info: () => completionInfo(item),
         })),
