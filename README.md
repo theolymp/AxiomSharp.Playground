@@ -201,6 +201,7 @@ maps do not apply in workers, so the worker and the page use relative URLs only 
 
 ## License
 
-MIT, see [LICENSE](LICENSE). KaTeX under `wwwroot/lib/katex` and CodeMirror under `wwwroot/lib/codemirror` keep their own
+MIT, see [LICENSE](LICENSE). The typeface Familjen Grotesk under `wwwroot/fonts` is licensed under the SIL Open Font License 1.1
+(`OFL.txt` next to it). KaTeX under `wwwroot/lib/katex` and CodeMirror under `wwwroot/lib/codemirror` keep their own
 MIT licenses. The AxiomSharp library that the
 playground runs has its own license (Business Source License 1.1, see the library repository).

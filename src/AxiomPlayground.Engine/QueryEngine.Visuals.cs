@@ -135,7 +135,7 @@ public sealed partial class QueryEngine
         }
         var map = MintermList.Match(body.Trim()) is { Success: true } m
             ? KarnaughMap.From(Numbers(m.Groups[1].Value), dontCares, variables)
-            : KarnaughMap.From(BooleanNotation.Parse(body));
+            : KarnaughMap.From(BooleanExpression.Parse(body));
         return Card(input, intent, $"f({string.Join(", ", map.Variables)})",
         [
             Pod.Plot("Karnaugh map", map.ToSvg()),

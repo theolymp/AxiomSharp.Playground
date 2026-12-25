@@ -14,7 +14,7 @@ public class BooleanNotationTests
     [InlineData("a'b + ab'", "a,b", new[] { 1, 2 })]
     [InlineData("(a + b)'", "a,b", new[] { 0 })]
     [InlineData("(a + b)(c + d')", "a,b,c,d", new[] { 4, 6, 7, 8, 10, 11, 12, 14, 15 })]
-    [InlineData("a + 0", "", null)]
+    [InlineData("a + 0", "a", new[] { 1 })]
     [InlineData("a (not b)' + a b", "a,b", new[] { 3 })]
     [InlineData("a''", "a", new[] { 1 })]
     [InlineData("!a'", "a", new[] { 1 })]
@@ -31,10 +31,10 @@ public class BooleanNotationTests
     {
         if (minterms is null)
         {
-            Assert.Throws<FormatException>(() => BooleanNotation.Parse(text));
+            Assert.Throws<FormatException>(() => BooleanExpression.Parse(text));
             return;
         }
-        var map = KarnaughMap.From(BooleanNotation.Parse(text));
+        var map = KarnaughMap.From(BooleanExpression.Parse(text));
         Assert.Equal(variables.Split(','), map.Variables);
         Assert.Equal(minterms, map.Minterms);
     }
@@ -44,5 +44,5 @@ public class BooleanNotationTests
     [InlineData("a +")]
     [InlineData("(a + b")]
     [InlineData("a and or b")]
-    public void RejectsSyntaxErrors(string text) => Assert.Throws<FormatException>(() => BooleanNotation.Parse(text));
+    public void RejectsSyntaxErrors(string text) => Assert.Throws<FormatException>(() => BooleanExpression.Parse(text));
 }

@@ -61,10 +61,12 @@ window.axiomEditor = (() => {
       const previous = context.state.sliceDoc(Math.max(0, word.from - 1), word.from);
       if (!context.explicit && word.from === word.to && (formula || previous !== '.')) return null;
       const reply = await ask('complete', context.state.doc.toString(), context.pos);
+      const typed = context.state.sliceDoc(reply?.completion?.from ?? context.pos, context.pos);
       if (context.aborted || !reply || !reply.completion || !reply.completion.items.length) return null;
       return {
         from: reply.completion.from,
-        validFor: /^[\p{L}\p{N}_]*$/u,
+        // the list holds the names that match the letters typed so far: longer words narrow it, anything else asks again
+        validFor: reply.completion.partial ? undefined : text => text.startsWith(typed) && /^[\p{L}\p{N}_]*$/u.test(text),
         options: reply.completion.items.map(item => ({
           label: item.label,
           type: ({ method: 'method', command: 'keyword', constant: 'constant' })[item.kind] || item.kind,

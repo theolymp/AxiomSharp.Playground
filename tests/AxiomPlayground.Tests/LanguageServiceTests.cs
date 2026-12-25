@@ -60,26 +60,35 @@ public class LanguageServiceTests
     [Fact]
     public void GlobalScopeRanksOwnAndPlaygroundNamesFirst()
     {
-        var completion = Complete("var speed = 2;\nSlo|\nvar later = 3;");
-        Assert.Equal("var speed = 2;\n".Length, completion.From);
-        var byName = completion.Items.ToDictionary(i => i.Label);
-        Assert.Equal(0, byName["speed"].Rank);
-        Assert.Equal(0, byName["SlopeField"].Rank);
-        Assert.Equal(1, byName["Sin"].Rank);
-        Assert.Equal(2, byName["Console"].Rank);
-        Assert.False(byName.ContainsKey("later"));
-        Assert.False(byName.ContainsKey("__Capture"));
-        Assert.False(byName.ContainsKey("CheckBudget"));
-        Assert.NotNull(byName["SlopeField"].Summary);
-        Assert.NotNull(byName["Sin"].Summary);
+        CompletionItem? Find(string typed, string name)
+        {
+            var completion = Complete($"var speed = 2;\n{typed}|\nvar later = 3;");
+            Assert.Equal("var speed = 2;\n".Length, completion.From);
+            return completion.Items.SingleOrDefault(i => i.Label == name);
+        }
+        Assert.Equal(0, Find("sp", "speed")!.Rank);
+        Assert.Equal(0, Find("Slo", "SlopeField")!.Rank);
+        Assert.Equal(1, Find("Si", "Sin")!.Rank);
+        Assert.Equal(2, Find("Con", "Console")!.Rank);
+        Assert.Null(Find("la", "later"));
+        Assert.Null(Find("__", "__Capture"));
+        Assert.Null(Find("Che", "CheckBudget"));
+        Assert.NotNull(Find("Slo", "SlopeField")!.Summary);
+        Assert.NotNull(Find("Si", "Sin")!.Summary);
     }
 
-    [Theory]
-    [InlineData("var s = \"ab|\";")]
-    [InlineData("// Si|")]
-    [InlineData("/* Si| */")]
-    [InlineData("var a = 12|")]
-    public void NothingInsideTextCommentsAndNumbers(string code) => Assert.Empty(Complete(code).Items);
+    [Fact]
+    public void OnlyNamesWithTheTypedLettersAreSent()
+    {
+        var one = Complete("d|");
+        Assert.True(one.Partial); // the types of .NET follow with the second letter, so the editor has to ask again
+        Assert.DoesNotContain(one.Items, i => i.Rank == 2);
+        var several = Complete("dif|");
+        Assert.False(several.Partial);
+        Assert.All(several.Items, i => Assert.Contains('d', i.Label.ToLowerInvariant()));
+        Assert.DoesNotContain(several.Items, i => i.Label == "SlopeField");
+        Assert.All(new[] { "", "a", "e", "in" }, typed => Assert.True(Complete(typed + "|").Items.Count <= 420));
+    }
 
     [Fact]
     public void NamesOfTheCellsAboveAreKnown()

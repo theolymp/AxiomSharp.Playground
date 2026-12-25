@@ -10,7 +10,7 @@ namespace AxiomPlayground.Engine;
 public sealed record CompletionItem(string Label, string Kind, string Detail, int Rank, string? DocId = null, string? Summary = null, int Overloads = 1);
 
 /// <summary>Proposals that replace the text from <see cref="From"/> (an offset into the cell) to the cursor.</summary>
-public sealed record Completion(int From, IReadOnlyList<CompletionItem> Items);
+public sealed record Completion(int From, IReadOnlyList<CompletionItem> Items, bool Partial = false);
 
 /// <summary>One parameter as it appears in a signature.</summary>
 public sealed record ParameterHelp(string Label, string Name);
@@ -97,12 +97,33 @@ public sealed class LanguageService(DocIndex docs)
             symbols = s.Model.LookupSymbols(from);
         }
 
-        var items = symbols.Where(m => Offered(m, s))
+        // signatures and documentation are the expensive part, so only names that match the typed letters get them; the types
+        // of .NET, thousands of them, wait for a second letter
+        var typed = text.ToString(TextSpan.FromBounds(from, s.Position));
+        bool everything = !keywords || typed.Length > 1;
+        var names = symbols.Where(m => Matches(m.Name, typed) && Offered(m, s) && (everything || Rank(m) < 2))
             .GroupBy(m => m.Name, StringComparer.Ordinal)
+            .OrderBy(g => g.Min(Rank))
+            .ThenBy(g => !g.Key.StartsWith(typed, StringComparison.OrdinalIgnoreCase))
+            .ThenBy(g => g.Key, StringComparer.OrdinalIgnoreCase)
+            .ToList();
+        bool partial = !everything || names.Count > MaxItems;
+        var items = names.Take(MaxItems)
             .Select(g => Item(g.OrderBy(Rank).ThenBy(m => (m as IMethodSymbol)?.Parameters.Length ?? 0).ToList()))
             .ToList();
-        if (keywords) items.AddRange(Keywords.Select(k => new CompletionItem(k, "keyword", "", 3)));
-        return new Completion(from - s.Start, [.. items.OrderBy(i => i.Rank).ThenBy(i => i.Label, StringComparer.OrdinalIgnoreCase)]);
+        if (keywords) items.AddRange(Keywords.Where(k => Matches(k, typed)).Select(k => new CompletionItem(k, "keyword", "", 3)));
+        return new Completion(from - s.Start, [.. items.OrderBy(i => i.Rank).ThenBy(i => i.Label, StringComparer.OrdinalIgnoreCase)], partial);
+    }
+
+    private const int MaxItems = 400;
+
+    /// <summary>Whether the typed letters occur in the name in this order, ignoring case (the rule of the editor's own filter).</summary>
+    private static bool Matches(string name, string typed)
+    {
+        int next = 0;
+        foreach (char c in name)
+            if (next < typed.Length && char.ToUpperInvariant(c) == char.ToUpperInvariant(typed[next])) next++;
+        return next == typed.Length;
     }
 
     private static readonly string[] Keywords =
