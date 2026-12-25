@@ -216,6 +216,7 @@ details summary { cursor: pointer; color: var(--accent); }
 .editor-box.code .cm-content { min-height: 4.5em; }
 .editor-box.formula .cm-editor { font-size: 1.15rem; }
 .editor-box.formula .cm-content { padding: .8rem 0; }
+.editor-box.formula .cm-placeholder { max-width: calc(100vw - 5rem); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .explain { align-self: flex-end; font: inherit; font-size: .8rem; color: var(--muted); background: none; border: 0; padding: .2rem .4rem; cursor: pointer; }
 .explain:hover, .explain:focus-visible { color: var(--accent); }
 .editor-box .cm-tooltip { background: var(--panel); color: var(--ink); border: 1px solid var(--line); border-radius: .5rem; box-shadow: 0 6px 24px rgb(0 0 0 / .25); }
