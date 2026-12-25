@@ -11,28 +11,56 @@ const ready = (async () => {
 
 let queue = ready;
 
-// the documentation index (docs/index.json lists the files), fetched before the first language request
+// the documentation index (docs/index.json lists the files), loaded by the warm-up or before the first language request
 const languageOps = ['complete', 'signature', 'info', 'doc'];
-let documented = false;
-async function loadDocs(host) {
-    if (documented) return;
+let docFiles = null; // the files not added yet
+async function loadDocFile(host) {
     const read = async file => {
         const response = await fetch(new URL('./docs/' + file, import.meta.url));
         if (!response.ok) throw new Error(response.statusText);
         return response.text();
     };
+    docFiles ??= JSON.parse(await read('index.json'));
+    if (docFiles.length) {
+        host.AddDocs(await read(docFiles[0]));
+        docFiles.shift();
+    }
+    return docFiles.length > 0;
+}
+async function loadDocs(host) {
     try {
-        for (const file of JSON.parse(await read('index.json'))) host.AddDocs(await read(file));
-        documented = true;
+        while (await loadDocFile(host));
     } catch { /* completion works without documentation; the next request tries again */ }
+}
+
+// The warm-up: what the first completion and the first cell run would otherwise wait for, in steps while no request
+// waits. A request posted during a step runs after it and before the next one.
+let waiting = 0;
+let step = 0;
+let docsWarm = false;
+let timer = 0;
+function warmLater() {
+    clearTimeout(timer);
+    timer = setTimeout(() => {
+        if (waiting) return; // the request that waits schedules the warm-up again
+        queue = queue.then(async host => {
+            try {
+                if (!docsWarm) docsWarm = !await loadDocFile(host);
+                else if (!host.Warm(step++)) return host;
+                warmLater();
+            } catch { /* the requests do this work themselves */ }
+            return host;
+        });
+    }, 50);
 }
 const failure = text => JSON.stringify({ op: 'error', id: null, cell: null, query: null, error: text });
 
 // a start-up failure is reported once with no id; the page then takes the worker down
-ready.catch(error => postMessage({ type: 'failed', text: 'The engine did not start: ' + (error && error.message || error) }));
+ready.then(warmLater, error => postMessage({ type: 'failed', text: 'The engine did not start: ' + (error && error.message || error) }));
 
 onmessage = event => {
     const { id, json } = event.data;
+    waiting++;
     queue = queue.then(async host => {
         let reply;
         try {
@@ -41,6 +69,7 @@ onmessage = event => {
         }
         catch (error) { reply = failure('The engine failed: ' + (error && error.message || error)); }
         postMessage({ id, json: reply });
+        if (--waiting === 0) warmLater();
         return host;
     }).catch(() => { /* the start-up failure is reported above */ });
 };

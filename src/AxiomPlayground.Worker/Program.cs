@@ -20,6 +20,10 @@ public static partial class EngineHost
     [JSExport]
     public static Task<string> Handle(string requestJson) => PlaygroundProtocol.HandleAsync(Session, requestJson);
 
+    /// <summary>One step of the warm-up (see <see cref="WarmUp"/>); false after the last one.</summary>
+    [JSExport]
+    public static bool Warm(int step) => WarmUp.Run(step);
+
     [JSExport]
     public static void AddDocs(string json) => Session.AddDocs(json);
 }

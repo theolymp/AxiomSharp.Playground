@@ -141,7 +141,7 @@ rebuild, if the secret `AXIOMSHARP_DISPATCH_TOKEN` is set.
   Node is only needed to update the bundle.
 * `tools/DocPack` - writes the documentation index of the editor assistance (`worker/docs/*.json`, one file per assembly,
   from the XML files of the AxiomSharp packages and of the engine) during `dotnet publish`; about 2.5 MB, about 440 KB
-  compressed, loaded on first use.
+  compressed, loaded in the background after the start (see below).
 * `tests/AxiomPlayground.Tests` - xUnit.
 
 ### Parser
@@ -152,7 +152,8 @@ strips keywords (`integrate`, `from a to b`, `=`) before the text reaches the pa
 
 ## Known limits of this first version
 
-* The first cell run takes about a second in the worker (Roslyn metadata setup), later runs a few hundred ms. Stop ends a
+* A first cell run or completion right after the page has loaded waits for the engine to start and do its Roslyn setup;
+  a few seconds later both are warmed up. Later runs take a few hundred ms. Stop ends a
   run by terminating the worker; the cells are then replayed in a fresh one (see below).
 * A changed cell does not re-run the cells below it (see [Shared state between cells](#shared-state-between-cells)).
 * Download size is about 20 MB on the first visit (Roslyn and AxiomSharp, untrimmed).
@@ -187,6 +188,11 @@ order and with the source of that last run; a request made meanwhile waits for t
 stopped contribute nothing, as before. Runs have a soft time budget of 10 s (`RunBudget.DefaultLimit`): code that polls
 `CheckBudget()` in its loops (inserted into every loop of a cell) ends at the budget; a run that exceeds the budget while
 inside a library call is reported after it returns.
+
+Warm-up: once the runtime is up and no request waits, the worker loads the documentation index, binds the symbols of
+the references for the editor assistance and compiles one small cell (`WarmUp`), so that the first completion and the
+first run do not wait for this. It goes in short steps: a request posted meanwhile runs after the step in progress and
+before the next one. The warm-up cell is not part of the session.
 
 Engine worker files: `publish` builds the worker and copies its runtime to `wwwroot/worker/` (the nested build output of
 `AxiomPlayground.Worker`), with `worker/assets.txt` listing them. The offline service worker caches these files too. Import
