@@ -38,8 +38,7 @@ html, body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.5
 .btn.small { padding: .25rem .65rem; font-size: .85rem; }
 .btn:disabled { opacity: .6; cursor: progress; }
 .ask { display: flex; gap: .6rem; }
-.formula { flex: 1; font: 1.15rem var(--mono); padding: .8rem 1rem; border-radius: .7rem; border: 1.5px solid var(--line); background: var(--panel); color: var(--ink); min-width: 0; }
-.formula:focus, .code:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+.editor-box .cm-editor.cm-focused { outline: 2px solid var(--accent); outline-offset: 1px; }
 .hint { color: var(--muted); font-size: .88rem; margin: .6rem 0 1rem; }
 details.hint summary { cursor: pointer; }
 code { font-family: var(--mono); background: var(--code); padding: .05rem .3rem; border-radius: .25rem; font-size: .9em; }
@@ -57,7 +56,7 @@ code { font-family: var(--mono); background: var(--code); padding: .05rem .3rem;
 .math-display { display: block; overflow-x: auto; overflow-y: hidden; padding: .2rem 0; }
 .card, .cell, .example, .pod, .card-head, .steps li, .etree li, .symbols, .hint, .foot { min-width: 0; overflow-wrap: anywhere; }
 .card-head > * { max-width: 100%; }
-.math, .source pre, .editor { overflow-wrap: normal; }
+.math, .source pre, .editor-box { overflow-wrap: normal; }
 .sym-scroll { overflow-x: auto; }
 .sym-scroll td code { overflow-wrap: normal; white-space: nowrap; }
 .note { margin: 0; }
@@ -106,15 +105,7 @@ details summary { cursor: pointer; color: var(--accent); }
 .cell { background: var(--panel); border: 1px solid var(--line); border-radius: .8rem; margin-bottom: .9rem; overflow: hidden; }
 .cell-bar { display: flex; gap: .4rem; align-items: center; padding: .35rem .6rem; background: var(--code); }
 .cell-index { font: .8rem var(--mono); color: var(--muted); }
-.editor { position: relative; }
-.editor .hl, .code { font: .95rem/1.5 var(--mono); padding: .7rem .9rem; tab-size: 4; white-space: pre; letter-spacing: 0; }
-.editor .hl { position: absolute; inset: 0; margin: 0; overflow: hidden; pointer-events: none; color: var(--ink); }
-.editor .hl code { font: inherit; padding: 0; background: none; border-radius: 0; }
-.code { display: block; position: relative; width: 100%; border: 0; resize: vertical; background: transparent; color: transparent; caret-color: var(--ink); overflow: auto; }
-.code::selection { background: color-mix(in srgb, var(--accent) 35%, transparent); }
 .tk-k { color: #8a3b9e; } .tk-t { color: #0f6a8a; } .tk-s { color: #9a4a12; } .tk-n { color: #2b7a3b; } .tk-c { color: var(--muted); font-style: italic; }
-.tk-b { background: color-mix(in srgb, var(--accent) 30%, transparent); outline: 1px solid var(--accent); border-radius: 2px; }
-.tk-x { background: color-mix(in srgb, var(--warn) 35%, transparent); }
 @media (prefers-color-scheme: dark) { .tk-k { color: #d9a0ee; } .tk-t { color: #7fd0ea; } .tk-s { color: #f0b27a; } .tk-n { color: #8fd49c; } }
 .cell-out { padding: .6rem .9rem; border-top: 1px dashed var(--line); display: flow-root; }
 .cell-out pre { margin: 0 0 .4rem; font: .9rem var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; }
@@ -185,7 +176,6 @@ details summary { cursor: pointer; color: var(--accent); }
   .tab { padding: .4rem .55rem; }
   .tabs .btn { padding: .3rem .6rem; font-size: .85rem; }
   .ask { flex-wrap: wrap; gap: .4rem; }
-  .ask .formula { flex-basis: 100%; font-size: 1rem; padding: .65rem .75rem; }
   .ask .btn { flex: 1; padding: .45rem 1rem; }
   .hint { margin: .4rem 0 .5rem; }
   .card { padding: .6rem .75rem; margin-top: .5rem; }
@@ -193,10 +183,48 @@ details summary { cursor: pointer; color: var(--accent); }
   .math-display .katex { font-size: 1.05rem; }
   .math-display .katex-display { margin: .5em 0; }
   /* 16px keeps phone browsers from zooming into the focused editor */
-  .editor .hl, .code { font-size: 1rem; }
+  .editor-box .cm-editor { font-size: 1rem; }
   .sym-table th, .sym-table td { padding: .2rem .3rem; }
   .gallery.pictures { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; }
   .picture-card .title { font-size: .9rem; padding: .4rem .5rem .1rem; }
   .picture-card code { font-size: .72rem; padding: 0 .5rem .45rem; }
   .foot { margin-top: 1.5rem; }
+}
+
+/* the editor (CodeMirror) with completion, signature help and symbol information */
+.editor-box { position: relative; display: flex; flex-direction: column; min-width: 0; }
+.editor-box.formula { flex: 1; }
+.editor-box .cm-editor { font-size: .95rem; background: var(--panel); color: var(--ink); border: 1.5px solid var(--line); border-radius: .7rem; }
+.editor-box .cm-scroller { font-family: var(--mono); line-height: 1.5; border-radius: inherit; }
+.editor-box .cm-content { padding: .7rem 0; caret-color: var(--ink); tab-size: 4; }
+.editor-box .cm-line { padding: 0 .9rem; }
+.editor-box .cm-cursor { border-left-color: var(--ink); }
+.editor-box .cm-placeholder { color: var(--muted); }
+.editor-box.code .cm-content { min-height: 4.5em; }
+.editor-box.formula .cm-editor { font-size: 1.15rem; }
+.editor-box.formula .cm-content { padding: .8rem 0; }
+.explain { align-self: flex-end; font: inherit; font-size: .8rem; color: var(--muted); background: none; border: 0; padding: .2rem .4rem; cursor: pointer; }
+.explain:hover, .explain:focus-visible { color: var(--accent); }
+.editor-box .cm-tooltip { background: var(--panel); color: var(--ink); border: 1px solid var(--line); border-radius: .5rem; box-shadow: 0 6px 24px rgb(0 0 0 / .25); }
+.editor-box .cm-tooltip-autocomplete > ul { font-family: var(--mono); max-height: 14em; }
+.editor-box .cm-tooltip-autocomplete > ul > li { display: flex; align-items: center; gap: .5rem; padding: .15rem .5rem; }
+.editor-box .cm-tooltip-autocomplete > ul > li[aria-selected] { background: var(--accent); color: var(--bg); }
+.editor-box .cm-completionDetail { font-style: normal; opacity: .7; }
+.assist-about { margin-left: auto; width: 1.4rem; height: 1.4rem; border-radius: 50%; border: 1px solid currentColor; background: none; color: inherit; font: italic .8rem serif; cursor: pointer; }
+.editor-box .cm-tooltip.cm-completionInfo, .assist-info, .assist-signature { max-width: min(34rem, 90vw); }
+.editor-box .cm-completionInfo, .assist-info, .assist-signature { padding: .5rem .7rem; max-height: 16rem; overflow: auto; font-size: .85rem; overflow-wrap: anywhere; }
+.editor-box .cm-completionInfo .assist-info { padding: 0; max-height: none; }
+.assist-info p, .assist-signature p { margin: .3rem 0; }
+.assist-info h4 { margin: .5rem 0 .1rem; font-size: .8rem; color: var(--muted); }
+.assist-info dl { margin: 0; }
+.assist-info dt { font-family: var(--mono); }
+.assist-info dt.active { font-weight: bold; }
+.assist-info dd { margin: 0 0 .2rem 1rem; }
+.signature { white-space: pre-wrap; }
+.assist-signature strong { color: var(--accent); }
+.overloads { color: var(--muted); }
+@media (max-width: 600px) {
+  .ask .editor-box.formula { flex-basis: 100%; }
+  .editor-box.formula .cm-editor { font-size: 1rem; }
+  .editor-box .cm-completionInfo { max-height: 9rem; }
 }

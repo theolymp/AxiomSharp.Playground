@@ -19,4 +19,7 @@ public static partial class EngineHost
 
     [JSExport]
     public static Task<string> Handle(string requestJson) => PlaygroundProtocol.HandleAsync(Session, requestJson);
+
+    [JSExport]
+    public static void AddDocs(string json) => Session.AddDocs(json);
 }

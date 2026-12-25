@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
@@ -31,13 +32,20 @@ public sealed class LanguageService(DocIndex docs)
 {
     private sealed record Source(SemanticModel Model, SyntaxNode Root, int Start, int Length, int Position);
 
+    private static CSharpCompilation? _base;
+
+    /// <summary>Signatures of the symbols already shown; the full list has thousands of them.</summary>
+    private static readonly ConditionalWeakTable<ISymbol, string> SignatureTexts = new();
+
     private static Source Analyze(string code, int position, IEnumerable<CellResult?>? above)
     {
         position = Math.Clamp(position, 0, code.Length);
         var (prefix, suffix) = NotebookRunner.Frame(above);
         var tree = CSharpSyntaxTree.ParseText(prefix + code + suffix, new CSharpParseOptions(LanguageVersion.Latest));
-        var compilation = CSharpCompilation.Create("Assist", [tree], NotebookRunner.References(),
+        // one base compilation: the symbols of the references are bound once, not for every request
+        _base ??= CSharpCompilation.Create("Assist", [], NotebookRunner.References(),
             new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary, concurrentBuild: false));
+        var compilation = _base.AddSyntaxTrees(tree);
         return new Source(compilation.GetSemanticModel(tree), tree.GetRoot(), prefix.Length, code.Length, prefix.Length + position);
     }
 
@@ -128,7 +136,7 @@ public sealed class LanguageService(DocIndex docs)
         int rank = Rank(m);
         var id = DocIndex.IdOf(m);
         var summary = rank <= 1 ? overloads.Select(o => docs.Find(DocIndex.IdOf(o))?.Summary).FirstOrDefault(t => t is not null) : null;
-        return new CompletionItem(m.Name, KindOf(m), Signature(m), rank, id, summary, overloads.Count);
+        return new CompletionItem(m.Name, KindOf(m), SignatureTexts.GetValue(m, Signature), rank, id, summary, overloads.Count);
     }
 
     private static string KindOf(ISymbol m) => m switch

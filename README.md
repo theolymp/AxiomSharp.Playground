@@ -30,7 +30,14 @@ entirely client-side (Blazor WebAssembly, .NET 10): no server, so it can be host
   formulas are written as C# expressions (`P("x^2 sin x")` reads plain math text where that is what one has); the namespaces of Core, Calculus,
   LinearAlgebra, Statistics, Units, Logic, SignalProcessing, Control and GraphTheory are imported. Cells are C# 14 (Roslyn 5), so extension members such as
   `Solver.Differential(...)` work.
-  Shift+Enter (or Ctrl+Enter) runs a cell, Tab inserts four spaces. The cell editor (`wwwroot/js/editor.js`, about 5 KB) is a textarea over a highlight layer with C# colouring and bracket matching; Monaco was rejected as too large for the offline cache.
+  Shift+Enter (or Ctrl+Enter) runs a cell, Tab inserts four spaces or accepts a completion, Esc then Tab leaves the editor.
+* **Editor assistance** - cells and the formula line complete names (while typing or with Ctrl+Space), show the parameters
+  of the call being typed with the active one marked, and describe a name on hover, Shift+click or the Explain button
+  (on phones: the `i` button of a completion entry shows its documentation). Cells are answered by a small language
+  service on Roslyn's semantic model in the engine worker; while a cell runs these requests are dropped, and variables
+  of the cells above are known after those cells ran. The formula line is answered in the page from the command
+  catalogue. The editor is CodeMirror 6 (`wwwroot/js/editor.js` over the bundle in `wwwroot/lib/codemirror`); Monaco was
+  rejected as too large for the offline cache.
 * **Symbols** panel (below the formula line and the notebook cells): the predefined names and every top-level variable and
   local function the notebook cells define, with type, short value (typeset when it is an expression) and defining cell.
   Variables that hold an expression can be used by name in the formula line: after a cell `var f = x * x * Sin(x);`,
@@ -129,7 +136,10 @@ rebuild, if the secret `AXIOMSHARP_DISPATCH_TOKEN` is set.
   `Documentation`, `CommandCatalog` (every command of the formula line with syntax, parameters, result and example) with
   `FormulaAssist` (the same three features for the formula line, without the compiler), `ExprTree`, `SymbolTable`,
   `ShareLink`, `Examples`.
-* `src/AxiomPlayground.Web` - the Blazor WebAssembly UI. KaTeX 0.16 is vendored under `wwwroot/lib/katex` (MIT).
+* `src/AxiomPlayground.Web` - the Blazor WebAssembly UI. KaTeX 0.16 is vendored under `wwwroot/lib/katex` (MIT),
+  CodeMirror 6 under `wwwroot/lib/codemirror` (MIT, the licence file names every bundled package and version).
+* `tools/codemirror` - pinned versions, lockfile and build script of the CodeMirror bundle (`npm ci && npm run build`);
+  Node is only needed to update the bundle.
 * `tools/DocPack` - writes the documentation index of the editor assistance (`worker/docs/*.json`, one file per assembly,
   from the XML files of the AxiomSharp packages and of the engine) during `dotnet publish`; about 2.5 MB, about 440 KB
   compressed, loaded on first use.
@@ -147,7 +157,7 @@ strips keywords (`integrate`, `from a to b`, `=`) before the text reaches the pa
   run by terminating the worker; the cells are then replayed in a fresh one (see below).
 * Notebook cells are independent: variables do not carry over from one cell to the next (the Symbols panel only reports them).
 * Download size is about 20 MB on the first visit (Roslyn and AxiomSharp, untrimmed).
-* The code editor highlights C# but has no IntelliSense.
+* Editor assistance for cells needs the engine worker: during a run it offers nothing.
 * Function plots accept up to four extra letters as sliders (range -5 to 5). Surfaces are painted back to front, so very
   steep surfaces can overlap slightly wrongly. Vector fields are not zoomable. Level lines keep the levels chosen for the
   first view. Pictures whose formula the page cannot evaluate stay static.
@@ -186,12 +196,12 @@ maps do not apply in workers, so the worker and the page use relative URLs only 
 
 ## Next
 
-* IntelliSense (Roslyn completion service) in the cell editor.
 * Domains and guards in the symbol table (it lists names, types and values only), embeddable "try it" links for the AxiomSharp docs.
 * Infinite products of factors other than rational functions, and parameters in infinite products (they need library support).
 * Trimming once the library is trim-safe.
 
 ## License
 
-MIT, see [LICENSE](LICENSE). KaTeX under `wwwroot/lib/katex` keeps its own MIT license. The AxiomSharp library that the
+MIT, see [LICENSE](LICENSE). KaTeX under `wwwroot/lib/katex` and CodeMirror under `wwwroot/lib/codemirror` keep their own
+MIT licenses. The AxiomSharp library that the
 playground runs has its own license (Business Source License 1.1, see the library repository).

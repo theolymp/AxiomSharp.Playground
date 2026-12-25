@@ -4,6 +4,7 @@
 @inject IJSRuntime Js
 @inject NavigationManager Navigation
 @inject PlaygroundClient Client
+@using System.Text.Json
 
 <header class="top">
     <div class="brand">
@@ -27,8 +28,8 @@
     @if (_mode == "ask")
     {
         <form class="ask" @onsubmit="RunQueryAsync">
-            <input class="formula" type="text" @bind="_query" @bind:event="oninput" spellcheck="false" autocomplete="off" autocapitalize="none" autocorrect="off" enterkeyhint="go"
-                   placeholder="Try: integrate x^2 sin x   or   solve x^2 - 5x + 6 = 0   or   plot sin x from 0 to 2pi" />
+            <CodeEditor Formula="true" Value="@_query" ValueChanged="s => _query = s" OnRun="RunQueryAsync" Assistant="AssistFormulaAsync" Label="Formula"
+                        Placeholder="Try: integrate x^2 sin x   or   solve x^2 - 5x + 6 = 0   or   plot sin x from 0 to 2pi" />
             <button class="btn primary" type="submit" disabled="@_busy">@(_busy ? "Working..." : "Compute")</button>
             @if (_busy) { <button class="btn" type="button" @onclick="Stop" title="Ends the run: the engine restarts and the cells are restored">Stop</button> }
         </form>
@@ -52,13 +53,13 @@
         @for (int i = 0; i < _cells.Count; i++)
         {
             int index = i;
-            <NotebookCell Index="index + 1" Source="@_cells[index]" SourceChanged="s => _cells[index] = s"
+            <NotebookCell Index="index + 1" Assistant="(kind, code, position) => AssistCellAsync(_ids[index], kind, code, position)" Source="@_cells[index]" SourceChanged="s => _cells[index] = s"
                           Result="@_results[index]" Busy="@(_runningCell == index)" OnStop="Stop"
                           OnRun="() => RunCellAsync(index)" OnRemove="() => RemoveCell(index)" />
         }
         <div class="nb-actions">
             <button class="btn" @onclick="AddCell">Add cell</button>
-            <span class="hint">Shift+Enter (or Ctrl+Enter) runs a cell, Tab and Shift+Tab indent. Cells see the variables and functions of the cells above (as of their last run; re-run the cells below after a change). Cells are C# bodies: the last expression is the result. <code>x</code>, <code>y</code>, <code>z</code>, <code>t</code>, <code>n</code> and short function names such as <code>Sin(x)</code> are predefined.</span>
+            <span class="hint">Shift+Enter (or Ctrl+Enter) runs a cell, Tab and Shift+Tab indent, Esc then Tab leaves the editor. Ctrl+Space completes; hover, Shift+click or Explain describes a name (names of the cells above are known after they ran). Cells see the variables and functions of the cells above (as of their last run; re-run the cells below after a change). Cells are C# bodies: the last expression is the result. <code>x</code>, <code>y</code>, <code>z</code>, <code>t</code>, <code>n</code> and short function names such as <code>Sin(x)</code> are predefined.</span>
         </div>
         @if (Client.Restoring) { <p class="hint" role="status">Restoring the cells that ran before the Stop ...</p> }
         <SymbolPanel Table="_symbols" />
@@ -135,6 +136,22 @@
     private void UseSymbol(string name) => _query = string.IsNullOrWhiteSpace(_query) ? name : _query.TrimEnd() + " " + name;
 
     private Task Stop() => Client.StopAsync(_ids.ToList());
+
+    private Task<string?> AssistCellAsync(string id, string kind, string code, int position) =>
+        Client.LanguageAsync(kind, id, code, position, _ids.ToList());
+
+    // the formula line is answered in the page, also while the engine is busy
+    private static Task<string?> AssistFormulaAsync(string kind, string text, int position)
+    {
+        var reply = kind switch
+        {
+            "complete" => new AssistDto(Completion: FormulaAssist.Complete(text, position)),
+            "signature" => new AssistDto(Signatures: FormulaAssist.Signatures(text, position)),
+            "info" => new AssistDto(Info: FormulaAssist.Describe(text, position)),
+            _ => null,
+        };
+        return Task.FromResult(reply is null ? null : JsonSerializer.Serialize(reply, DocIndex.Json));
+    }
 
     private async Task RunQueryAsync()
     {

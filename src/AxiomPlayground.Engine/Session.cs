@@ -10,6 +10,26 @@ public sealed class PlaygroundSession
     private readonly NotebookRunner _runner = new();
     private readonly Dictionary<string, CellResult> _results = new(StringComparer.Ordinal);
     private List<string> _order = [];
+    private readonly DocIndex _docs = new();
+
+    /// <summary>Adds one file of the documentation index (see <see cref="DocBuilder"/>).</summary>
+    public void AddDocs(string json) => _docs.Add(json);
+
+    /// <summary>A language request. It reads the results of the cells above and changes nothing.</summary>
+    public AssistDto Assist(WorkerRequest request)
+    {
+        if (request.Op == "doc") return new AssistDto(Doc: _docs.Find(request.Input));
+        var order = request.Order ?? [];
+        var above = order.TakeWhile(i => i != request.Id).Select(i => _results.GetValueOrDefault(i)).ToList();
+        var service = new LanguageService(_docs);
+        var code = request.Code ?? "";
+        return request.Op switch
+        {
+            "complete" => new AssistDto(Completion: service.Complete(code, request.Position, above)),
+            "signature" => new AssistDto(Signatures: service.Signatures(code, request.Position, above)),
+            _ => new AssistDto(Info: service.Describe(code, request.Position, above)),
+        };
+    }
 
     /// <summary>
     /// Runs one cell. <paramref name="order"/> is the notebook order of all cell ids; the cells above <paramref name="id"/>

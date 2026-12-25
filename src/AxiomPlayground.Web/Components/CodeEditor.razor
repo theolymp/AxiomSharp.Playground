@@ -1,0 +1,66 @@
+@implements IAsyncDisposable
+@inject IJSRuntime Js
+<div class="editor-box @(Formula ? "formula" : "code")">
+    @* CodeMirror owns this element: Blazor renders nothing inside it *@
+    <div class="editor-host" @ref="_host"></div>
+    <button type="button" class="explain" title="Explain the symbol at the cursor" @onclick="ExplainAsync">Explain</button>
+</div>
+
+@code {
+    [Parameter] public string Value { get; set; } = "";
+    [Parameter] public EventCallback<string> ValueChanged { get; set; }
+    [Parameter] public EventCallback OnRun { get; set; }
+
+    /// <summary>A single line for the formula line, otherwise a C# cell.</summary>
+    [Parameter] public bool Formula { get; set; }
+
+    /// <summary>Name of the editor for screen readers.</summary>
+    [Parameter] public string Label { get; set; } = "Code";
+
+    [Parameter] public string? Placeholder { get; set; }
+
+    /// <summary>Answers completion, signature help and symbol information: kind, text, position to JSON.</summary>
+    [Parameter] public Func<string, string, int, Task<string?>>? Assistant { get; set; }
+
+    private ElementReference _host;
+    private DotNetObjectReference<CodeEditor>? _self;
+    private string _shown = "";
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            _self = DotNetObjectReference.Create(this);
+            _shown = Value;
+            await Js.InvokeVoidAsync("axiomEditor.create", _host, _self,
+                new { value = Value, formula = Formula, label = Label, placeholder = Placeholder });
+        }
+        else if (Value != _shown)
+        {
+            _shown = Value;
+            await Js.InvokeVoidAsync("axiomEditor.set", _host, Value);
+        }
+    }
+
+    [JSInvokable]
+    public Task Changed(string text)
+    {
+        _shown = text;
+        return ValueChanged.InvokeAsync(text);
+    }
+
+    [JSInvokable] public Task RunFromEditor() => OnRun.InvokeAsync();
+
+    [JSInvokable]
+    public Task<string?> Assist(string kind, string text, int position) =>
+        Assistant?.Invoke(kind, text, position) ?? Task.FromResult<string?>(null);
+
+    private async Task ExplainAsync() => await Js.InvokeVoidAsync("axiomEditor.explain", _host);
+
+    public async ValueTask DisposeAsync()
+    {
+        try { await Js.InvokeVoidAsync("axiomEditor.destroy", _host); }
+        catch (JSException) { /* the element is gone already */ }
+        _self?.Dispose();
+    }
+}

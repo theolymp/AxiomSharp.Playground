@@ -1,129 +1,285 @@
-// Small code editor for the notebook cells: a transparent textarea over a highlighted copy of its text.
-// C# tokens (keywords, types, strings, comments, numbers) and bracket matching; Tab / Shift+Tab indent, Enter keeps the indentation,
-// Shift+Enter / Ctrl+Enter run the cell. No dependencies, a few KB, cached by the service worker like any asset.
+// The code editor of the notebook cells and the formula line, on CodeMirror 6 (lib/codemirror, window.CM).
+// Completion, signature help and symbol information come from .NET through `Assist(kind, text, position)`, which
+// returns JSON; documentation is inserted as text nodes, formulas between dollar signs are typeset with KaTeX.
+// Keys: Ctrl+Space completes, Enter or Tab accepts, Esc closes, Esc then Tab leaves the editor, Shift+Enter runs.
 window.axiomEditor = (() => {
-  const keywords = new Set(("abstract as base bool break byte case catch char checked class const continue decimal default delegate do " +
-    "double else enum event explicit extern false finally fixed float for foreach goto if implicit in int interface internal is lock long " +
-    "namespace new null object operator out override params private protected public readonly ref return sbyte sealed short sizeof " +
-    "stackalloc static string struct switch this throw true try typeof uint ulong unchecked unsafe ushort using var virtual void volatile " +
-    "while record init required with when where yield async await let from select orderby group by into join on equals and or not").split(" "));
-  const token = /(\/\/[^\n]*|\/\*[\s\S]*?(?:\*\/|$))|(\$?@"(?:[^"]|"")*(?:"|$)|@\$"(?:[^"]|"")*(?:"|$)|\$?"(?:\\.|[^"\\\n])*(?:"|$)|'(?:\\.|[^'\\\n])*(?:'|$))|(\b\d[\d_]*(?:\.\d+)?(?:[eE][+-]?\d+)?[a-zA-Z]*)|([A-Za-z_]\w*)|([()[\]{}])/g;
-  const open = "([{", close = ")]}";
-  const esc = s => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  const editors = new WeakMap();
 
-  // Pairs of matching brackets by index; brackets inside strings and comments do not count.
-  function pairs(text) {
-    const map = new Map(), stack = [];
-    token.lastIndex = 0;
-    for (let m; (m = token.exec(text));) {
-      if (m[5] === undefined) continue;
-      const i = m.index, k = open.indexOf(m[5]);
-      if (k >= 0) stack.push([i, k]);
-      else {
-        const top = stack[stack.length - 1];
-        if (top && top[1] === close.indexOf(m[5])) { stack.pop(); map.set(i, top[0]); map.set(top[0], i); }
-        else map.set(i, -1);
-      }
-    }
-    for (const [i] of stack) map.set(i, -1);
-    return map;
-  }
+  function build(host, dotnet, options) {
+    const { EditorState, EditorView, StateField, StateEffect, Prec, keymap, showTooltip, hoverTooltip, drawSelection, placeholder,
+      history, historyKeymap, defaultKeymap, indentMore, indentLess, insertNewlineAndIndent, StreamLanguage, syntaxHighlighting,
+      HighlightStyle, bracketMatching, indentUnit, indentOnInput, csharp, tags, autocompletion, completionKeymap, completionStatus,
+      acceptCompletion, closeCompletion, startCompletion, setSelectedCompletion } = CM;
+    const formula = options.formula;
 
-  function html(text, caret) {
-    const map = pairs(text);
-    let marked = new Set(), bad = new Set();
-    for (const p of [caret - 1, caret]) {
-      if (!map.has(p)) continue;
-      if (map.get(p) < 0) { bad.add(p); break; }
-      marked.add(p); marked.add(map.get(p)); break;
-    }
-    let out = "", last = 0;
-    token.lastIndex = 0;
-    for (let m; (m = token.exec(text));) {
-      out += esc(text.slice(last, m.index));
-      last = m.index + m[0].length;
-      let cls = null;
-      if (m[1] !== undefined) cls = "tk-c";
-      else if (m[2] !== undefined) cls = "tk-s";
-      else if (m[3] !== undefined) cls = "tk-n";
-      else if (m[4] !== undefined) cls = keywords.has(m[4]) ? "tk-k" : /^[A-Z]/.test(m[4]) ? "tk-t" : null;
-      else if (m[5] !== undefined) cls = marked.has(m.index) ? "tk-b" : bad.has(m.index) ? "tk-x" : null;
-      out += cls ? `<span class="${cls}">${esc(m[0])}</span>` : esc(m[0]);
-    }
-    return out + esc(text.slice(last)) + "\n";
-  }
+    const ask = async (kind, text, position) => {
+      try {
+        const json = await dotnet.invokeMethodAsync('Assist', kind, text, position);
+        return json ? JSON.parse(json) : null;
+      } catch { return null; } // the page went away or the engine restarted
+    };
 
-  function refresh(ta) {
-    const layer = ta.previousElementSibling;
-    if (!layer) return;
-    layer.firstElementChild.innerHTML = html(ta.value, ta.selectionStart === ta.selectionEnd ? ta.selectionStart : -9);
-    layer.scrollTop = ta.scrollTop;
-    layer.scrollLeft = ta.scrollLeft;
-  }
+    // ---- documentation as DOM, never as markup ----
+    const node = (tag, cls, text) => {
+      const e = document.createElement(tag);
+      if (cls) e.className = cls;
+      if (text !== undefined) e.textContent = text;
+      return e;
+    };
+    function rich(element, text) {
+      (text || '').split('$').forEach((piece, i) => {
+        if (i % 2 === 0) { element.append(document.createTextNode(piece)); return; }
+        const math = node('span');
+        try { katex.render(piece, math, { throwOnError: false }); } catch { math.textContent = piece; }
+        element.append(math);
+      });
+      return element;
+    }
+    const paragraph = (cls, text) => rich(node('p', cls), text);
+    function documentation(doc, into, active) {
+      if (!doc) return into;
+      if (doc.summary) into.append(paragraph('doc-summary', doc.summary));
+      const items = (title, list) => {
+        if (!list || !list.length) return;
+        const table = node('dl');
+        for (const item of list) {
+          table.append(node('dt', item.name === active ? 'active' : null, item.name), rich(node('dd'), item.text));
+        }
+        into.append(node('h4', null, title), table);
+      };
+      items('Parameters', doc.parameters);
+      items('Type parameters', doc.typeParameters);
+      if (doc.returns) into.append(node('h4', null, 'Returns'), paragraph(null, doc.returns));
+      items('Exceptions', doc.exceptions);
+      if (doc.remarks) into.append(node('h4', null, 'Remarks'), paragraph('doc-remarks', doc.remarks));
+      return into;
+    }
 
-  // The edit a key makes: replace [from, to) by text, then select [start, end). Enter keeps the indentation (one level
-  // more after an opening bracket), Tab indents the caret or the selected lines, Shift+Tab removes one level.
-  function edit(value, a, b, key, shift) {
-    const lineStart = i => value.lastIndexOf("\n", i - 1) + 1;
-    if (key === "Enter") {
-      const before = value.slice(lineStart(a), a);
-      let indent = /^ */.exec(before)[0];
-      if (/[([{]\s*$/.test(before)) indent += "    ";
-      const text = "\n" + indent;
-      return { from: a, to: b, text, start: a + text.length, end: a + text.length };
+    // ---- completion ----
+    async function complete(context) {
+      const word = context.matchBefore(/[\p{L}\p{N}_]*/u);
+      const previous = context.state.sliceDoc(Math.max(0, word.from - 1), word.from);
+      if (!context.explicit && word.from === word.to && (formula || previous !== '.')) return null;
+      const reply = await ask('complete', context.state.doc.toString(), context.pos);
+      if (context.aborted || !reply || !reply.completion || !reply.completion.items.length) return null;
+      return {
+        from: reply.completion.from,
+        validFor: /^[\p{L}\p{N}_]*$/u,
+        options: reply.completion.items.map(item => ({
+          label: item.label,
+          type: ({ method: 'method', command: 'keyword', constant: 'constant' })[item.kind] || item.kind,
+          detail: item.overloads > 1 ? `+${item.overloads - 1}` : undefined,
+          boost: -item.rank * 10,
+          item,
+          info: () => completionInfo(item),
+        })),
+      };
     }
-    if (!shift && !value.slice(a, b).includes("\n"))
-      return { from: a, to: b, text: "    ", start: a + 4, end: a + 4 };
-    const from = a === 0 ? 0 : lineStart(a);
-    let to = value.indexOf("\n", b > a && value[b - 1] === "\n" ? b - 1 : b);
-    if (to < 0) to = value.length;
-    const lines = value.slice(from, to).split("\n");
-    const changed = lines.map(l => shift ? l.replace(/^ {1,4}/, "") : l && "    " + l);
-    const text = changed.join("\n");
-    const first = changed[0].length - lines[0].length;
-    if (a === b) {
-      const at = Math.max(from, a + first);
-      return { from, to, text, start: at, end: at };
-    }
-    return { from, to, text, start: from, end: from + text.length };
-  }
 
-  function apply(ta, r) {
-    if (ta.value.slice(r.from, r.to) !== r.text) {
-      // insertText keeps the undo stack and raises the input event Blazor listens to
-      ta.setSelectionRange(r.from, r.to);
-      if (!(r.text ? document.execCommand("insertText", false, r.text) : document.execCommand("delete"))) {
-        ta.setRangeText(r.text, r.from, r.to, "end");
-        ta.dispatchEvent(new Event("input", { bubbles: true }));
-      }
+    async function completionInfo(item) {
+      const box = node('div', 'assist-info');
+      if (item.detail) box.append(node('code', 'signature', item.detail));
+      let doc = null;
+      if (item.docId) doc = (await ask('doc', item.docId, 0))?.doc;
+      if (doc) documentation(doc, box);
+      else if (item.summary) box.append(paragraph('doc-summary', item.summary));
+      return box.childNodes.length ? box : null;
     }
-    ta.setSelectionRange(r.start, r.end);
-    refresh(ta);
+
+    // a button in each entry for phones: it selects the entry, which shows its documentation, without accepting it
+    const infoButton = {
+      position: 90,
+      render(completion, state) {
+        const button = node('button', 'assist-about', 'i');
+        button.type = 'button';
+        button.tabIndex = -1;
+        button.setAttribute('aria-label', `About ${completion.label}`);
+        button.addEventListener('pointerdown', e => {
+          e.preventDefault();
+          e.stopPropagation();
+          const entry = button.closest('li');
+          const index = entry && entry.id ? Number(entry.id.slice(entry.id.lastIndexOf('-') + 1)) : -1;
+          if (index >= 0) view.dispatch({ effects: setSelectedCompletion(index) });
+        });
+        button.addEventListener('mousedown', e => { e.preventDefault(); e.stopPropagation(); });
+        return button;
+      },
+    };
+
+    // ---- signature help ----
+    const setSignature = StateEffect.define();
+    const signatureField = StateField.define({
+      create: () => null,
+      update(value, tr) {
+        for (const effect of tr.effects) if (effect.is(setSignature)) return effect.value;
+        if (value && tr.docChanged) return { ...value, pos: tr.changes.mapPos(value.pos) };
+        return value;
+      },
+      provide: field => showTooltip.from(field, value => value && {
+        pos: value.pos, above: true, create: () => ({ dom: signatureDom(value.help) }),
+      }),
+    });
+
+    function signatureDom(help) {
+      const box = node('div', 'assist-signature');
+      box.setAttribute('role', 'status');
+      const signature = help.signatures[help.activeSignature];
+      const parameter = signature.parameters[signature.activeParameter];
+      const line = node('code', 'signature');
+      const at = parameter ? signature.label.indexOf(parameter.label) : -1;
+      if (at < 0) line.textContent = signature.label;
+      else line.append(signature.label.slice(0, at), node('strong', null, parameter.label), signature.label.slice(at + parameter.label.length));
+      box.append(line);
+      if (help.signatures.length > 1) box.append(node('span', 'overloads', ` ${help.activeSignature + 1} of ${help.signatures.length}`));
+      const doc = signature.doc;
+      const about = parameter && doc?.parameters?.find(p => p.name === parameter.name);
+      if (about?.text) box.append(paragraph('doc-summary', about.text));
+      else if (doc?.summary) box.append(paragraph('doc-summary', doc.summary));
+      return box;
+    }
+
+    let timer = 0;
+    let wanted = false; // signature help follows the cursor once a call was opened
+    function refreshSignature(update) {
+      if (!update.docChanged && !update.selectionSet) return;
+      const state = update.state;
+      const typed = update.docChanged ? state.sliceDoc(Math.max(0, state.selection.main.head - 1), state.selection.main.head) : '';
+      const opened = typed === '(' || typed === ',';
+      if (opened || (formula && update.docChanged)) wanted = true;
+      if (!wanted) return;
+      clearTimeout(timer);
+      timer = setTimeout(async () => {
+        const doc = view.state.doc, position = view.state.selection.main.head;
+        const reply = await ask('signature', doc.toString(), position);
+        if (view.state.doc !== doc || view.state.selection.main.head !== position) return; // stale
+        const help = reply?.signatures;
+        if (!help) wanted = false;
+        if (help || view.state.field(signatureField))
+          view.dispatch({ effects: setSignature.of(help ? { pos: position, help } : null) });
+      }, opened ? 0 : 150);
+    }
+
+    // ---- symbol information: hover, shift-click and the button below the editor ----
+    const setInfo = StateEffect.define();
+    const infoDom = info => {
+      const box = node('div', 'assist-info');
+      box.setAttribute('role', 'status');
+      box.append(node('code', 'signature', info.signature));
+      if (info.overloads > 1) box.append(node('span', 'overloads', ` +${info.overloads - 1} overloads`));
+      documentation(info.doc, box);
+      return box;
+    };
+    async function infoAt(position) {
+      const doc = view.state.doc;
+      const reply = await ask('info', doc.toString(), position);
+      const info = view.state.doc === doc ? reply?.info : null;
+      return info && { pos: info.from, end: info.to, above: false, create: () => ({ dom: infoDom(info) }) };
+    }
+    const infoField = StateField.define({
+      create: () => null,
+      update(value, tr) {
+        for (const effect of tr.effects) if (effect.is(setInfo)) return effect.value;
+        return tr.docChanged || tr.selection ? null : value;
+      },
+      provide: field => showTooltip.from(field),
+    });
+    async function explain(position) {
+      const tooltip = await infoAt(position);
+      const nothing = { pos: position, above: false, create: () => ({ dom: node('div', 'assist-info', 'Nothing to explain here.') }) };
+      view.dispatch({ effects: setInfo.of(tooltip || nothing) });
+    }
+
+    const run = () => { dotnet.invokeMethodAsync('RunFromEditor'); return true; };
+    const escape = () => {
+      clearTimeout(timer);
+      wanted = false;
+      const open = view.state.field(signatureField) || view.state.field(infoField);
+      if (open) view.dispatch({ effects: [setSignature.of(null), setInfo.of(null)] });
+      return closeCompletion(view) || !!open;
+    };
+
+    const colours = HighlightStyle.define([
+      { tag: tags.keyword, class: 'tk-k' }, { tag: [tags.typeName, tags.className], class: 'tk-t' },
+      { tag: tags.string, class: 'tk-s' }, { tag: tags.number, class: 'tk-n' }, { tag: tags.comment, class: 'tk-c' },
+    ]);
+
+    const extensions = [
+      Prec.highest(keymap.of([
+        { key: 'Shift-Enter', run }, { key: 'Mod-Enter', run },
+        { key: 'Escape', run: escape },
+        { key: 'Ctrl-Space', run: startCompletion },
+      ])),
+      history(),
+      drawSelection(),
+      bracketMatching(),
+      autocompletion({ override: [complete], activateOnTypingDelay: 150, selectOnOpen: !formula, icons: false,
+        defaultKeymap: false, addToOptions: [infoButton], maxRenderedOptions: 200 }),
+      Prec.high(keymap.of(completionKeymap)),
+      signatureField,
+      infoField,
+      hoverTooltip((_, position) => infoAt(position), { hoverTime: 500 }),
+      EditorView.updateListener.of(update => {
+        if (update.docChanged && !options.silent) dotnet.invokeMethodAsync('Changed', update.state.doc.toString());
+        refreshSignature(update);
+      }),
+      EditorView.domEventHandlers({
+        mousedown(event) {
+          if (!event.shiftKey || event.button !== 0) return false;
+          const position = view.posAtCoords({ x: event.clientX, y: event.clientY });
+          if (position === null || !view.state.wordAt(position)) return false; // otherwise it extends the selection
+          event.preventDefault();
+          explain(position);
+          return true;
+        },
+        blur() { clearTimeout(timer); wanted = false; setTimeout(() => editors.has(host) && view.dispatch({ effects: setSignature.of(null) })); },
+      }),
+      EditorView.contentAttributes.of({ 'aria-label': options.label, spellcheck: 'false', autocapitalize: 'none', autocorrect: 'off' }),
+    ];
+    if (formula) {
+      extensions.push(
+        EditorState.transactionFilter.of(tr => tr.newDoc.lines > 1 ? [] : tr),
+        keymap.of([{ key: 'Enter', run }, { key: 'Tab', run: acceptCompletion }, ...historyKeymap, ...defaultKeymap]),
+        placeholder(options.placeholder || ''),
+        EditorView.contentAttributes.of({ enterkeyhint: 'go' }));
+    } else {
+      extensions.push(
+        StreamLanguage.define(csharp),
+        syntaxHighlighting(colours),
+        indentUnit.of('    '),
+        indentOnInput(),
+        keymap.of([
+          { key: 'Tab', run: v => completionStatus(v.state) === 'active' && acceptCompletion(v) || (v.state.selection.main.empty
+              ? (v.dispatch(v.state.replaceSelection('    ')), true) : indentMore(v)), shift: indentLess },
+          { key: 'Enter', run: insertNewlineAndIndent },
+          ...historyKeymap, ...defaultKeymap,
+        ]));
+    }
+
+    const view = new EditorView({ parent: host, state: EditorState.create({ doc: options.value, extensions }) });
+    return { view, options, explain: () => explain(view.state.selection.main.head) };
   }
 
   return {
-    edit,
-    refresh,
-    attach(ta, dotnet) {
-      if (!ta || ta.__axiom) return;
-      ta.__axiom = true;
-      const update = () => refresh(ta);
-      ta.addEventListener("input", update);
-      ta.addEventListener("scroll", update);
-      ta.addEventListener("keyup", update);
-      ta.addEventListener("click", update);
-      ta.addEventListener("focus", update);
-      ta.addEventListener("keydown", e => {
-        const plain = !e.ctrlKey && !e.altKey && !e.metaKey;
-        if (plain && !e.isComposing && (e.key === "Tab" || (e.key === "Enter" && !e.shiftKey))) {
-          e.preventDefault();
-          apply(ta, edit(ta.value, ta.selectionStart, ta.selectionEnd, e.key, e.shiftKey));
-        } else if (e.key === "Enter" && (e.shiftKey || e.ctrlKey)) {
-          e.preventDefault();
-          dotnet?.invokeMethodAsync("RunFromEditor");
-        }
-      });
-      update();
+    create(host, dotnet, options) {
+      if (host && !editors.has(host)) editors.set(host, build(host, dotnet, { ...options }));
+    },
+    // a change from the page (an example, a shared link, a symbol name) as a transaction
+    set(host, value) {
+      const editor = editors.get(host);
+      if (!editor || editor.view.state.doc.toString() === value) return;
+      editor.options.silent = true;
+      editor.view.dispatch({ changes: { from: 0, to: editor.view.state.doc.length, insert: value }, selection: { anchor: value.length } });
+      editor.options.silent = false;
+    },
+    explain(host) {
+      const editor = editors.get(host);
+      if (!editor) return;
+      editor.view.focus();
+      editor.explain();
+    },
+    destroy(host) {
+      editors.get(host)?.view.destroy();
+      editors.delete(host);
     },
   };
 })();

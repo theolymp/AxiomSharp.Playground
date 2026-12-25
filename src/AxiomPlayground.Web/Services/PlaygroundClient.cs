@@ -16,6 +16,7 @@ public sealed class PlaygroundClient(IJSRuntime js)
     private readonly CellLedger _ledger = new();
     private IReadOnlyList<string> _order = [];
     private bool _restoreNeeded;
+    private readonly LanguageQueue _language = new();
 
     /// <summary>Raised when the state of a run, a restore or the busy flags changed.</summary>
     public event Action? Changed;
@@ -34,6 +35,22 @@ public sealed class PlaygroundClient(IJSRuntime js)
 
     /// <summary>A formula-line answer; <see cref="Kind"/> is the intent kind (null for an error).</summary>
     public sealed record QueryOutcome(QueryResult Result, string? Kind);
+
+    /// <summary>
+    /// Completion, signature help, symbol information or a documentation entry as JSON, or null. It does not wait for runs:
+    /// while the engine is busy or restoring the request is dropped. It changes neither the busy flags nor the ledger.
+    /// </summary>
+    public Task<string?> LanguageAsync(string kind, string id, string text, int position, IReadOnlyList<string> order)
+    {
+        if (Busy || Restoring || _restoreNeeded) return Task.FromResult<string?>(null);
+        return _language.RunAsync(kind, async () =>
+        {
+            if (Busy || Restoring) return null;
+            var request = kind == "doc" ? new WorkerRequest(kind, Input: text) : new WorkerRequest(kind, id, text, order, Position: position);
+            var reply = await Send(request);
+            return reply.Assist is { } assist ? JsonSerializer.Serialize(assist, DocIndex.Json) : null;
+        });
+    }
 
     public async Task<CellResult> RunCellAsync(string id, string code, IReadOnlyList<string> order)
     {
@@ -121,14 +138,12 @@ public sealed class PlaygroundClient(IJSRuntime js)
         {
             foreach (var (id, code) in _ledger.ReplayPlan(_order))
             {
-                var result = await SendCellAsync(id, code, _order);
+                CellResult result;
+                try { result = await SendCellAsync(id, code, _order); }
+                catch (EngineStoppedException) { _restoreNeeded = true; return; } // stopped again: the next request retries
                 _ledger.Record(id, code, result.Succeeded);
                 CellRestored?.Invoke(id, result);
             }
-        }
-        catch (EngineStoppedException)
-        {
-            _restoreNeeded = true; // stopped again or the worker failed: the next request tries once more
         }
         finally
         {

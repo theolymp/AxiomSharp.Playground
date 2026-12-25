@@ -4,9 +4,14 @@ namespace AxiomPlayground.Engine;
 
 /// <summary>
 /// Request from the page to the engine worker, as JSON. <see cref="Op"/> is <c>cell</c> (with <see cref="Id"/>,
-/// <see cref="Code"/> and <see cref="Order"/>) or <c>query</c> (with <see cref="Input"/>).
+/// <see cref="Code"/> and <see cref="Order"/>), <c>query</c> (with <see cref="Input"/>), one of the language requests
+/// <c>complete</c>, <c>signature</c> and <c>info</c> (with <see cref="Id"/>, <see cref="Code"/>, <see cref="Position"/> and
+/// <see cref="Order"/>) or <c>doc</c> (with a documentation id in <see cref="Input"/>).
 /// </summary>
-public sealed record WorkerRequest(string Op, string? Id = null, string? Code = null, IReadOnlyList<string>? Order = null, string? Input = null);
+public sealed record WorkerRequest(string Op, string? Id = null, string? Code = null, IReadOnlyList<string>? Order = null, string? Input = null, int Position = 0);
+
+/// <summary>The answer of the language service; one of the properties is set, or none when there is nothing to show.</summary>
+public sealed record AssistDto(Completion? Completion = null, SignatureHelp? Signatures = null, SymbolDetails? Info = null, DocEntry? Doc = null);
 
 /// <summary>A notebook symbol as the page shows it (the live value stays in the worker).</summary>
 public sealed record SymbolDto(string Name, SymbolKind Kind, string Type, string Text, string? Latex, int Cell);
@@ -19,7 +24,7 @@ public sealed record CellDto(string? Latex, string? Text, string Console, IReadO
 public sealed record QueryDto(string Input, string? Kind, string? InterpretationLatex, IReadOnlyList<Pod> Pods, string? Error);
 
 /// <summary>The reply of the engine worker: <see cref="Cell"/> for <c>cell</c>, <see cref="Query"/> for <c>query</c>, <see cref="Error"/> for a request it could not handle.</summary>
-public sealed record WorkerReply(string Op, string? Id, CellDto? Cell, QueryDto? Query, string? Error);
+public sealed record WorkerReply(string Op, string? Id, CellDto? Cell, QueryDto? Query, string? Error, AssistDto? Assist = null);
 
 /// <summary>JSON protocol between the page and the engine worker. Both sides use <see cref="Json"/>.</summary>
 public static class PlaygroundProtocol
@@ -38,6 +43,7 @@ public static class PlaygroundProtocol
             {
                 "cell" => await CellAsync(session, request),
                 "query" => Query(await session.RunQueryAsync(request.Input ?? "")),
+                "complete" or "signature" or "info" or "doc" => new WorkerReply(request.Op, request.Id, null, null, null, session.Assist(request)),
                 _ => new WorkerReply(request.Op, request.Id, null, null, $"Unknown operation: {request.Op}"),
             };
         }
