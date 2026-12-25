@@ -7,13 +7,23 @@ namespace AxiomPlayground.Engine;
 /// <summary>Names every notebook cell can use without a declaration (imported with <c>using static</c>).</summary>
 public static class NotebookHelpers
 {
+    /// <summary>The variable $x$, predefined in every cell.</summary>
     public static readonly VariableExpression x = Expression.Variable("x");
+    /// <summary>The variable $y$, predefined in every cell.</summary>
     public static readonly VariableExpression y = Expression.Variable("y");
+    /// <summary>The variable $z$, predefined in every cell.</summary>
     public static readonly VariableExpression z = Expression.Variable("z");
+    /// <summary>The variable $t$, predefined in every cell.</summary>
     public static readonly VariableExpression t = Expression.Variable("t");
+    /// <summary>The variable $n$, predefined in every cell.</summary>
     public static readonly VariableExpression n = Expression.Variable("n");
 
-    /// <summary>Parses plain math text with the playground's active formula parser: <c>P("x^2 sin x")</c>.</summary>
+    /// <summary>
+    /// Reads plain math text, as typed into the formula line, and returns the expression: <c>P("x^2 sin x")</c>. In code,
+    /// operators and functions such as <c>x * x * Sin(x)</c> say the same without a string.
+    /// </summary>
+    /// <param name="text">The formula, for example <c>e^x cos x</c>.</param>
+    /// <returns>The parsed expression.</returns>
     public static Expression P(string text) => FormulaParsers.Default.Parse(text);
 
     /// <summary>

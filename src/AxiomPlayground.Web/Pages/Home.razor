@@ -58,7 +58,7 @@
         }
         <div class="nb-actions">
             <button class="btn" @onclick="AddCell">Add cell</button>
-            <span class="hint">Shift+Enter (or Ctrl+Enter) runs a cell, Tab and Shift+Tab indent. Cells see the variables and functions of the cells above (as of their last run; re-run the cells below after a change). Cells are C# bodies: the last expression is the result. <code>x</code>, <code>y</code>, <code>z</code> and <code>P("x^2")</code> are predefined.</span>
+            <span class="hint">Shift+Enter (or Ctrl+Enter) runs a cell, Tab and Shift+Tab indent. Cells see the variables and functions of the cells above (as of their last run; re-run the cells below after a change). Cells are C# bodies: the last expression is the result. <code>x</code>, <code>y</code>, <code>z</code>, <code>t</code>, <code>n</code> and short function names such as <code>Sin(x)</code> are predefined.</span>
         </div>
         @if (Client.Restoring) { <p class="hint" role="status">Restoring the cells that ran before the Stop ...</p> }
         <SymbolPanel Table="_symbols" />
@@ -92,7 +92,7 @@
     {
         Client.Changed += OnClientChanged;
         Client.CellRestored += OnCellRestored;
-        NewCell("var f = x * x * Expression.Sin(x);\nf.Differentiate(x)");
+        NewCell("var f = x * x * Sin(x);\nf.Differentiate(x)");
         var state = ShareLink.TryParse(new Uri(Navigation.Uri).Fragment);
         if (state is null) return;
         _mode = state.Mode;

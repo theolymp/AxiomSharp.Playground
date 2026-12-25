@@ -26,13 +26,14 @@ entirely client-side (Blazor WebAssembly, .NET 10): no server, so it can be host
   function, `SlopeField(x - y, [(0, 1)])`, `PhasePlot(dx, dy, starts)` and `GraphPlot(graph, highlight)` (a `Graph<int>` or
   `Graph<string>` value is drawn without it); plots carry the source of the plotted formula, and other typeset values have
   a collapsed Typst source where the library can write one (also lists of values). When `Simplify()` changes the form,
-  the value shows `original = simplified` (the long forms only the simplified one); the value itself is unchanged. `x`, `y`, `z`, `t`, `n` and `P("x^2 sin x")` are predefined; the namespaces of Core, Calculus,
+  the value shows `original = simplified` (the long forms only the simplified one); the value itself is unchanged. `x`, `y`, `z`, `t`, `n` and the short function forms of `Fn` (`Sin(x)`, `Exp(x)`, `Sqrt(x)`, `Pi`, ...) are predefined, so
+  formulas are written as C# expressions (`P("x^2 sin x")` reads plain math text where that is what one has); the namespaces of Core, Calculus,
   LinearAlgebra, Statistics, Units, Logic, SignalProcessing, Control and GraphTheory are imported. Cells are C# 14 (Roslyn 5), so extension members such as
   `Solver.Differential(...)` work.
   Shift+Enter (or Ctrl+Enter) runs a cell, Tab inserts four spaces. The cell editor (`wwwroot/js/editor.js`, about 5 KB) is a textarea over a highlight layer with C# colouring and bracket matching; Monaco was rejected as too large for the offline cache.
 * **Symbols** panel (below the formula line and the notebook cells): the predefined names and every top-level variable and
   local function the notebook cells define, with type, short value (typeset when it is an expression) and defining cell.
-  Variables that hold an expression can be used by name in the formula line: after a cell `var f = x * x * Expression.Sin(x);`,
+  Variables that hold an expression can be used by name in the formula line: after a cell `var f = x * x * Sin(x);`,
   `derivative of f` differentiates it and the card lists the symbols used. Values are a snapshot from the cell's last run;
   cells still do not see each other's variables.
 * **Offline use**: the published site installs a service worker (`wwwroot/service-worker.published.js`, shipped as

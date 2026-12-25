@@ -52,7 +52,7 @@ public sealed class NotebookRunner
         "using AxiomSharp.Core.Solving; using AxiomSharp.Calculus; using AxiomSharp.LinearAlgebra; using AxiomSharp.Statistics; " +
         "using AxiomSharp.Units.Core; using AxiomSharp.Units.Quantities; using AxiomSharp.Units.Solving; " +
         "using AxiomSharp.Logic; using AxiomSharp.SignalProcessing; using AxiomSharp.Control; using AxiomSharp.GraphTheory; " +
-        "using Vector = AxiomSharp.LinearAlgebra.Vector; using Matrix = AxiomSharp.LinearAlgebra.Matrix; using static AxiomPlayground.Engine.NotebookHelpers; " +
+        "using Vector = AxiomSharp.LinearAlgebra.Vector; using Matrix = AxiomSharp.LinearAlgebra.Matrix; using static AxiomPlayground.Engine.NotebookHelpers; using static AxiomSharp.Core.Expressions.Fn; " +
         "public static class __Cell { ";
 
     private const string RunHeader = "public static object __Run() {";
