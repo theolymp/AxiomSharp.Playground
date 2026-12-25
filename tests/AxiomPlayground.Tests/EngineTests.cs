@@ -733,7 +733,7 @@ public class LogicControlSampleTests
         Xunit.Assert.DoesNotContain(@"\mathrm{D}:", cell.Latex);
         Xunit.Assert.NotNull(cell.Picture);
         Xunit.Assert.StartsWith("<svg", cell.Picture.Svg);
-        Xunit.Assert.StartsWith("#table(", cell.Picture.Typst);
+        Xunit.Assert.Contains("#table(", cell.Picture.Typst); // newer libraries put the table into a block with the outlines
         Xunit.Assert.Equal(cell.Latex, cell.Picture.Latex);
         var sent = AxiomPlayground.Engine.PlaygroundProtocol.FromDto(AxiomPlayground.Engine.PlaygroundProtocol.ToDto(cell));
         Xunit.Assert.Equal(cell.Picture, sent.Picture);
