@@ -25,7 +25,7 @@ public sealed record Intent(
 /// </summary>
 public static class IntentDetector
 {
-    private static readonly (Regex Pattern, IntentKind Kind)[] Leading =
+    internal static readonly (Regex Pattern, IntentKind Kind)[] Leading =
     [
         (Rx(@"^(?:please\s+)?(?:integrate|integral\s+of|the\s+integral\s+of|antiderivative\s+of|∫)\s*"), IntentKind.Integrate),
         (Rx(@"^(?:please\s+)?(?:derivative\s+of|the\s+derivative\s+of|differentiate|derive|diff)\s+"), IntentKind.Differentiate),

@@ -10,7 +10,7 @@ internal static class VisualCommands
 {
     private static Regex Rx(string pattern) => new(pattern, RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1));
 
-    private static readonly (Regex Pattern, IntentKind Kind)[] Words =
+    internal static readonly (Regex Pattern, IntentKind Kind)[] Words =
     [
         (Rx(@"^(?:please\s+)?bode(?:\s+(?:plot|diagram))?(?:\s+of)?\s+"), IntentKind.Bode),
         (Rx(@"^(?:please\s+)?step(?:\s+response)?(?:\s+of)?\s+"), IntentKind.StepResponse),

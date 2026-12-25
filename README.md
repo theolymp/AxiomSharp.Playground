@@ -126,7 +126,9 @@ rebuild, if the secret `AXIOMSHARP_DISPATCH_TOKEN` is set.
   text parser), `ExpressionParseAdapter`, `IntentDetector`, `QueryEngine`, `SvgPlot`, `DoubleEvaluator`
   (fast double evaluation for plots), `NotebookRunner` (Roslyn), `LanguageService` (completion, signature help and symbol
   information for cell code from Roslyn's semantic model, over the same usings, helpers and inherited variables as a run),
-  `Documentation`, `ExprTree`, `SymbolTable`, `ShareLink`, `Examples`.
+  `Documentation`, `CommandCatalog` (every command of the formula line with syntax, parameters, result and example) with
+  `FormulaAssist` (the same three features for the formula line, without the compiler), `ExprTree`, `SymbolTable`,
+  `ShareLink`, `Examples`.
 * `src/AxiomPlayground.Web` - the Blazor WebAssembly UI. KaTeX 0.16 is vendored under `wwwroot/lib/katex` (MIT).
 * `tools/DocPack` - writes the documentation index of the editor assistance (`worker/docs/*.json`, one file per assembly,
   from the XML files of the AxiomSharp packages and of the engine) during `dotnet publish`; about 2.5 MB, about 440 KB
