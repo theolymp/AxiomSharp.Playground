@@ -28,7 +28,7 @@ entirely client-side (Blazor WebAssembly, .NET 10): no server, so it can be host
   a collapsed Typst source where the library can write one (also lists of values). When `Simplify()` changes the form,
   the value shows `original = simplified` (the long forms only the simplified one); the value itself is unchanged. `x`, `y`, `z`, `t`, `n` and the short function forms of `Fn` (`Sin(x)`, `Exp(x)`, `Sqrt(x)`, `Pi`, ...) are predefined, so
   formulas are written as C# expressions (`P("x^2 sin x")` reads plain math text where that is what one has); the namespaces of Core, Calculus,
-  LinearAlgebra, Statistics, Units, Logic, SignalProcessing, Control, GraphTheory, Combinatorics, Geometry, NumberTheory and Quantum are imported. Cells are C# 14 (Roslyn 5), so extension members such as
+  LinearAlgebra, Statistics, Units, Logic, SignalProcessing, Control, GraphTheory, Combinatorics, Geometry, NumberTheory, Quantum, Optimization and AlgebraicStructures are imported. Cells are C# 14 (Roslyn 5), so extension members such as
   `Solver.Differential(...)` work.
   Shift+Enter (or Ctrl+Enter) runs a cell, Tab inserts four spaces or accepts a completion, Esc then Tab leaves the editor.
 * **Editor assistance** - cells and the formula line complete names (while typing or with Ctrl+Space), show the parameters
@@ -96,7 +96,7 @@ and create the feed from its sources:
 ```bash
 export MSBUILDDISABLENODEREUSE=1
 cd ../AxiomSharp
-for p in Core AlgebraicStructures LinearAlgebra Units AdvancedFunctions Statistics Calculus Logic SignalProcessing Control GraphTheory Combinatorics NumericalAnalysis Geometry NumberTheory Quantum; do
+for p in Core AlgebraicStructures LinearAlgebra Units AdvancedFunctions Statistics Optimization Calculus Logic SignalProcessing Control GraphTheory Combinatorics NumericalAnalysis Geometry NumberTheory Quantum; do
   dotnet pack src/AxiomSharp.$p/AxiomSharp.$p.csproj -c Release -nodeReuse:false \
     -p:EnablePackageValidation=false -p:IncludeSymbols=false -o ../AxiomSharp.Playground/local-feed
 done

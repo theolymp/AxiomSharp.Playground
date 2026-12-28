@@ -23,6 +23,8 @@
     <PackageReference Include="AxiomSharp.Geometry" />
     <PackageReference Include="AxiomSharp.NumberTheory" />
     <PackageReference Include="AxiomSharp.Quantum" />
+    <PackageReference Include="AxiomSharp.Optimization" />
+    <PackageReference Include="AxiomSharp.AlgebraicStructures" />
     <PackageReference Include="AxiomSharp.AdvancedFunctions" />
   </ItemGroup>
 </Project>

@@ -807,6 +807,38 @@ public class LogicControlSampleTests
         Xunit.Assert.InRange(Number(Run("Loudness of a sine in LUFS")), -23.06, -22.96);
     }
 
+    [Xunit.Fact]
+    public void Audio_design_samples_give_the_known_values()
+    {
+        // 10^(6/20)
+        var bell = Run("Equaliser band");
+        Xunit.Assert.Contains("1.9953", bell.Console);
+        Xunit.Assert.Contains("stable: True", bell.Console);
+        Xunit.Assert.Equal("True", Run("Crossover for two loudspeakers").Text);
+        // 12 dB over the threshold become 3, plus 3 dB of make-up gain
+        Xunit.Assert.Equal("-14", Run("Compressor curve").Text);
+        // sin^3 = (3 sin x - sin 3x)/4: (1/4)/(1 + 3/4)
+        Xunit.Assert.Equal("1/7", Run("Total harmonic distortion").Text);
+        // 20 log10(2^16) + 10 log10(3/2)
+        Xunit.Assert.Equal(98.0905, Number(Run("Dynamic range of 16 bits")), 1e-3);
+        Xunit.Assert.Contains("(1, 0, 0): 34.3 Hz", Run("Room modes").Console);
+    }
+
+    [Xunit.Fact]
+    public void Coding_and_game_samples_are_exact()
+    {
+        var repaired = Run("Repair a transmission error");
+        Xunit.Assert.Contains($"sent:     {repaired.Text}", repaired.Console);
+        Xunit.Assert.Contains("minimum distance: 3", repaired.Console);
+        // the mixed equilibrium: (2/3, 1/3) against (1/3, 2/3)
+        var games = Run("Nash equilibria");
+        Xunit.Assert.Equal("3", games.Text);
+        Xunit.Assert.Contains("row (2/3, 1/3), column (1/3, 2/3): payoffs 2/3 and 2/3", games.Console);
+        Xunit.Assert.Contains("path: 0 0 1 1", Run("Hidden states").Console);
+        // log2(5/4)
+        Xunit.Assert.Equal("(ln(5/4) / ln(2))", Run("Capacity of a noisy channel").Text);
+    }
+
     private static double Number(AxiomPlayground.Engine.CellResult cell) =>
         double.Parse(cell.Text!, System.Globalization.CultureInfo.InvariantCulture);
 }

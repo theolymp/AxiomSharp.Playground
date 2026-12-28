@@ -51,7 +51,7 @@ public sealed class NotebookRunner
         "using AxiomSharp.Core.Expressions; using AxiomSharp.Core.NumberSystems; using AxiomSharp.Core.Algebra; " +
         "using AxiomSharp.Core.Solving; using AxiomSharp.Calculus; using AxiomSharp.LinearAlgebra; using AxiomSharp.Statistics; " +
         "using AxiomSharp.Units.Core; using AxiomSharp.Units.Quantities; using AxiomSharp.Units.Solving; " +
-        "using AxiomSharp.Logic; using AxiomSharp.SignalProcessing; using AxiomSharp.Control; using AxiomSharp.GraphTheory; using AxiomSharp.Combinatorics; using AxiomSharp.Geometry; using AxiomSharp.NumberTheory; using AxiomSharp.Quantum; " +
+        "using AxiomSharp.Logic; using AxiomSharp.SignalProcessing; using AxiomSharp.Control; using AxiomSharp.GraphTheory; using AxiomSharp.Combinatorics; using AxiomSharp.Geometry; using AxiomSharp.NumberTheory; using AxiomSharp.Quantum; using AxiomSharp.Optimization; using AxiomSharp.AlgebraicStructures; " +
         "using Point = AxiomSharp.Geometry.Shapes.Point; using Circle = AxiomSharp.Geometry.Shapes.Circle; using Polygon = AxiomSharp.Geometry.Shapes.Polygon; using Rectangle = AxiomSharp.Geometry.Shapes.Rectangle; using Triangle = AxiomSharp.Geometry.Shapes.Triangle; " +
         "using Vector = AxiomSharp.LinearAlgebra.Vector; using Matrix = AxiomSharp.LinearAlgebra.Matrix; using static AxiomPlayground.Engine.NotebookHelpers; using static AxiomSharp.Core.Expressions.Fn; " +
         "public static class __Cell { ";
@@ -66,7 +66,7 @@ public sealed class NotebookRunner
         "AxiomSharp.Core", "AxiomSharp.Calculus", "AxiomSharp.AlgebraicStructures", "AxiomSharp.LinearAlgebra",
         "AxiomSharp.Units", "AxiomSharp.AdvancedFunctions", "AxiomSharp.Statistics", "AxiomPlayground.Engine",
         "AxiomSharp.Logic", "AxiomSharp.SignalProcessing", "AxiomSharp.Control",
-        "AxiomSharp.GraphTheory", "AxiomSharp.Combinatorics", "AxiomSharp.Geometry", "AxiomSharp.NumberTheory", "AxiomSharp.Quantum",
+        "AxiomSharp.GraphTheory", "AxiomSharp.Combinatorics", "AxiomSharp.Geometry", "AxiomSharp.NumberTheory", "AxiomSharp.Quantum", "AxiomSharp.Optimization",
     ];
 
     private static IReadOnlyList<MetadataReference>? _references;
