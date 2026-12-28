@@ -284,7 +284,7 @@ public class EngineTests
     [InlineData("sum k k! from k = 1 to n", @"\left(n + 1\right)!")]       // (n+1)! - 1
     [InlineData("sum a k from k = 1 to n", "a")]
     [InlineData("sum n k from k = 1 to n + 1", "n")]                      // the bound letter is also a parameter
-    [InlineData("sum cos(pi k) from k = 0 to n", "-1")]                   // Z-transform fallback
+    [InlineData("sum cos(pi k) from k = 0 to n", "-1")]                   // cos(pi k) = (-1)^k
     public void MoreSumsWithSymbolicUpperBound(string input, string expected)
     {
         var r = _engine.Run(input);
@@ -293,6 +293,17 @@ public class EngineTests
         Assert.DoesNotContain("factorial", r.Pods[0].Latex);
         Assert.DoesNotContain("q_upper", string.Join(" ", r.Pods.Select(p => p.Latex)));
         Assert.NotNull(r.Pods[0].Typst);
+    }
+
+    [Fact]
+    public void SymbolicFrequencyListsTheMultiplesOfTwoPi()
+    {
+        var r = _engine.Run("sum cos(a k) from k = 1 to n");
+        Assert.False(r.IsError, r.Error);
+        var special = Assert.Single(r.Pods, p => p.Title == "Special case");
+        Assert.Contains(@"a \in 2\pi\mathbb{Z}", special.Latex);
+        Assert.EndsWith("= n", special.Latex);
+        Assert.NotNull(special.Typst);
     }
 
     [Fact]
@@ -348,7 +359,7 @@ public class EngineTests
     [InlineData("sum 1/n from 1 to n", "other than the summation variable")]
     [InlineData("sum sin(k)/k from k = 1 to n", "no closed form")]
     [InlineData("sum k! from k = 1 to n", "no closed form")]
-    [InlineData("sum sin(a k) from k = 1 to n", "no closed form")]
+    [InlineData("sum sin(k^2) from k = 1 to n", "no closed form")]
     [InlineData("sum k from 1 to 2n", "possibly plus a whole number")]
     [InlineData("product k^2 + 1 from k = 1 to n", "no closed form")]
     [InlineData("product 1/(k-3) from k = 1 to n", "no closed form")]

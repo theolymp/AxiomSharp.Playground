@@ -367,7 +367,7 @@ public sealed partial class QueryEngine(IFormulaParser? parser = null)
     private const int MaxOffset = 1000;
 
     private const string CoveredSums = "Closed forms exist here for polynomials in the summation variable, powers such as 2^k or x^k "
-        + "and their products with polynomials, telescoping sums such as 1/(k(k+1)) or k k!, and some periodic terms such as cos(pi k).";
+        + "and their products with polynomials, telescoping sums such as 1/(k(k+1)) or k k!, and sines and cosines such as sin(a k) or k cos(k).";
 
     // stands for the upper bound while the library computes, so that the same letter in the term stays a parameter
     private const string UpperName = "q_upper";
@@ -433,9 +433,14 @@ public sealed partial class QueryEngine(IFormulaParser? parser = null)
             var when = c.Bases.Select(b => $"{b.ToLatex()} = 1").Concat(bases.Except(c.Bases).Select(b => $@"{b.ToLatex()} \ne 1"));
             pods.Add(Pod.Math("Special case", $@"{string.Join(@",\ ", when)}:\quad {head} = {AtBound(c.Value).ToLatex()}"));
         }
+        foreach (var c in sum.AngleCases)
+        {
+            var when = c.Frequencies.Select(f => $@"{f.ToLatex()} \in 2\pi\mathbb{{Z}}");
+            pods.Add(Pod.Math("Special case", $@"{string.Join(@",\ ", when)}:\quad {head} = {AtBound(c.Value).ToLatex()}"));
+        }
         if (parameters)
             pods.Add(Pod.Note("Parameters", $"Letters other than {name} are parameters. The formula holds for values at which every term is defined."));
-        pods.Add(Pod.Note("Method", "Exact summation by AxiomSharp: Faulhaber's formula, geometric summation, Gosper's algorithm, binomial identities or creative telescoping."));
+        pods.Add(Pod.Note("Method", "Exact summation by AxiomSharp: Faulhaber's formula, geometric and trigonometric summation, Gosper's algorithm, binomial identities or creative telescoping."));
         AddSteps(pods, steps);
         return WithFactorialSigns(Card(input, intent, head, pods));
     }

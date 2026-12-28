@@ -139,5 +139,13 @@ public static class Examples
             "PhasePlot(y, -Sin(x) - y / 4, [(-3, 2.5), (3, -2)], -5, 5, -3, 3)"),
         new("Minimum spanning tree", "A weighted graph drawn with the tree of Kruskal's algorithm highlighted.", "nb",
             "var g = Graph<string>.Undirected(\n    (\"A\", \"B\", 4), (\"A\", \"C\", 1), (\"C\", \"B\", 2), (\"B\", \"D\", 5),\n    (\"C\", \"D\", 8), (\"C\", \"E\", 10), (\"D\", \"E\", 2), (\"D\", \"F\", 6), (\"E\", \"F\", 3));\nvar tree = GraphAlgorithms.KruskalMST(g);\nConsole.WriteLine($\"total weight {tree.Aggregate(Rational.Zero, (sum, e) => sum + e.Weight)}\");\nGraphPlot(g, tree)"),
+        new("Exact singular values", "The singular value decomposition of a rational matrix: 3 sqrt 5 and sqrt 5, without rounding.", "nb",
+            "Matrix<Rational> a = [[3, 0], [4, 5]];\nvar (u, sigma, v) = a.SVD()!;\nConsole.WriteLine($\"U = {u}\");\nConsole.WriteLine($\"V = {v}\");\nsigma"),
+        new("Poisson equation in a disk", "Value problem with source 4 in the unit disk and boundary values sin θ: u = r^2 - 1 + r sin θ.", "nb",
+            "var r = Expression.Variable(\"r\");\nvar theta = Expression.Variable(\"θ\");\nvar u = BoundaryValueProblems.PoissonDisk(4, Sin(theta), theta, r, 1, terms: 3);\nu.PartialSum"),
+        new("An integral over a period", "1/(2 + cos x) from 0 to 2 pi by residues on the unit circle: 2 pi / sqrt 3.", "nb",
+            "ComplexAnalysis.ResidueCalculus.PeriodicIntegral(1 / (2 + Cos(x)), x)"),
+        new("Tutte polynomial", "One polynomial of the complete graph K4 counts its spanning trees, forests and acyclic orientations.", "nb",
+            "var k4 = Graph<int>.Undirected((0, 1), (0, 2), (0, 3), (1, 2), (1, 3), (2, 3));\nvar tutte = GraphAlgorithms.TuttePolynomial(k4);\nConsole.WriteLine($\"{tutte.SpanningTreeCount} spanning trees, {tutte.ForestCount} forests, {tutte.AcyclicOrientationCount} acyclic orientations\");\ntutte.ToString()"),
     ];
 }

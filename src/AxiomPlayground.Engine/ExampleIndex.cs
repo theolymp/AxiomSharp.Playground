@@ -9,9 +9,9 @@ public static class ExampleIndex
     private static readonly (string Topic, Regex Pattern)[] Rules =
     [
         ("Control and signals", Rx(@"^bode|^step |bode|step response|LQR|band-pass|Fourier|Z-transform")),
-        ("Logic, sets and graphs", Rx(@"karnaugh|^graph |spanning tree|pushout")),
-        ("Differential equations", Rx(@"y''?\s*[+=]|slope\s*field|phase|\bODE\b|Heat equation|value problem|oscillat")),
-        ("Linear algebra", Rx(@"matrix|eigen|determinant|\bdet\b|inverse|\[\[|Cholesky|Jordan|Linear system")),
+        ("Logic, sets and graphs", Rx(@"karnaugh|^graph |spanning tree|Tutte|pushout")),
+        ("Differential equations", Rx(@"y''?\s*[+=]|slope\s*field|phase|\bODE\b|Heat equation|Poisson|value problem|oscillat")),
+        ("Linear algebra", Rx(@"matrix|eigen|determinant|singular value|\bdet\b|inverse|\[\[|Cholesky|Jordan|Linear system")),
         ("Numbers and statistics", Rx(@"statistics|t-test|Exact arithmetic|Big exact|harmonic number|notations|MathML")),
         ("Plots", Rx(@"^plot|^plot3d|^contour|^vectorfield|^Product with a sine")),
         ("Calculus", Rx(@"integr|derivative|diff|limit|\blim\b|series|recurrence|\bsum\b|^product|taylor|residue|Chain rule|Worked steps")),
