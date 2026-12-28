@@ -8,12 +8,12 @@ public static class ExampleIndex
     // the first matching rule wins, so the narrower subjects come before algebra and calculus
     private static readonly (string Topic, Regex Pattern)[] Rules =
     [
-        ("Control and signals", Rx(@"^bode|^step |bode|step response|LQR|Kalman|transfer function|band-pass|Fourier|Z-transform")),
+        ("Control and signals", Rx(@"^bode|^step |bode|step response|LQR|Kalman|transfer function|band-pass|sound level|LUFS|Fourier|Z-transform")),
         ("Logic, sets and graphs", Rx(@"karnaugh|^graph |spanning tree|Tutte|pushout|stable matching")),
         ("Differential equations", Rx(@"y''?\s*[+=]|slope\s*field|phase|\bODE\b|Heat equation|Poisson|value problem|oscillat")),
         ("Linear algebra", Rx(@"matrix|eigen|determinant|singular value|\bdet\b|inverse|\[\[|Cholesky|Jordan|Linear system")),
         ("Geometry and quantum", Rx(@"polygon|Bezier|spins|quantum")),
-        ("Numbers and statistics", Rx(@"statistics|t-test|permutation test|ways to pay|cannot be made|Exact arithmetic|Big exact|harmonic number|notations|MathML")),
+        ("Numbers and statistics", Rx(@"statistics|t-test|Gambler|Waiting line|Entropy|permutation test|ways to pay|cannot be made|Exact arithmetic|Big exact|harmonic number|notations|MathML")),
         ("Plots", Rx(@"^plot|^plot3d|^contour|^vectorfield|^Product with a sine")),
         ("Calculus", Rx(@"integr|derivative|diff|limit|\blim\b|series|recurrence|\bsum\b|^product|taylor|residue|principal value|Chain rule|Worked steps")),
         ("Algebra", Rx(@".")),

@@ -272,6 +272,7 @@ public sealed class NotebookRunner
                 return (r.Solutions.IsEmpty ? null : string.Join(@",\quad ", r.Solutions.Select(s => s.ToLatex())),
                         r.Solutions.IsEmpty ? "no solution found" : string.Join(", ", r.Solutions));
             case IMathFormattable m: return (m.ToLatex(), value.ToString());
+            case AxiomSharp.Quantum.SignedRoot root: return (ExpressionDisplay.Show(root.ToExpression()), root.ToString());
             case AxiomSharp.Statistics.StatisticalTests.TestResult test: return Describe(test);
             case AxiomSharp.Control.ExactLqrResult lqr: return Describe(lqr);
             case string s: return (null, s);

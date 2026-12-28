@@ -771,6 +771,44 @@ public class LogicControlSampleTests
         foreach (var i in new[] { 2, 3, 4 }) Xunit.Assert.InRange(db[i], -1.01, 0.01);
         Xunit.Assert.EndsWith("stable: True", cell.Text);
     }
+
+    [Xunit.Fact]
+    public void Clebsch_gordan_coefficient_is_shown_as_a_formula()
+    {
+        // singlet state: (|+-> - |-+>)/sqrt 2
+        var cell = Run("Coupling two spins");
+        Xunit.Assert.Equal("sqrt(1/2)", cell.Text);
+        Xunit.Assert.Contains(@"\sqrt", cell.Latex);
+    }
+
+    [Xunit.Fact]
+    public void Probability_samples_are_exact()
+    {
+        // fair walk: the chance to reach 3 from k is k/3, and k(3 - k) steps are expected
+        var walk = Run("Gambler's ruin");
+        Xunit.Assert.Equal("0, 1/3, 2/3, 1", walk.Text);
+        Xunit.Assert.Contains("0, 2, 2, 0", walk.Console);
+        // Erlang C with load 5/2 on 3 servers
+        var queue = Run("Waiting line with three counters");
+        Xunit.Assert.Equal("625/178", queue.Text);
+        Xunit.Assert.Contains("4/89", queue.Console);
+        // 1/2*1 + 2*(1/4*2) = 3/2
+        var code = Run("Entropy and Huffman code");
+        Xunit.Assert.Equal("3/2", code.Text);
+        Xunit.Assert.Contains("3/2 bits", code.Console);
+    }
+
+    [Xunit.Fact]
+    public void Audio_samples_give_the_expected_levels()
+    {
+        // 60 + 10 log10 2
+        Xunit.Assert.Equal(63.0103, Number(Run("Add two sound levels")), 4);
+        // a full-scale 997 Hz sine reads -3.01 LUFS, a tenth of it 20 dB less
+        Xunit.Assert.InRange(Number(Run("Loudness of a sine in LUFS")), -23.06, -22.96);
+    }
+
+    private static double Number(AxiomPlayground.Engine.CellResult cell) =>
+        double.Parse(cell.Text!, System.Globalization.CultureInfo.InvariantCulture);
 }
 
 public class PlotSampleTests
