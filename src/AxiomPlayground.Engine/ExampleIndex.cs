@@ -9,10 +9,11 @@ public static class ExampleIndex
     private static readonly (string Topic, Regex Pattern)[] Rules =
     [
         ("Control and signals", Rx(@"^bode|^step |bode|step response|LQR|Kalman|transfer function|band-pass|Fourier|Z-transform")),
-        ("Logic, sets and graphs", Rx(@"karnaugh|^graph |spanning tree|Tutte|pushout")),
+        ("Logic, sets and graphs", Rx(@"karnaugh|^graph |spanning tree|Tutte|pushout|stable matching")),
         ("Differential equations", Rx(@"y''?\s*[+=]|slope\s*field|phase|\bODE\b|Heat equation|Poisson|value problem|oscillat")),
         ("Linear algebra", Rx(@"matrix|eigen|determinant|singular value|\bdet\b|inverse|\[\[|Cholesky|Jordan|Linear system")),
-        ("Numbers and statistics", Rx(@"statistics|t-test|permutation test|ways to pay|Exact arithmetic|Big exact|harmonic number|notations|MathML")),
+        ("Geometry and quantum", Rx(@"polygon|Bezier|spins|quantum")),
+        ("Numbers and statistics", Rx(@"statistics|t-test|permutation test|ways to pay|cannot be made|Exact arithmetic|Big exact|harmonic number|notations|MathML")),
         ("Plots", Rx(@"^plot|^plot3d|^contour|^vectorfield|^Product with a sine")),
         ("Calculus", Rx(@"integr|derivative|diff|limit|\blim\b|series|recurrence|\bsum\b|^product|taylor|residue|principal value|Chain rule|Worked steps")),
         ("Algebra", Rx(@".")),
@@ -24,7 +25,7 @@ public static class ExampleIndex
 
     /// <summary>The topic chips, in the order shown.</summary>
     public static IReadOnlyList<string> Topics { get; } =
-        ["Plots", "Calculus", "Algebra", "Differential equations", "Linear algebra", "Control and signals", "Logic, sets and graphs", "Numbers and statistics", "Notebook"];
+        ["Plots", "Calculus", "Algebra", "Differential equations", "Linear algebra", "Control and signals", "Logic, sets and graphs", "Geometry and quantum", "Numbers and statistics", "Notebook"];
 
     public static string Topic(Example e) => Rules.First(r => r.Pattern.IsMatch(e.Text) || r.Pattern.IsMatch(e.Title)).Topic;
 

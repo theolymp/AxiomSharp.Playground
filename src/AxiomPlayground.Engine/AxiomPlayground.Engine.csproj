@@ -20,6 +20,9 @@
     <PackageReference Include="AxiomSharp.Control" />
     <PackageReference Include="AxiomSharp.GraphTheory" />
     <PackageReference Include="AxiomSharp.Combinatorics" />
+    <PackageReference Include="AxiomSharp.Geometry" />
+    <PackageReference Include="AxiomSharp.NumberTheory" />
+    <PackageReference Include="AxiomSharp.Quantum" />
     <PackageReference Include="AxiomSharp.AdvancedFunctions" />
   </ItemGroup>
 </Project>
