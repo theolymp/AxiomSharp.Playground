@@ -145,6 +145,10 @@ public static class Examples
             "var r = Expression.Variable(\"r\");\nvar theta = Expression.Variable(\"θ\");\nvar u = BoundaryValueProblems.PoissonDisk(4, Sin(theta), theta, r, 1, terms: 3);\nu.PartialSum"),
         new("An integral over a period", "1/(2 + cos x) from 0 to 2 pi by residues on the unit circle: 2 pi / sqrt 3.", "nb",
             "ComplexAnalysis.ResidueCalculus.PeriodicIntegral(1 / (2 + Cos(x)), x)"),
+        new("Cauchy principal value", "1/((x - 1)(x^2 + 1)) over the whole line: the pole at 1 cancels symmetrically and leaves -pi/2.", "nb",
+            "ComplexAnalysis.ResidueCalculus.CauchyPrincipalValue(1 / ((x - 1) * (x * x + 1)), x)"),
+        new("A power series with a letter", "The sum of x^n/(3n + 1) in closed form, with the condition on x.", "nb",
+            "var sum = SeriesAnalysis.SumCases(Pow(x, n) / (3 * n + 1), n, 0)!;\nforeach (var condition in sum.Requirements) Console.WriteLine($\"condition: {condition}\");\nsum.Value"),
         new("Tutte polynomial", "One polynomial of the complete graph K4 counts its spanning trees, forests and acyclic orientations.", "nb",
             "var k4 = Graph<int>.Undirected((0, 1), (0, 2), (0, 3), (1, 2), (1, 3), (2, 3));\nvar tutte = GraphAlgorithms.TuttePolynomial(k4);\nConsole.WriteLine($\"{tutte.SpanningTreeCount} spanning trees, {tutte.ForestCount} forests, {tutte.AcyclicOrientationCount} acyclic orientations\");\ntutte.ToString()"),
     ];
