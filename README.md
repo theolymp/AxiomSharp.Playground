@@ -45,8 +45,10 @@ entirely client-side (Blazor WebAssembly, .NET 10): no server, so it can be host
 * **Offline use**: the published site installs a service worker (`wwwroot/service-worker.published.js`, shipped as
   `service-worker.js`) that caches every file of the build, listed in the manifest `service-worker-assets.js` that
   `dotnet publish` generates. After one visit the playground starts without a network. The cache name carries the manifest
-  version, so a new deployment installs a fresh cache and the activate step deletes the old one; the new version takes over
-  when all tabs of the old one are closed (or after a reload once the new worker is installed). Paths are resolved against
+  version, so a new deployment installs a fresh cache and the activate step deletes the old one; files with a
+  content hash in their name are taken over from the old cache, so an update downloads only what has changed. The page
+  looks for a new version when it loads, when its tab becomes visible or the network returns, and every five minutes, and
+  offers it at once; it takes over after a click on Reload or when all tabs of the old one are closed. Paths are resolved against
   the worker's scope, so it works below any base path. `dotnet run` uses a development worker that caches nothing.
 * **Share link**: the current input (formula line or notebook cells) is stored in the URL fragment (`#s=...`).
   Opening such a link restores the state and runs a formula-line query. Notebook cells are never run automatically.

@@ -32,24 +32,46 @@
         // offline use: the service worker caches the published files (the dev server serves a no-op worker)
         // A new deployment waits until the reader asks for it: reloading on its own would drop what is being typed.
         if ('serviceWorker' in navigator) navigator.serviceWorker.register('service-worker.js', { updateViaCache: 'none' }).then(reg => {
-            const offer = worker => {
-                if (!navigator.serviceWorker.controller || document.getElementById('update-bar')) return;
-                const bar = document.createElement('div'), button = document.createElement('button');
-                bar.id = 'update-bar';
-                bar.setAttribute('role', 'status');
+            let next = null, wanted = false; // the newest worker, and whether the reader asked for it
+            const bar = document.createElement('div'), text = document.createElement('span'), button = document.createElement('button');
+            bar.id = 'update-bar';
+            bar.setAttribute('role', 'status');
+            const show = () => {
+                text.textContent = wanted ? 'Loading the new version, the page reloads by itself. '
+                    : 'A new version is available (reloading clears the notebook). ';
                 button.textContent = 'Reload';
-                button.onclick = () => {
-                    navigator.serviceWorker.addEventListener('controllerchange', () => location.reload(), { once: true });
-                    worker.postMessage('activate');
-                };
-                bar.append('A new version is available (reloading clears the notebook). ', button);
-                document.body.append(bar);
+                button.hidden = wanted;
+                if (!bar.isConnected) document.body.append(bar);
             };
-            if (reg.waiting) offer(reg.waiting);
-            reg.addEventListener('updatefound', () => {
-                const worker = reg.installing;
-                worker.addEventListener('statechange', () => { if (worker.state === 'installed') offer(worker); });
-            });
+            const activate = () => { if (wanted && next.state === 'installed') next.postMessage('activate'); };
+            // offered as soon as it is found, not only after its files are loaded
+            const offer = worker => {
+                if (!worker || worker === next || !navigator.serviceWorker.controller) return;
+                next = worker;
+                worker.addEventListener('statechange', () => {
+                    if (worker !== next) return;
+                    if (worker.state === 'redundant') { next = null; wanted = false; bar.remove(); } // failed: the next check tries again
+                    else activate();
+                });
+                show();
+                activate();
+            };
+            button.onclick = () => { wanted = true; show(); activate(); };
+            bar.append(text, button);
+            navigator.serviceWorker.addEventListener('controllerchange', () => { if (wanted) location.reload(); });
+            reg.addEventListener('updatefound', () => offer(reg.installing));
+            offer(reg.installing || reg.waiting);
+            // the browser's own check comes late after a load and hardly ever in an open tab
+            let last = -Infinity;
+            const check = () => {
+                if (document.hidden || performance.now() - last < 30000) return;
+                last = performance.now();
+                reg.update().catch(() => { }); // offline
+            };
+            check();
+            document.addEventListener('visibilitychange', check);
+            window.addEventListener('online', check);
+            setInterval(check, 5 * 60000);
         });
     </script>
 </body>

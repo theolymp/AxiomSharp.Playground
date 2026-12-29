@@ -45,6 +45,16 @@ public class OfflineTests
     }
 
     [Fact]
+    public void NewVersionIsLookedForAtOnceAndReusesUnchangedFiles()
+    {
+        var html = Read("wwwroot", "index.html");
+        Assert.Contains("reg.update()", html);
+        Assert.Contains("'visibilitychange', check", html);
+        Assert.Contains("'updatefound', () => offer(reg.installing)", html); // before the download, not after it
+        Assert.Contains("hashedResponses()", Read("wwwroot", "service-worker.published.js"));
+    }
+
+    [Fact]
     public void DevelopmentWorkerDoesNotCache()
     {
         Assert.DoesNotContain("caches", Read("wwwroot", "service-worker.js"));

@@ -28,10 +28,33 @@ async function onInstall(event) {
         .filter(asset => !offlineAssetsExclude.some(pattern => pattern.test(asset.url)))
         .map(asset => new Request(new URL(asset.url, baseUrl), { cache: 'no-cache' }));
     const cache = await caches.open(cacheName);
-    await cache.addAll(assetsRequests);
     // the engine worker's files are not in the manifest: the publish lists them in assets.txt of the worker folder.
     // The folder name changes with their content, and with it this script and the cache name.
-    await cache.addAll(await engineWorkerRequests());
+    const requests = [...assetsRequests, ...await engineWorkerRequests()];
+    const known = await hashedResponses();
+    await Promise.all(requests.map(async request => {
+        const response = await known.get(hashedName(request.url))?.() ?? await fetch(request);
+        if (!response.ok) throw new Error(`${request.url}: ${response.status}`);
+        await cache.put(request, response);
+    }));
+}
+
+// "name.<10 character content hash>.wasm" has the same content in every version and folder; undefined for other files
+function hashedName(url) {
+    return /[^/]+\.[a-z0-9]{10}\.[a-z0-9]+$/.exec(new URL(url).pathname)?.[0];
+}
+
+// The hashed files of the versions already cached, so an update downloads only what has changed.
+async function hashedResponses() {
+    const known = new Map();
+    for (const key of (await caches.keys()).filter(key => key.startsWith(cacheNamePrefix))) {
+        const old = await caches.open(key);
+        for (const request of await old.keys()) {
+            const name = hashedName(request.url);
+            if (name) known.set(name, () => old.match(request));
+        }
+    }
+    return known;
 }
 
 async function engineWorkerRequests() {
