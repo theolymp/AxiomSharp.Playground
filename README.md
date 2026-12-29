@@ -139,7 +139,7 @@ rebuild, if the secret `AXIOMSHARP_DISPATCH_TOKEN` is set.
   CodeMirror 6 under `wwwroot/lib/codemirror` (MIT, the licence file names every bundled package and version).
 * `tools/codemirror` - pinned versions, lockfile and build script of the CodeMirror bundle (`npm ci && npm run build`);
   Node is only needed to update the bundle.
-* `tools/DocPack` - writes the documentation index of the editor assistance (`worker/docs/*.json`, one file per assembly,
+* `tools/DocPack` - writes the documentation index of the editor assistance (`docs/*.json` of the worker folder, one file per assembly,
   from the XML files of the AxiomSharp packages and of the engine) during `dotnet publish`; about 2.5 MB, about 440 KB
   compressed, loaded in the background after the start (see below).
 * `tests/AxiomPlayground.Tests` - xUnit.
@@ -194,10 +194,12 @@ the references for the editor assistance and compiles one small cell (`WarmUp`),
 first run do not wait for this. It goes in short steps: a request posted meanwhile runs after the step in progress and
 before the next one. The warm-up cell is not part of the session.
 
-Engine worker files: `publish` builds the worker and copies its runtime to `wwwroot/worker/` (the nested build output of
-`AxiomPlayground.Worker`), with `worker/assets.txt` listing them. The offline service worker caches these files too. Import
+Engine worker files: `publish` builds the worker and copies its runtime to `wwwroot/worker-<hash>/` (the nested build output of
+`AxiomPlayground.Worker`), with `assets.txt` in that folder listing them. The hash is taken from the content of the files, and
+`tools/version-worker.sh` writes the folder name into `index.html` and `service-worker.js`: a page never starts the engine of
+another version, whatever the HTTP cache or the offline cache still holds. The offline service worker caches these files too. Import
 maps do not apply in workers, so the worker and the page use relative URLs only (resolved against `<base href>`). A
-`dotnet run` without a publish has no `worker/` folder: the notebook and the formula line report the missing engine.
+`dotnet run` without a publish has no worker folder: the notebook and the formula line report the missing engine.
 
 ## Next
 

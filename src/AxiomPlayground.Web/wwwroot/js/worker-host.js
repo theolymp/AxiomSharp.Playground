@@ -1,7 +1,9 @@
-// Page side of the engine worker (worker/worker.js, built from src/AxiomPlayground.Worker).
+// Page side of the engine worker (worker.js in the folder named by the meta element engine-worker, built from
+// src/AxiomPlayground.Worker). The publish puts a content hash into that folder name: the engine always belongs to this page.
 // Requests go to the worker one at a time; restart() terminates it, which rejects the pending request. Relative URLs
 // resolve against <base href>, so the playground works below any base path.
 window.axiomWorker = (() => {
+  const folder = document.querySelector('meta[name="engine-worker"]').content;
   let worker = null;
   let seq = 0;
   let crashes = 0; // workers lost without a Stop: the page then replays its cells
@@ -19,7 +21,7 @@ window.axiomWorker = (() => {
 
   const start = () => {
     if (worker) return;
-    worker = new Worker(new URL('worker/worker.js', document.baseURI), { type: 'module' });
+    worker = new Worker(new URL(folder + '/worker.js', document.baseURI), { type: 'module' });
     worker.onmessage = event => {
       if (event.data.id === undefined) {
         // the runtime did not start: report it to the waiting requests and let the next request try again

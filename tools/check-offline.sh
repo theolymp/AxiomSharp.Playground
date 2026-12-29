@@ -24,10 +24,14 @@ while IFS= read -r u; do
   [ -f "$root/$u" ] || fail "listed but missing in the build output: $u"
   count=$((count + 1))
 done <<< "$urls"
-# the engine worker (publish copies it to worker/ and lists its files in worker/assets.txt)
-workers="$root/worker/assets.txt"
-[ -f "$workers" ] || fail "no worker/assets.txt: the engine worker was not published"
-[ -f "$root/worker/worker.js" ] || fail "no worker/worker.js"
+# the engine worker (publish copies it to worker-<hash>/ and lists its files in assets.txt there)
+folder=$(sed -n 's/.*name="engine-worker" content="\([^"]*\)".*/\1/p' "$root/index.html")
+[[ "$folder" == worker-* ]] || fail "index.html names no versioned worker folder"
+grep -q "const engineWorker = '$folder'" "$root/service-worker.js" || fail "service-worker.js caches another worker folder"
+[ ! -e "$root/worker" ] || fail "an unversioned worker folder is left"
+workers="$root/$folder/assets.txt"
+[ -f "$workers" ] || fail "no $folder/assets.txt: the engine worker was not published"
+[ -f "$root/$folder/worker.js" ] || fail "no $folder/worker.js"
 wcount=0
 while IFS= read -r u; do
   [ -z "$u" ] && continue

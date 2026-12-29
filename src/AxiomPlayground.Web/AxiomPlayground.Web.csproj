@@ -46,6 +46,8 @@
       <EngineWorkerAsset Include="$(EngineWorkerOut)**/*" Exclude="$(EngineWorkerOut)assets.txt" />
     </ItemGroup>
     <WriteLinesToFile File="$(EngineWorkerOut)assets.txt" Lines="@(EngineWorkerAsset->'worker/%(RecursiveDir)%(Filename)%(Extension)')" Overwrite="true" />
+    <!-- moves worker/ to worker-<content hash>/, so a page never starts the engine of another version -->
+    <Exec Command="bash &quot;$(MSBuildThisFileDirectory)../../tools/version-worker.sh&quot; &quot;$([MSBuild]::EnsureTrailingSlash('$(PublishDir)'))wwwroot&quot;" />
   </Target>
 
 </Project>

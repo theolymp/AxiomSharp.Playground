@@ -10,8 +10,9 @@ self.addEventListener('fetch', event => event.respondWith(onFetch(event)));
 // the page's Reload button: take over now instead of after the last tab was closed
 self.addEventListener('message', event => { if (event.data === 'activate') self.skipWaiting(); });
 
+const engineWorker = 'worker'; // the publish appends the content hash (tools/version-worker.sh)
 const cacheNamePrefix = 'offline-cache-';
-const cacheName = `${cacheNamePrefix}${self.assetsManifest.version}`;
+const cacheName = `${cacheNamePrefix}${self.assetsManifest.version}-${engineWorker}`;
 const offlineAssetsInclude = [/\.dll$/, /\.pdb$/, /\.wasm$/, /\.html$/, /\.js$/, /\.json$/, /\.css$/, /\.woff2?$/, /\.png$/, /\.jpe?g$/, /\.gif$/, /\.ico$/, /\.svg$/, /\.blat$/, /\.dat$/, /\.webmanifest$/];
 const offlineAssetsExclude = [/^service-worker\.js$/];
 
@@ -28,13 +29,13 @@ async function onInstall(event) {
         .map(asset => new Request(new URL(asset.url, baseUrl), { cache: 'no-cache' }));
     const cache = await caches.open(cacheName);
     await cache.addAll(assetsRequests);
-    // the engine worker's files are not in the manifest: the publish lists them in worker/assets.txt. Re-added on every
-    // install, so a changed worker.js replaces the cached one even when the manifest version did not change.
+    // the engine worker's files are not in the manifest: the publish lists them in assets.txt of the worker folder.
+    // The folder name changes with their content, and with it this script and the cache name.
     await cache.addAll(await engineWorkerRequests());
 }
 
 async function engineWorkerRequests() {
-    const list = await (await fetch(new URL('worker/assets.txt', baseUrl), { cache: 'no-cache' })).text();
+    const list = await (await fetch(new URL(`${engineWorker}/assets.txt`, baseUrl), { cache: 'no-cache' })).text();
     return list.split('\n').map(line => line.trim()).filter(Boolean)
         .map(path => new Request(new URL(path, baseUrl), { cache: 'no-cache' }));
 }
