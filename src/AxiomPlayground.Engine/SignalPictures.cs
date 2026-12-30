@@ -103,6 +103,10 @@ internal static class SignalPictures
     /// length, one column per pixel; 60 dB below the strongest value and a colour bar.
     /// </summary>
     public static Picture Spectrogram(ReadOnlySpan<double> x, double sampleRate, int window = 0, bool logFrequency = false)
+        => Spectrogram(x, sampleRate, window, logFrequency, 0);
+
+    // upTo: the highest frequency of the axis; 0 draws up to half the sample rate, or less when all that sounds is far below
+    private static Picture Spectrogram(ReadOnlySpan<double> x, double sampleRate, int window, bool logFrequency, double upTo)
     {
         if (!(sampleRate > 0) || !double.IsFinite(sampleRate)) throw new PlainMessageException("The sample rate must be a positive number.");
         if (window == 0) window = SpectrogramWindow(x.Length, sampleRate);
@@ -120,7 +124,8 @@ internal static class SignalPictures
         double duration = x.Length / sampleRate, nyquist = sampleRate / 2, resolution = sampleRate / size;
         double lowest = Math.Max(20, sampleRate / window);
         logFrequency &= lowest < nyquist / 2;
-        double bottom = logFrequency ? Math.Log10(lowest) : 0, top = logFrequency ? Math.Log10(nyquist) : nyquist;
+        double highest = upTo > 0 ? upTo : nyquist;
+        double bottom = logFrequency ? Math.Log10(lowest) : 0, top = logFrequency ? Math.Log10(highest) : highest;
         double Hertz(double row) => logFrequency ? Math.Pow(10, top - (top - bottom) * row / rows) : top - top * row / rows;
 
         // a column of a long signal looks at up to three windows of its stretch and keeps the strongest values
@@ -178,6 +183,13 @@ internal static class SignalPictures
         {
             double level = max > 0 ? 1 + 10 * Math.Log10(power[i] / max) / Range : 0;
             pixels[i] = level > 0 ? (byte)Math.Round(255 * Math.Min(1, level)) : (byte)0;
+        }
+        if (upTo == 0 && !logFrequency)
+        {
+            // the first pixel that shows anything lies in the highest row
+            int sounding = Array.FindIndex(pixels, p => p > 0);
+            double reach = sounding < 0 ? nyquist : Hertz(sounding / columns);
+            if (reach < nyquist / 4) return Spectrogram(x, sampleRate, window, false, 1.5 * reach);
         }
         var data = Png.Compress(pixels, columns, rows);
         var bar = Png.Compress([.. Enumerable.Range(0, 256).Select(i => (byte)(255 - i))], 1, 256);

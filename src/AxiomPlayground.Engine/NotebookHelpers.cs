@@ -128,6 +128,7 @@ public static partial class NotebookHelpers
     /// <summary>
     /// Level over time and frequency of a sound, mixed to one channel: <c>SpectrogramPlot(audio)</c>. The Hann window is
     /// chosen from length and rate unless <paramref name="window"/> gives its number of samples; 60 dB of range.
+    /// The linear axis ends earlier than half the rate when everything that sounds lies below a quarter of it.
     /// </summary>
     public static Picture SpectrogramPlot(AudioBuffer<double> audio, int window = 0, int channel = -1, bool logFrequency = false)
     {
