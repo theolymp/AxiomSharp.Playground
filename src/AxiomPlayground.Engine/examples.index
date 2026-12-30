@@ -1828,3 +1828,94 @@ tags: pushout, gluing
 library: AlgebraicStructures.CategoryTheory.SetObject, AlgebraicStructures.CategoryTheory.SetMorphism, AlgebraicStructures.CategoryTheory.SetConstructions, AlgebraicStructures.CategoryTheory.Pushout-2
 expect: text "(0, a1), (0, a2), (0, a3), (1, b2)"
 mode: nb
+@ geometry/figures
+# Triangles, circles and polygons
+Exact lengths, areas and tests for points and lines.
+## The area from three sides
+A triangle with sides 3, 4 and 5 is right-angled, and its area needs no angle.
+level: first
+tags: triangle, heron, pythagoras
+library: Geometry.Triangle
+expect: console "right angled: True"
+mode: nb
+## Triples of whole numbers
+Three parameters produce whole-numbered right triangles.
+level: first
+tags: pythagorean triple, integers
+library: Geometry.Triangle
+expect: console "(8, 15, 17)"
+mode: nb
+## Area that keeps pi
+The area of a circle stays a multiple of pi until a number is asked for.
+level: first
+tags: circle, pi, sector, exact
+library: Geometry.Circle, Units.Quantities.Area-1
+expect: text "pi * 4"
+mode: nb
+## Is the point inside
+A polygon answers exactly whether a point lies in it.
+level: first
+kinds: interactive plot
+tags: polygon, containment, slider
+library: Geometry.Shapes.Polygon, Geometry.Shapes.Point, Geometry.Shapes.PredicateExpression, Core.NumberSystems.Rational
+expect: panel "x of the point, y of the point"
+mode: nb
+## Area and perimeter of a rectangle with letters
+The sides may be letters, and the results are formulas.
+level: further
+tags: rectangle, letters, formula
+library: Core.Expressions.Expression, Geometry.Rectangle, Geometry.Shapes.Point, Units.Quantities.Area-1
+expect: console "perimeter"
+mode: nb
+## A tilted square in space
+A quadrilateral in three dimensions is tested for flatness and for a point inside.
+level: advanced
+tags: space, planar, containment, 3d
+library: Geometry.Shapes.Polygon, Geometry.Shapes.Point, Core.NumberSystems.Rational, Core.Expressions.Expression, Core.Expressions.Condition+Constant
+expect: console "middle inside: True"
+mode: nb
+@ geometry/spaces
+# Shapes of spaces
+Holes, tunnels and curvature counted exactly.
+## A cube with a hollow inside
+Removing the middle voxel leaves one cavity, and the Betti numbers count it.
+level: first
+tags: voxels, homology, cavity, betti numbers
+library: Topology.CubicalComplex
+expect: text "[1, 0, 1, 0]"
+mode: nb
+## Holes of a torus
+A torus made of 14 triangles has one piece, two loops and one inside.
+level: further
+tags: torus, triangulation, euler characteristic
+library: Topology.SimplicialComplex
+expect: text "[1, 2, 1]"
+mode: nb
+## A surface with a twist
+The projective plane looks different depending on the numbers used to count its holes.
+level: advanced
+tags: projective plane, torsion, homology
+library: Topology.SimplicialComplex
+expect: console "over two elements: 1, 1, 1"
+mode: nb
+## A space with two points
+A topology on two points where one point cannot be separated from the other.
+level: advanced
+tags: finite topology, closure, separation
+library: Topology.FiniteTopology-1
+expect: console "T0: True, T1: False"
+mode: nb
+## A distance that is none
+The squared difference breaks the triangle rule, the number of differing letters does not.
+level: further
+tags: metric, triangle inequality, hamming
+library: Topology.FiniteMetricSpace-1, Topology.Metrics
+expect: console "Hamming is a metric: True"
+mode: nb
+## The curvature of a sphere
+The curvature of the unit sphere is 2 everywhere, that of the hyperbolic plane is -2.
+level: advanced
+tags: curvature, riemannian metric, sphere
+library: Topology.RiemannianMetric
+expect: console "hyperbolic plane: -2"
+mode: nb

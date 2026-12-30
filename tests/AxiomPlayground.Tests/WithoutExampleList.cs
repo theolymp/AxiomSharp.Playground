@@ -6,6 +6,6 @@ internal static class WithoutExampleList
     public static readonly string[] Modules =
     [
         "AdvancedFunctions", "Algorithms", "Formulas", "FunctionalAnalysis", "NumberSystems.Conversion", "NumericalAnalysis", "Realtime", "Sets",
-        "Topology", "Visualization",
+        "Visualization",
     ];
 }
