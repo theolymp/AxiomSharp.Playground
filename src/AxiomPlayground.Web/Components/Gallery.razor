@@ -67,14 +67,16 @@
                     @foreach (var kind in ExampleIndex.KindNames)
                     {
                         var on = Route.Kind == kind;
-                        <a class="@Chip(on)" aria-current="@(on ? "true" : null)" href="@Link(Route with { Kind = on ? null : kind })">@kind <span class="count">@inPlace.Count(e => HasKind(e, kind) && HasLevel(e, Route.Level))</span></a>
+                        var count = inPlace.Count(e => HasKind(e, kind) && HasLevel(e, Route.Level));
+                        <a class="@Chip(on, count)" aria-current="@(on ? "true" : null)" href="@Link(Route with { Kind = on ? null : kind })">@kind <span class="count">@count</span></a>
                     }
                 </div>
                 <div class="chips" role="group" aria-label="Level">
                     @foreach (var level in Enum.GetValues<ExampleLevel>())
                     {
                         var on = Route.Level == level;
-                        <a class="@Chip(on)" aria-current="@(on ? "true" : null)" href="@Link(Route with { Level = on ? null : level })">@ExampleIndex.LevelName(level) <span class="count">@inPlace.Count(e => HasLevel(e, level) && HasKind(e, Route.Kind))</span></a>
+                        var count = inPlace.Count(e => HasLevel(e, level) && HasKind(e, Route.Kind));
+                        <a class="@Chip(on, count)" aria-current="@(on ? "true" : null)" href="@Link(Route with { Level = on ? null : level })">@ExampleIndex.LevelName(level) <span class="count">@count</span></a>
                     }
                 </div>
             </div>
@@ -166,7 +168,8 @@
 
     private static bool HasKind(Example e, string? kind) => kind is null || e.Kinds.Contains(kind);
     private static bool HasLevel(Example e, ExampleLevel? level) => level is null || e.Level == level;
-    private static string Chip(bool on) => on ? "chip active" : "chip";
+    // a filter that would leave nothing is dimmed; it stays a link
+    private static string Chip(bool on, int count) => on ? "chip active" : count == 0 ? "chip none" : "chip";
     private static string Current(bool on) => on ? "current" : "";
     private static string Link(ExampleRoute route) => route.ToFragment();
 
