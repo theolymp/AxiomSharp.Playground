@@ -1121,6 +1121,304 @@ tags: karnaugh, boolean, minimisation
 library: Logic.KarnaughMap
 expect: plot "((NOT(a) AND NOT(c)) AND d)"
 mode: nb
+@ electronics/circuits
+# Circuits
+Resistors, capacitors, coils and amplifiers solved exactly.
+## Voltage divider
+Two resistors split a source voltage, and every current and power comes out as an exact fraction.
+level: first
+tags: divider, DC, resistor, power
+library: Circuits.Circuit, Circuits.VoltageSource, Circuits.Resistor
+expect: console "output 8 V"
+mode: nb
+## Divider with sliders
+Drag the resistors and watch how the output voltage follows their ratio.
+level: first
+kinds: interactive plot
+tags: divider, resistor, slider
+library: Circuits.Circuit, Circuits.VoltageSource, Circuits.Resistor
+expect: panel "R1, R2"
+mode: nb
+## The source behind a divider
+A whole network seen from two terminals is one voltage source and one resistance.
+level: further
+tags: thevenin, equivalent source, source resistance
+library: Circuits.Circuit, Circuits.VoltageSource, Circuits.Resistor
+expect: text "8 V behind 2000/3 ohms"
+mode: nb
+## A bridge in balance
+When the two sides of a Wheatstone bridge have the same ratio, no current flows across the middle.
+level: further
+kinds: interactive plot
+tags: wheatstone bridge, measurement, balance
+library: Circuits.Circuit, Circuits.VoltageSource, Circuits.Resistor
+expect: panel "R4"
+mode: nb
+## Low-pass as a formula
+The transfer function and the input impedance of an RC low-pass with letters instead of values.
+level: first
+tags: low-pass, transfer function, letters, RC
+library: Core.Expressions.Expression, Circuits.Circuit, Circuits.VoltageSource, Circuits.Resistor, Circuits.Capacitor, Control.ParametricTransferFunction
+expect: console "input impedance"
+mode: nb
+## RC filter with a slider
+The Bode diagram of a low-pass moves with the resistor and the capacitor.
+level: first
+kinds: interactive plot
+tags: low-pass, bode, filter, cutoff
+library: Circuits.Circuit, Circuits.VoltageSource, Circuits.Resistor, Circuits.Capacitor, Control.TransferFunction
+expect: panel "R, C"
+mode: nb
+## Active second-order filter
+An amplifier stage with two resistors and two capacitors gives the Butterworth low-pass exactly.
+level: further
+tags: op-amp, sallen-key, butterworth, filter
+library: Circuits.Circuit, Circuits.VoltageSource, Circuits.Resistor, Circuits.Capacitor, Core.NumberSystems.Rational, Circuits.IdealOpAmp, Control.TransferFunction
+expect: math "\frac{1}{s^{2} + s + 1}"
+mode: nb
+## Resonance of a series circuit
+A small resistance makes the peak of an RLC circuit high and narrow.
+level: further
+kinds: interactive plot
+tags: resonance, RLC, quality factor, peak
+library: Circuits.Circuit, Circuits.VoltageSource, Circuits.Resistor, Circuits.Inductor, Circuits.Capacitor, Control.TransferFunction
+expect: panel "R"
+mode: nb
+## Power in a coil
+A resistor and a coil on an alternating source take real power and reactive power.
+level: further
+tags: AC, phasor, impedance, reactive power
+library: Circuits.Circuit, Circuits.VoltageSource, Circuits.Resistor, Circuits.Inductor, Circuits.AmplitudeScale
+expect: console "real power 6 W, reactive power 8 var"
+mode: nb
+## Tee network as a two-port
+A tee of three resistors is described by a matrix, and two tees in a row by the product.
+level: advanced
+tags: two-port, impedance parameters, cascade, matrix
+library: Circuits.Circuit, Circuits.Resistor, Circuits.TwoPort
+expect: console "[[3, 11], [1, 4]]"
+mode: nb
+## State space of a resonant circuit
+The differential equations of a series RLC circuit written as three matrices.
+level: advanced
+tags: state space, RLC, matrices
+library: Circuits.Circuit, Circuits.VoltageSource, Circuits.Resistor, Circuits.Inductor, Circuits.Capacitor, Core.NumberSystems.Rational
+expect: console "B = [[0], [1]]"
+mode: nb
+## A netlist for a circuit simulator
+The same circuit written as a SPICE netlist with exact part values.
+level: further
+tags: SPICE, netlist, export
+library: Circuits.Circuit, Circuits.VoltageSource, Circuits.Resistor, Circuits.Capacitor, Core.NumberSystems.Rational
+expect: text "R1 in out 1500"
+mode: nb
+## A transfer function as an analog model
+The exact transfer function of a low-pass becomes a Verilog-A block.
+level: advanced
+tags: verilog-a, export, transfer function
+library: Circuits.Circuit, Circuits.VoltageSource, Circuits.Resistor, Circuits.Capacitor, Core.NumberSystems.Rational, Control.TransferFunction
+expect: text "laplace_nd"
+mode: nb
+@ electronics/transients
+# Switching and lines
+What happens after a switch closes, on a chip, in a wire and on a long line.
+## Half way after RC ln 2
+The exact time an RC circuit needs to reach half of a step, with letters.
+level: first
+tags: step response, RC, rise time, delay
+library: Core.Expressions.Expression, Circuits.Circuit, Circuits.VoltageSource, Circuits.Resistor, Circuits.Capacitor
+expect: text "ln(2)"
+mode: nb
+## Ringing after a switch
+The step answer of a series RLC circuit swings more the smaller the resistance is.
+level: further
+kinds: interactive plot
+tags: transient, RLC, overshoot, step response
+library: Circuits.Circuit, Circuits.VoltageSource, Circuits.Resistor, Circuits.Inductor, Circuits.Capacitor, Control.TransferFunction
+expect: panel "R"
+mode: nb
+## Two capacitors share their charge
+Joining a charged and an empty capacitor moves charge in an instant before the slow discharge starts.
+level: advanced
+tags: initial value, impulse, charge, capacitor
+library: Circuits.Circuit, Circuits.Capacitor, Circuits.Resistor
+expect: console "voltage right after joining: 1"
+mode: nb
+## Delay of a long wire
+The Elmore estimate of an RC ladder lies above the time at which half of the step really arrives.
+level: advanced
+tags: elmore delay, RC tree, wire, estimate
+library: Circuits.RcTree
+expect: console "Elmore estimate: 3"
+mode: nb
+## Echoes on a cable
+A step on a mismatched line runs back and forth and creeps towards its final value.
+level: further
+kinds: interactive plot
+tags: transmission line, reflection, bounce diagram
+library: Circuits.TransmissionLine, Audio.Drive-1, Core.Expressions.Expression
+expect: panel "source, load"
+mode: nb
+## Terminating a line at the source
+A source matched to the line sends half the step, and the open end doubles it at once.
+level: further
+tags: series termination, matching, transmission line
+library: Circuits.TransmissionLine, Audio.Drive-1, Circuits.LineEnd
+expect: console "33 ohms"
+mode: nb
+## Quarter wave matching
+A quarter wave of line turns a mismatched load into a different impedance.
+level: advanced
+tags: impedance matching, quarter wave, reflection
+library: Circuits.TransmissionLine, Calculus.ComplexExpression, Core.NumberSystems.Rational
+expect: console "2/5"
+mode: nb
+@ electronics/timing
+# Gates and timing
+Delays, glitches and clocks of logic circuits, and hardware code written from them.
+## A clock from three inverters
+An odd ring of inverters never rests, and its period is twice the sum of the delays.
+level: first
+kinds: interactive plot
+tags: ring oscillator, inverter, delay, period
+library: Circuits.GateNetwork, Circuits.Gate
+expect: panel "gate delay"
+mode: nb
+## The glitch of a multiplexer
+Switching the select line can drop the output for a moment although both data inputs are 1.
+level: further
+tags: hazard, glitch, multiplexer, karnaugh
+library: Logic.BooleanExpression
+expect: console "add (a AND b)"
+mode: nb
+## Short pulses that a gate swallows
+With inertial delay a pulse shorter than the delay disappears, with transport delay it gets through.
+level: further
+kinds: interactive plot
+tags: inertial delay, transport delay, pulse, simulation
+library: Circuits.GateNetwork, Circuits.Gate, Circuits.Waveform, Circuits.SimulationOptions, Circuits.DelayModel
+expect: panel "pulse width"
+mode: nb
+## A longest path that is never used
+Two multiplexers share their select line, so the longest path of the drawing can never carry a change.
+level: advanced
+tags: false path, critical path, timing analysis
+library: Circuits.GateNetwork, Circuits.Gate
+expect: console "longest path of the drawing: 14"
+mode: nb
+## Critical path with letters
+With letters as delays the longest path stays a maximum until numbers are inserted.
+level: further
+tags: critical path, propagation delay, slack
+library: Core.Expressions.Expression, Circuits.GateNetwork, Circuits.Gate
+expect: text "max(d + 1, e + 1)"
+mode: nb
+## How fast may the clock be
+Clock to output, logic delay and setup time add up to the smallest clock period.
+level: further
+kinds: interactive plot
+tags: clock period, setup, hold, register
+library: Circuits.GateNetwork, Circuits.Gate, Circuits.Register
+expect: panel "setup, logic"
+mode: nb
+## A multiplexer in Verilog
+The gates and their delays become a model that a hardware simulator can run.
+level: first
+tags: verilog, export, gates, hardware
+library: Circuits.GateNetwork, Circuits.Gate
+expect: text "module mux"
+mode: nb
+## A counter in VHDL
+Two registers and their next state logic become one clocked process.
+level: further
+tags: VHDL, counter, registers, export
+library: Circuits.GateNetwork, Circuits.Gate, Circuits.Register
+expect: text "entity counter"
+mode: nb
+## A test bench from the simulation
+The expected values of the bench are the events that the exact simulation computes.
+level: advanced
+tags: test bench, VHDL, simulation
+library: Circuits.GateNetwork, Circuits.Gate, Logic.HdlLanguage, Circuits.Waveform, Core.Expressions.Condition+Constant
+expect: text "entity mux_tb"
+mode: nb
+@ electronics/antennas
+# Antennas and radio links
+Patterns, arrays and the power that arrives.
+## The half-wave dipole
+The radiation resistance and the directivity of the best known antenna.
+level: first
+tags: dipole, antenna, radiation resistance, directivity
+library: Antennas.Antenna
+expect: console "73.08 ohms"
+mode: nb
+## Longer is not always sharper
+The beam of a dipole gets narrower with its length, until more lobes appear.
+level: first
+kinds: interactive plot
+tags: dipole, beam width, length
+library: Antennas.Antenna, Core.PatternMatching.Pattern
+expect: panel "length (tenths of a wavelength)"
+mode: nb
+## Steering an array
+Four radiators with a phase step between them point the beam without moving.
+level: further
+kinds: interactive plot
+tags: array, beam steering, phase, pattern
+library: Antennas.LinearArray, Units.Quantities.Power-1, Core.Expressions.Expression, Core.Expressions.Condition+Constant, Core.NumberSystems.RationalMath, Core.Expressions.EvaluationContext
+expect: panel "spacing (eighths)"
+mode: nb
+## Directions without any signal
+A uniform array is silent in exactly known directions.
+level: further
+tags: array, nulls, zeros
+library: Antennas.LinearArray, Core.NumberSystems.Rational
+expect: text "[-1, -1/2, 1/2, 1]"
+mode: nb
+## Grating lobes
+Radiators that stand too far apart repeat the main beam in other directions.
+level: further
+kinds: interactive plot
+tags: array, grating lobes, spacing
+library: Antennas.LinearArray
+expect: panel "spacing (half wavelengths)"
+mode: nb
+## Side lobes of equal height
+Unequal feed strengths, all of them fractions, keep every side lobe at the same level.
+level: advanced
+tags: array, chebyshev, side lobes, taper
+library: Antennas.LinearArray, Core.NumberSystems.Rational
+expect: console "main lobe to side lobe: 9"
+mode: nb
+## Radio link budget
+How much of 100 mW arrives over a free path at 2.4 GHz.
+level: first
+kinds: interactive plot
+tags: link budget, friis, decibel, received power
+library: Antennas.RadioLink, Units.Core.Quantity, Core.NumberSystems.Rational
+expect: panel "distance"
+mode: nb
+## Three rods as a beam antenna
+A reflector and a director next to a fed rod push the radiation forward.
+level: advanced
+tags: yagi, method of moments, gain, numerical
+library: Core.NumberSystems.Rational, Antennas.ParallelWire, Antennas.NumericalWireModel, Core.NumberSystems.RationalMath
+expect: console "gain forward 6.94"
+mode: nb
+## A monopole over ground
+Half a dipole over a metal plane has half the radiation resistance and twice the directivity.
+level: further
+tags: monopole, ground plane, antenna
+library: Antennas.Antenna
+expect: console "73.08 and 36.54 ohms"
+mode: nb
+## Very short antennas
+A tiny current element has the directivity three halves exactly, and hardly radiates.
+level: first
+tags: hertzian dipole, short antenna, exact
+library: Antennas.Antenna, Core.NumberSystems.Rational
+expect: math "\frac{3}{2}"
+mode: nb
 @ control/systems
 # Control systems
 Frequency and time answers of linear systems, loops and stability.

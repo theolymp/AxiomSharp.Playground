@@ -22,6 +22,16 @@
     <PackageVersion Include="AxiomSharp.Statistics" Version="$(AxiomSharpVersion)" />
     <PackageVersion Include="AxiomSharp.AlgebraicStructures" Version="$(AxiomSharpVersion)" />
     <PackageVersion Include="AxiomSharp.Optimization" Version="$(AxiomSharpVersion)" />
+    <PackageVersion Include="AxiomSharp.Circuits" Version="$(AxiomSharpVersion)" />
+    <PackageVersion Include="AxiomSharp.Antennas" Version="$(AxiomSharpVersion)" />
+    <PackageVersion Include="AxiomSharp.Physics" Version="$(AxiomSharpVersion)" />
+    <PackageVersion Include="AxiomSharp.Formulas" Version="$(AxiomSharpVersion)" />
+    <PackageVersion Include="AxiomSharp.Algorithms" Version="$(AxiomSharpVersion)" />
+    <PackageVersion Include="AxiomSharp.FunctionalAnalysis" Version="$(AxiomSharpVersion)" />
+    <PackageVersion Include="AxiomSharp.NumberSystems.Conversion" Version="$(AxiomSharpVersion)" />
+    <PackageVersion Include="AxiomSharp.Topology" Version="$(AxiomSharpVersion)" />
+    <PackageVersion Include="AxiomSharp.Visualization" Version="$(AxiomSharpVersion)" />
+    <PackageVersion Include="AxiomSharp.Sets" Version="$(AxiomSharpVersion)" />
     <PackageVersion Include="Microsoft.AspNetCore.Components.WebAssembly" Version="10.0.16" />
     <PackageVersion Include="Microsoft.AspNetCore.Components.WebAssembly.DevServer" Version="10.0.16" />
     <PackageVersion Include="Microsoft.CodeAnalysis.CSharp" Version="5.0.0" />
