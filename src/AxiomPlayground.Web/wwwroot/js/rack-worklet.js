@@ -316,12 +316,16 @@ const STAGES = {
   compressor({ p: [threshold, ratio, knee, makeup, up, down] }, old) {
     const state = {
       envelope: old ? old.envelope : 0,
+      // the gain reduction of the last frame in dB
+      reduction: 0,
       process(f) {
         const magnitude = Math.max(Math.abs(f[0]), Math.abs(f[1])) || 0;
         const alpha = magnitude > state.envelope ? up : down;
         const e = alpha * state.envelope + (1 - alpha) * magnitude;
         state.envelope = e >= 1e-30 ? e : 0;
-        const gain = e >= 1e-30 ? Math.pow(10, compression(20 * Math.log10(e), threshold, ratio, knee, makeup) / 20) : 0;
+        const decibels = e >= 1e-30 ? compression(20 * Math.log10(e), threshold, ratio, knee, makeup) : 0;
+        const gain = e >= 1e-30 ? Math.pow(10, decibels / 20) : 0;
+        state.reduction = e >= 1e-30 ? Math.max(0, makeup - decibels) : 0;
         f[0] *= gain;
         f[1] *= gain;
       },
@@ -344,6 +348,7 @@ const STAGES = {
       time: same ? old.time : 0,
       held: same ? old.held : 1,
       sum: same ? old.sum : ahead,
+      reduction: 0,
       process(f) {
         const s = state, peak = Math.max(Math.abs(f[0]), Math.abs(f[1])) || 0;
         const needed = peak > ceiling ? ceiling / peak : 1;
@@ -366,6 +371,7 @@ const STAGES = {
           for (const v of s.average) s.sum += v;
         }
         const gain = s.sum / ahead;
+        s.reduction = gain < 1 ? -20 * Math.log10(gain) : 0;
         for (let c = 0; c < 2; c++) {
           const slot = 2 * s.at + c, late = s.delay[slot];
           s.delay[slot] = Number.isFinite(f[c]) ? f[c] : 0;
@@ -391,6 +397,13 @@ function run(stages, frame) {
   for (const { stage } of stages) stage.process(frame);
 }
 
+// the gain reduction of all compressors and limiters of a chain; dB add
+function reduction(stages) {
+  let sum = 0;
+  for (const { stage } of stages) sum += stage.reduction || 0;
+  return sum;
+}
+
 class RackProcessor extends AudioWorkletProcessor {
   constructor() {
     super();
@@ -408,7 +421,13 @@ class RackProcessor extends AudioWorkletProcessor {
     this.smooth = Math.exp(-1 / (0.4 * sampleRate));
     this.old = new Float64Array(2);
     this.new = new Float64Array(2);
+    // meters of what goes out, reported 25 times a second
+    this.meter = new AxiomMeter(sampleRate);
+    this.every = Math.max(1, Math.round(sampleRate / 25));
+    this.since = 0;
     this.port.onmessage = ({ data }) => {
+      if (data.reset) return this.meter.reset();
+      this.meter.setMono(!!data.mono);
       this.wantDry = data.bypass ? 1 : 0;
       this.change(data.chain);
     };
@@ -457,6 +476,15 @@ class RackProcessor extends AudioWorkletProcessor {
       this.level = target < this.level ? target : this.level + (target - this.level) * 0.0005;
       output[0][n] = wet[0] * this.level;
       if (output.length > 1) output[1][n] = wet[1] * this.level;
+      this.meter.add(wet[0] * this.level, wet[1] * this.level, left, right,
+        this.dry > 0.5 ? 0 : reduction(this.next ?? this.current));
+      if (++this.since >= this.every) {
+        this.since = 0;
+        if (this.port.postMessage) {
+          const meters = this.meter.read();
+          this.port.postMessage({ meters }, [meters.points.buffer]);
+        }
+      }
       if (this.next && ++this.faded >= this.fadeLength) {
         this.current = this.next;
         this.next = null;

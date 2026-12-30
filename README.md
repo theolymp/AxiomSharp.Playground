@@ -126,7 +126,13 @@ entirely client-side (Blazor WebAssembly, .NET 10): no server, so it can be host
   `Delay(seconds, feedback, mix)`. The library designs the coefficients; an AudioWorklet runs them, crossfades every change and
   limits at full scale. At most 24 second-order sections and two delays of up to 2 seconds. Sound starts only by a click. A response curve
   follows the controls; the live spectrum shows the source as a thin line behind the filtered sound. The
-  spectrum, level and waveform on screen are for the eye, not exact measurements.
+  spectrum and waveform on screen are for the eye.
+* **Meters**: under a playing rack one line (on a wide screen opened) shows integrated and momentary loudness in LUFS, true
+  peak, correlation and, with a compressor or limiter, the gain reduction. Opened: level with held peak, momentary,
+  short-term and integrated loudness with a target line, goniometer, output against input level, crest, balance, mid and
+  side. They measure what the rack puts out before the volume. The arithmetic runs on the audio thread
+  (`js/rack-meters.js`) and tests compare it with `LiveLoudness`, `LevelMeter`, `StereoMeter` and the gain reduction of the
+  library. A press on the integrated value starts it again.
 
 ## Plots and pictures
 

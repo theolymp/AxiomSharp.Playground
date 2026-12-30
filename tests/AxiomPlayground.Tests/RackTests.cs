@@ -147,6 +147,7 @@ public class RackTests
             globalThis.AudioWorkletProcessor = class { constructor() { this.port = {}; } };
             let Processor;
             globalThis.registerProcessor = (name, type) => Processor = type;
+            eval(fs.readFileSync(job.path.replace("rack-worklet", "rack-meters"), "utf8"));
             eval(fs.readFileSync(job.path, "utf8"));
             const rack = new Processor(), out = [[], []];
             rack.port.onmessage({ data: { chain: job.first, bypass: job.bypass } });

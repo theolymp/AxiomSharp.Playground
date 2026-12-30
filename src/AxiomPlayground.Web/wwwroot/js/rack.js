@@ -54,12 +54,16 @@ window.axiomRack = (() => {
     const bypass = el("button", { type: "button", class: "btn rack-bypass", "aria-pressed": "false", title: "Hear the source without the chain, at the loudness of the result" }, "Bypass");
     const volume = el("input", { type: "range", min: 0, max: 1, step: 0.01, value: 0.3, "aria-label": "volume" });
     const message = el("p", { class: "rack-message", role: "status" });
-    const canvas = el("canvas", { class: "rack-view", role: "img", "aria-label": "Live view: spectrum, level and waveform" });
+    const canvas = el("canvas", { class: "rack-view", role: "img", "aria-label": "Live view: spectrum and waveform" });
     const note = el("p", { class: "rack-note" }, "Thin line: the source before the chain. A live view for the eye, not an exact measurement.");
-    canvas.hidden = note.hidden = true;
+    const meters = axiomMeterBridge.create(() => {
+      rack.meters.restart();
+      rack.audio?.node?.port.postMessage({ reset: true });
+    });
+    canvas.hidden = note.hidden = meters.element.hidden = true;
     const row = el("ol", { class: "rack-path", "aria-label": "signal path" });
-    host.replaceChildren(row, el("div", { class: "rack-bar" }, play, bypass, el("label", {}, "Volume ", volume)), message, canvas, note);
-    const rack = { key, host, source, chain, path: row, off: new Set(), message, canvas, note, play, bypass: false, audio: null, hold: -90, held: 0, visible: true, frame: 0, last: 0 };
+    host.replaceChildren(row, el("div", { class: "rack-bar" }, play, bypass, el("label", {}, "Volume ", volume)), message, canvas, note, meters.element);
+    const rack = { key, host, source, chain, path: row, off: new Set(), message, canvas, note, play, meters, bypass: false, audio: null, visible: true, frame: 0, last: 0 };
     racks.set(key, rack);
 
     if (!window.AudioContext || !window.AudioWorkletNode) {
@@ -95,8 +99,12 @@ window.axiomRack = (() => {
     publish(rack);
   }
 
-  const send = (rack) => rack.audio?.node?.port.postMessage(
-    { chain: { stages: stages(rack).filter((s) => !rack.off.has(s.key)) }, bypass: rack.bypass });
+  const playing = (rack) => stages(rack).filter((s) => !rack.off.has(s.key));
+  // a mono sound stays mono unless a stage places it between the channels
+  const send = (rack) => rack.audio?.node?.port.postMessage({
+    chain: { stages: playing(rack) }, bypass: rack.bypass,
+    mono: rack.audio.mono && !playing(rack).some((s) => s.kind === "pan" || s.kind === "pingpong"),
+  });
 
   async function start(rack, volume) {
     const context = new AudioContext({ sampleRate: rack.source.sampleRate });
@@ -104,12 +112,21 @@ window.axiomRack = (() => {
     rack.play.textContent = "Stop";
     rack.play.setAttribute("aria-pressed", "true");
     await context.resume();
+    await context.audioWorklet.addModule(axiomUrl("js/rack-meters.js"));
     await context.audioWorklet.addModule(axiomUrl("js/rack-worklet.js"));
     const bytes = Uint8Array.from(atob(rack.source.wav), (c) => c.charCodeAt(0));
     const buffer = await context.decodeAudioData(bytes.buffer);
     if (rack.audio !== audio) return; // stopped while loading
     audio.player = new AudioBufferSourceNode(context, { buffer, loop: true });
+    audio.mono = buffer.numberOfChannels === 1;
     audio.node = new AudioWorkletNode(context, "axiom-rack", { outputChannelCount: [2] });
+    audio.node.port.onmessage = ({ data }) => {
+      if (rack.audio !== audio || !data.meters) return;
+      rack.meters.show(data.meters, {
+        bypass: rack.bypass,
+        dynamics: playing(rack).some((s) => s.kind === "compressor" || s.kind === "limiter"),
+      });
+    };
     audio.analyser = new AnalyserNode(context, { fftSize: 4096, smoothingTimeConstant: 0.7, minDecibels: -96, maxDecibels: 0 });
     audio.dry = new AnalyserNode(context, { fftSize: 4096, smoothingTimeConstant: 0.7, minDecibels: -96, maxDecibels: 0 });
     audio.gain = new GainNode(context, { gain: volume });
@@ -117,8 +134,8 @@ window.axiomRack = (() => {
     audio.player.connect(audio.node).connect(audio.analyser).connect(audio.gain).connect(context.destination);
     send(rack);
     audio.player.start();
-    rack.canvas.hidden = rack.note.hidden = false;
-    rack.hold = -90;
+    rack.canvas.hidden = rack.note.hidden = rack.meters.element.hidden = false;
+    rack.meters.restart();
     rack.frame = requestAnimationFrame((time) => draw(rack, time));
   }
 
@@ -132,7 +149,7 @@ window.axiomRack = (() => {
     rack.play.setAttribute("aria-pressed", "false");
   }
 
-  // spectrum on a logarithmic frequency axis, level with peak hold, and the waveform from a rising zero crossing
+  // spectrum on a logarithmic frequency axis and the waveform from a rising zero crossing
   function draw(rack, time) {
     const audio = rack.audio;
     if (!audio) return;
@@ -159,7 +176,7 @@ window.axiomRack = (() => {
     const samples = new Float32Array(analyser.fftSize);
     analyser.getFloatTimeDomainData(samples);
 
-    const meter = 14, top = Math.round(height * 0.56), plot = width - meter - 8;
+    const top = Math.round(height * 0.56), plot = width;
     const nyquist = rate / 2, x = (f) => plot * Math.log(f / 20) / Math.log(nyquist / 20);
     g.strokeStyle = color("--line");
     g.fillStyle = color("--muted");
@@ -197,14 +214,6 @@ window.axiomRack = (() => {
 
     let peak = 0;
     for (const s of samples) peak = Math.max(peak, Math.abs(s));
-    const db = Math.max(-60, 20 * Math.log10(peak || 1e-9)), y = (level) => (1 - (level + 60) / 60) * (height - 2) + 1;
-    if (db >= rack.hold || time - rack.held > 1500) [rack.hold, rack.held] = [db, time];
-    g.fillStyle = color("--code");
-    g.fillRect(width - meter, 0, meter, height);
-    g.fillStyle = db > -1 ? color("--warn") : color("--s2");
-    g.fillRect(width - meter, y(db), meter, height - y(db));
-    g.fillStyle = color("--ink");
-    g.fillRect(width - meter, y(rack.hold) - 1, meter, 2);
 
     const span = Math.min(samples.length / 2, Math.round(rate * 0.02));
     let start = 0;
@@ -217,7 +226,7 @@ window.axiomRack = (() => {
     g.beginPath();
     for (let i = 0; i <= span; i++) g.lineTo(i / span * plot, middle - Math.max(-1, Math.min(1, samples[start + i])) * half);
     g.stroke();
-    canvas.dataset.peak = db.toFixed(1);
+    canvas.dataset.peak = Math.max(-60, 20 * Math.log10(peak || 1e-9)).toFixed(1);
   }
 
   return {
