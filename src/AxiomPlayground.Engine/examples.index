@@ -1735,6 +1735,84 @@ tags: error correction, hamming code
 library: AlgebraicStructures.LinearCode-1, AlgebraicStructures.FiniteField
 expect: text "1 0 1 1 0 1 0"
 mode: nb
+@ data/chance
+# Chance
+Exact probabilities and what a few trials tell.
+## Heads in four throws
+The chance of at most two heads is eleven sixteenths.
+level: first
+tags: binomial, coin, probability
+library: Statistics.BinomialDistribution
+expect: text "11/16"
+mode: nb
+## The shape of a binomial distribution
+Change the number of trials and the chance of success.
+level: first
+kinds: interactive plot
+tags: binomial, slider, distribution
+library: Statistics.BinomialDistribution
+expect: panel "trials, success"
+mode: nb
+## Waiting for the first six
+The first six comes on the third throw with probability 25 out of 216.
+level: further
+tags: geometric distribution, dice, waiting
+library: Statistics.GeometricDistribution
+expect: text "25/216"
+mode: nb
+## Learning from trials
+Seven successes in ten trials shift a flat belief towards two thirds.
+level: further
+tags: bayes, beta, posterior
+library: Statistics.BayesianInference
+expect: text "2/3"
+mode: nb
+## Where 95 percent end
+The familiar factor 1.96 comes from the quantile of the normal curve.
+level: further
+tags: normal distribution, quantile, confidence
+library: Statistics.NormalDistribution
+expect: text "1.95996"
+mode: nb
+@ data/describing
+# Describing data
+Middle, spread and shape of a list of numbers, exactly.
+## Middle of a sample
+Mean, median and mode of eight values, all as exact numbers.
+level: first
+tags: mean, median, mode
+library: Core.NumberSystems.Rational, Statistics.DescriptiveStatistics
+expect: console "median 9/2"
+mode: nb
+## One outlier moves the mean
+Drag one value away and see the mean follow while the median stays.
+level: first
+kinds: interactive plot
+tags: outlier, median, slider, robust
+library: Core.NumberSystems.Rational, Statistics.DescriptiveStatistics
+expect: panel "last value"
+mode: nb
+## Quartiles and spread
+The quarters of the data and the mean distance from the middle.
+level: further
+tags: quartile, spread, quantile
+library: Core.NumberSystems.Rational, Statistics.DescriptiveStatistics
+expect: console "quartiles 4 and 11/2"
+mode: nb
+## Three kinds of average
+The harmonic mean is the smallest and the arithmetic mean the largest.
+level: further
+tags: harmonic mean, geometric mean, average
+library: Core.NumberSystems.Rational, Statistics.DescriptiveStatistics
+expect: text "12/7"
+mode: nb
+## Differences of a series
+The squares grow by odd numbers, which the first difference shows.
+level: further
+tags: time series, difference, autocorrelation
+library: Core.NumberSystems.Rational, Statistics.TimeSeriesAnalysis
+expect: text "[3, 5, 7, 9]"
+mode: nb
 @ computer-science/graphs
 # Graphs
 Weighted graphs, trees and graph polynomials.
