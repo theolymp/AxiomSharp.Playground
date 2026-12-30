@@ -4,18 +4,10 @@
 @inject PlaygroundClient Client
 
 <div class="panel">
-    <div class="controls" @ref="_host"></div>
-    @if (View.Source is not null)
-    {
-        @foreach (var note in View.Source.Notes)
-        {
-            <p class="rack-note">@note</p>
-        }
-        <div class="rack" @ref="_rack"></div>
-    }
     <div class="live-out @(_computing ? "computing" : "")" @ref="_out" aria-live="polite" aria-busy="@(_computing ? "true" : "false")" data-compute="@((int)_output.ElapsedMs)">
         @if (_computing)
         {
+            <Computing />
             <button type="button" class="btn small live-stop" @onclick="() => OnStop.InvokeAsync()" title="Stops this computation">Stop</button>
         }
         @if (!string.IsNullOrEmpty(_output.Console))
@@ -30,15 +22,20 @@
         {
             <PictureView Picture="_output.Picture" />
         }
-        else if (_output.Latex is not null)
+        else if (_output.Latex is not null || _output.Text is not null)
         {
-            <MathView Latex="@_output.Latex" />
-        }
-        else if (_output.Text is not null)
-        {
-            <pre class="value">@_output.Text</pre>
+            <ResultValue Latex="@_output.Latex" Text="@_output.Text" Precision="_output.Precision" />
         }
     </div>
+    @if (View.Source is not null)
+    {
+        @foreach (var note in View.Source.Notes)
+        {
+            <p class="rack-note">@note</p>
+        }
+        <div class="rack" @ref="_rack"></div>
+    }
+    <div class="controls" @ref="_host"></div>
 </div>
 
 @code {
@@ -84,6 +81,7 @@
         StateHasChanged();
         _output = await Client.LiveAsync(CellId, request.Values);
         (_computing, _painted) = (false, request.Stamp);
+        if (_output.Controls is { Count: > 0 } controls) await Js.InvokeVoidAsync("axiomControls.add", _host, controls);
         if (_output.Chain is { } chain) await Js.InvokeVoidAsync("axiomRack.update", _key, chain);
         StateHasChanged();
     }

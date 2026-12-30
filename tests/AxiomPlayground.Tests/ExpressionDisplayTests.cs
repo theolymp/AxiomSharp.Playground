@@ -6,6 +6,16 @@ namespace AxiomPlayground.Tests;
 
 public class ExpressionDisplayTests
 {
+    // Simplify only sorts the terms of the derivative of x^2 sin x: "a = the same a" says nothing
+    [Fact]
+    public void ReorderedTermsAreNotShownTwice()
+    {
+        var x = Expression.Variable("x");
+        var e = 2 * x * Expression.Sin(x) + Expression.Pow(x, 2) * Expression.Cos(x);
+        Assert.Equal(e.ToLatex(), ExpressionDisplay.Show(e, new RunBudget(CancellationToken.None)));
+        Assert.Contains("=", ExpressionDisplay.Show(x * x, new RunBudget(CancellationToken.None)));
+    }
+
     private static Expression Product()
     {
         var x = Expression.Variable("x");

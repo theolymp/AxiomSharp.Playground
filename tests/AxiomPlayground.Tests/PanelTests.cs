@@ -155,7 +155,8 @@ public class PanelTests
         {
             var (session, result) = ExampleRun.InSession(example);
             Assert.True(result.Succeeded, example.Title + ": " + string.Join(";", result.Errors));
-            var panel = result.Picture!.Panel!;
+            // a last cell that only analyses the chain has no panel; SoundExamplesRun covers those notebooks
+            if (result.Picture!.Panel is not { } panel) continue;
             Assert.True(panel.Output.Error is null, example.Title + ": " + panel.Output.Error);
             foreach (var control in panel.Controls)
                 foreach (var end in new[] { control.Min, control.Max })

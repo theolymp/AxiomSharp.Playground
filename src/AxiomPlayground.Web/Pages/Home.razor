@@ -11,22 +11,19 @@
 <header class="top">
     <div class="brand">
         <img class="mark" src="icon.svg" alt="" />
-        <div>
-            <h1>Axiom Playground</h1>
-            <p>Computer algebra in your browser, powered by AxiomSharp. Everything runs on this page.</p>
-        </div>
+        <h1>Axiom Playground</h1>
     </div>
     <nav class="tabs" role="tablist">
-        <button role="tab" class="@Tab("ask")" @onclick='() => Switch("ask")'>Ask</button>
-        <button role="tab" class="@Tab("nb")" @onclick='() => Switch("nb")'>Notebook</button>
-        <button role="tab" class="@Tab("gallery")" @onclick='() => Switch("gallery")'>Examples</button>
-        <span class="spacer"></span>
-        <button class="btn" @onclick="ShareAsync" title="Copy a link that restores this input">Copy <span class="wide">share </span>link</button>
-        @if (_copied) { <span class="copied">Link copied</span> }
+        <button role="tab" class="@Tab("ask")" aria-selected="@Selected("ask")" @onclick='() => Switch("ask")'>Ask</button>
+        <button role="tab" class="@Tab("nb")" aria-selected="@Selected("nb")" @onclick='() => Switch("nb")'>Notebook</button>
+        <button role="tab" class="@Tab("gallery")" aria-selected="@Selected("gallery")" @onclick='() => Switch("gallery")'>Examples</button>
     </nav>
+    <span class="spacer"></span>
+    <span class="copied" role="status">@(_copied ? "Link copied" : "")</span>
+    <button class="btn share" @onclick="ShareAsync" title="Copy a link that restores this input">Share</button>
 </header>
 
-<main>
+<main class="@_mode">
     @if (_mode == "ask")
     {
         <form class="ask" @onsubmit="RunQueryAsync">
@@ -72,16 +69,16 @@
             var id = _ids[index];
             @if (FileCell.Parse(_cells[index]) is { } file)
             {
-                <FileCellView @key="id" Index="index + 1" Cell="file" Result="@_results[index]" Loading="@_loading.Contains(id)" Problem="@_fileErrors.GetValueOrDefault(id)"
+                <FileCellView @key="id" Last="index == _cells.Count - 1" OnMove="by => MoveCell(IndexOf(id), by)" Index="index + 1" Cell="file" Result="@_results[index]" Loading="@_loading.Contains(id)" Problem="@_fileErrors.GetValueOrDefault(id)"
                               OnRemove="() => RemoveCell(IndexOf(id))" OnRetry="() => LoadAsync(id)" OnRename="name => RenameAsync(id, name)"
                               OnReplace="chosen => ReplaceAsync(id, chosen)" OnTry="TryInNewCellAsync" />
             }
             else
             {
-                <NotebookCell @key="id" Id="@id" Index="index + 1" Assistant="(kind, code, position) => AssistCellAsync(id, kind, code, position)" Source="@_cells[index]" SourceChanged="s => EditCell(IndexOf(id), s)"
-                              Result="@_results[index]" Busy="@(_runningCell == index)" OnStop="Stop"
+                <NotebookCell @key="id" Last="index == _cells.Count - 1" OnMove="by => MoveCell(IndexOf(id), by)" Id="@id" Index="index + 1" Assistant="(kind, code, position) => AssistCellAsync(id, kind, code, position)" Source="@_cells[index]" SourceChanged="s => EditCell(IndexOf(id), s)"
+                              Result="@_results[index]" Busy="@(_runningCell == id)" Outdated="@_outdated.Contains(id)" OnStop="Stop"
                               OnSample="key => SampleForAsync(id, key)" OnFiles="files => FilesForAsync(id, files)"
-                              OnTry="TryInNewCellAsync" OnRun="() => RunCellAsync(IndexOf(id))" OnRemove="() => RemoveCell(IndexOf(id))" />
+                              OnTry="TryInNewCellAsync" OnNext="code => AddBelowAsync(id, code)" OnRun="() => RunCellAsync(IndexOf(id))" OnRemove="() => RemoveCell(IndexOf(id))" />
             }
         }
         </div>
@@ -100,7 +97,13 @@
                     </div>
                 }
             </div>
-            <span class="hint">Shift+Enter (or Ctrl+Enter) runs a cell, Tab and Shift+Tab indent, Esc then Tab leaves the editor. Ctrl+Space completes; hover, Shift+click or Explain describes a name (names of the cells above are known after they ran). Cells see the variables and functions of the cells above (as of their last run; re-run the cells below after a change). Cells are C# bodies: the last expression is the result. <code>x</code>, <code>y</code>, <code>z</code>, <code>t</code>, <code>n</code> and short function names such as <code>Sin(x)</code> are predefined.</span>
+            @if (IsStarter)
+            {
+                <button class="btn" type="button" @onclick="StartEmpty">Start empty</button>
+            }
+            <label class="run-dependants" title="After a run, also run the cells that use its names, unless they take over a second or play sound"><input type="checkbox" role="switch" @bind="_runDependants" /> Run dependants</label>
+            <button class="btn" type="button" aria-haspopup="dialog" @onclick='() => Js.InvokeVoidAsync("axiomDialogs.open", "keys-panel")'>Keys and names <kbd>?</kbd></button>
+            <button class="btn" type="button" aria-haspopup="dialog" @onclick='() => Js.InvokeVoidAsync("axiomDialogs.open", "command-search")'>Search <kbd>Ctrl K</kbd></button>
         </div>
         @if (Client.Restoring) { <p class="hint" role="status">Restoring the cells that ran before the Stop ...</p> }
         <SymbolPanel Table="_symbols" />
@@ -113,8 +116,11 @@
 
 <footer class="foot">
     Built with <a href="https://dotnet.microsoft.com/apps/aspnet/web-apps/blazor" target="_blank" rel="noreferrer">Blazor WebAssembly</a>,
-    AxiomSharp, Roslyn and KaTeX. The computations run in a Web Worker of their own, so Stop ends them at once. First version; results are computed by an alpha library, so double-check important ones.
+    AxiomSharp, Roslyn and KaTeX. Everything runs on this page. The computations run in a Web Worker of their own, so Stop ends them at once. First version; results are computed by an alpha library, so double-check important ones.
 </footer>
+
+<KeysPanel />
+<CommandPalette Actions="Actions" OnChoose="ChooseAsync" />
 
 @code {
     private string _mode = "ask";
@@ -125,7 +131,7 @@
     private string? _resultKind;
     private bool _busy;
     private bool _copied;
-    private int _runningCell = -1;
+    private string? _runningCell;
     // stable ids of the cells (the engine and the ledger know cells by id); the lists stay in notebook order
     private readonly List<string> _ids = [];
     private readonly List<string> _cells = [];
@@ -138,6 +144,12 @@
     private readonly HashSet<string> _loading = [];
     private readonly Dictionary<string, string> _fileErrors = [];
     private readonly Dictionary<string, string> _tokens = [];
+
+    // cells whose result no longer fits what is above them, and the names each cell had when it last ran
+    private readonly HashSet<string> _outdated = [];
+    private readonly Dictionary<string, CellNames> _ran = [];
+    private bool _runDependants = true;
+    private int _runs;
 
     private int IndexOf(string id) => _ids.IndexOf(id);
 
@@ -244,11 +256,13 @@
     {
         Client.Changed += OnClientChanged;
         Client.CellRestored += OnCellRestored;
-        NewCell("var f = x * x * Sin(x);\nf.Differentiate(x)");
+        foreach (var cell in Starter.Cells) NewCell(cell);
         var state = ShareLink.TryParse(new Uri(Navigation.Uri).Fragment);
         if (state is null) return;
         _mode = state.Mode;
         _query = state.Query;
+        // a link with cells is what it says: nothing of the starter remains or runs
+        _starterPending = state.Cells.Count == 0;
         if (state.Cells.Count > 0)
         {
             _ids.Clear(); _cells.Clear(); _results.Clear();
@@ -266,11 +280,50 @@
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
+        if (!firstRender)
+        {
+            await RunStarterAsync();
+            return;
+        }
         // the engine starts in the background, so the first run does not wait for the runtime
-        if (!firstRender) return;
         _self = DotNetObjectReference.Create(this);
         await Js.InvokeVoidAsync("axiomFiles.watch", _self);
         await Client.StartAsync();
+        await RunStarterAsync();
+    }
+
+    private bool _starterPending = true;
+
+    private bool IsStarter => _cells.SequenceEqual(Starter.Cells);
+
+    // the starter cells show what they do: they run the first time the notebook is looked at
+    private async Task RunStarterAsync()
+    {
+        if (!_starterPending || _mode != "nb") return;
+        _starterPending = false;
+        foreach (var id in _ids.ToList())
+        {
+            if (!IsStarter) return;
+            await ExecuteAsync(id);
+            _ran[id] = CellDependencies.Analyze(_cells)[IndexOf(id)];
+            StateHasChanged();
+        }
+    }
+
+    private void Empty()
+    {
+        foreach (var id in _ids.ToList()) Client.Forget(id);
+        _ids.Clear();
+        _cells.Clear();
+        _results.Clear();
+        _outdated.Clear();
+        _ran.Clear();
+    }
+
+    private void StartEmpty()
+    {
+        Empty();
+        AddCell();
     }
 
     public void Dispose()
@@ -292,6 +345,8 @@
     }
 
     private string Tab(string name) => _mode == name ? "tab active" : "tab";
+
+    private string Selected(string name) => _mode == name ? "true" : "false";
 
     private void Switch(string mode) => _mode = mode;
 
@@ -327,11 +382,49 @@
         _busy = false;
     }
 
+    // runs a cell, marks the cells that use its names as outdated and runs the quick and silent ones of them again
     private async Task RunCellAsync(int index)
     {
         if (index < 0) return;
         string id = _ids[index];
-        _runningCell = index;
+        int run = ++_runs;
+        await ExecuteAsync(id);
+        int now = IndexOf(id);
+        if (now < 0) return;
+        _outdated.Remove(id);
+        var names = CellDependencies.Analyze(_cells);
+        var changed = names[now].Changes.Concat(_ran.TryGetValue(id, out var old) ? old.Changes : []).ToList();
+        _ran[id] = names[now];
+        var dependants = MarkOutdated(names, now + 1, changed);
+        if (!_runDependants) return;
+        foreach (var next in dependants)
+        {
+            // a newer run takes over; a slow cell or a sound stays outdated until it is asked for, and so do its users
+            if (run != _runs) return;
+            int at = IndexOf(next);
+            if (at < 0 || _results[at] is not { } last || !IsQuick(last)) continue;
+            if (_outdated.Any(other => IndexOf(other) < at && names[IndexOf(other)].Changes.Any(names[at].Reads.Contains))) continue;
+            StateHasChanged();
+            await ExecuteAsync(next);
+            _outdated.Remove(next);
+        }
+    }
+
+    private static bool IsQuick(CellResult result) =>
+        result.Elapsed <= TimeSpan.FromSeconds(1) && result.Picture is not ({ Clips.Count: > 0 } or { Panel.Source: not null });
+
+    private List<string> MarkOutdated(IReadOnlyList<CellNames> names, int from, IEnumerable<string> changed)
+    {
+        var dependants = CellDependencies.Dependants(names, from, changed).Where(i => _results[i] is not null).Select(i => _ids[i]).ToList();
+        _outdated.UnionWith(dependants);
+        return dependants;
+    }
+
+    private async Task ExecuteAsync(string id)
+    {
+        int index = IndexOf(id);
+        if (index < 0) return;
+        _runningCell = id;
         StateHasChanged();
         try
         {
@@ -341,7 +434,7 @@
         }
         finally
         {
-            _runningCell = -1;
+            _runningCell = null;
         }
         _symbols = SymbolTable.From(_results);
     }
@@ -366,6 +459,14 @@
         await RunCellAsync(_cells.Count - 1);
     }
 
+    private async Task AddBelowAsync(string id, string code)
+    {
+        int index = IndexOf(id) + 1;
+        Insert(index, code);
+        StateHasChanged();
+        await RunCellAsync(index);
+    }
+
     // edited code starts its controls where the code says, not where they were left
     private void EditCell(int index, string source)
     {
@@ -373,17 +474,35 @@
         _cells[index] = source;
     }
 
+    private void MoveCell(int index, int by)
+    {
+        int to = index + by;
+        if (index < 0 || to < 0 || to >= _cells.Count) return;
+        (_ids[index], _ids[to]) = (_ids[to], _ids[index]);
+        (_cells[index], _cells[to]) = (_cells[to], _cells[index]);
+        (_results[index], _results[to]) = (_results[to], _results[index]);
+        // the order of two cells matters only when one of them changes what the other one has to do with
+        var names = CellDependencies.Analyze(_cells);
+        if (Touches(names[index], names[to]) || Touches(names[to], names[index]))
+            MarkOutdated(names, Math.Min(index, to), names[index].Changes.Concat(names[to].Changes));
+
+        static bool Touches(CellNames a, CellNames b) => a.Changes.Any(n => b.Reads.Contains(n) || b.Defines.Contains(n) || b.Mutates.Contains(n));
+    }
+
     private void RemoveCell(int index)
     {
         if (index < 0) return;
         var id = _ids[index];
         Client.Forget(id);
+        _ = Js.InvokeVoidAsync("axiomRack.removed", id);
         _fileErrors.Remove(id);
         _tokens.Remove(id);
         _ = Js.InvokeVoidAsync("axiomWorker.forgetFile", id);
         _ids.RemoveAt(index);
         _cells.RemoveAt(index);
         _results.RemoveAt(index);
+        _outdated.Remove(id);
+        if (_ran.Remove(id, out var gone)) MarkOutdated(CellDependencies.Analyze(_cells), index, gone.Changes);
         if (_cells.Count == 0) AddCell();
         _symbols = SymbolTable.From(_results);
     }
@@ -399,15 +518,64 @@
         else
         {
             _mode = "nb";
-            if (_cells.Count == 1 && string.IsNullOrWhiteSpace(_cells[0])) { _cells[0] = ex.Text; }
-            else NewCell(ex.Text);
+            // an example takes the place of an untouched starter or an empty notebook
+            if (IsStarter) { _starterPending = false; Empty(); }
+            var cells = ex.Cells;
+            if (_cells.Count == 1 && string.IsNullOrWhiteSpace(_cells[0])) { _cells[0] = cells[0]; }
+            else NewCell(cells[0]);
+            var first = _ids[^1];
+            foreach (var next in cells.Skip(1)) NewCell(next);
+            var added = _ids.Skip(IndexOf(first)).ToList();
             // an example with a file brings its cell along and runs
             if (ex.File is { } key)
             {
-                var code = _ids[^1];
-                await SampleForAsync(code, key);
+                // a cell that already holds the sound is used again; the code calls it by its name
+                var cell = _cells.Select(FileCell.Parse).FirstOrDefault(f => f is { IsSample: true } && f.From == key);
+                if (cell is null) await SampleForAsync(first, key);
+                string name = cell?.Name ?? FileCell.Parse(_cells[IndexOf(first) - 1])!.Name;
+                if (name != key)
+                    foreach (var code in added)
+                        EditCell(IndexOf(code), Regex.Replace(_cells[IndexOf(code)], $@"(?<![\w""]){key}\b(?=[.\[,);])", name));
+                if (cell is not null || name != key) await RunCellAsync(IndexOf(first));
             }
+            // the cells after the first play through it: they run one after the other
+            if (cells.Count > 1)
+                foreach (var code in added)
+                    // a cell that starts with "press Run" computes for long: it waits for the reader
+                    if (IndexOf(code) is var at and >= 0 && !_cells[at].StartsWith("// press Run", StringComparison.Ordinal)
+                        && (_results[at] is null || _outdated.Contains(code))) await RunCellAsync(at);
         }
+    }
+
+    private static readonly SearchEntry[] Actions =
+    [
+        new("Action", "ask", "Ask a question", "The formula line."),
+        new("Action", "nb", "Open the notebook", "Cells of C#.", "code cells"),
+        new("Action", "cell", "Add a code cell", "A new empty cell at the end of the notebook.", "new"),
+        new("Action", "empty", "Start an empty notebook", "Removes every cell.", "clear new reset"),
+        new("Action", "share", "Share", "A link that holds the notebook.", "copy link"),
+        new("Action", "keys", "Keys and names", "Shortcuts and the names that are ready to use.", "help keyboard"),
+    ];
+
+    private async Task ChooseAsync(SearchEntry entry)
+    {
+        if (entry.Kind == "Example") await OpenExampleAsync(Examples.All.First(e => e.Title == entry.Key));
+        else if (entry.Kind is "Ask" or "Function")
+        {
+            _mode = "ask";
+            _query = entry.Key;
+            await RunQueryAsync();
+        }
+        else if (entry.Key is "ask" or "nb") Switch(entry.Key);
+        else if (entry.Key == "share") await ShareAsync();
+        else if (entry.Key == "keys") await Js.InvokeVoidAsync("axiomDialogs.open", "keys-panel");
+        else
+        {
+            _mode = "nb";
+            if (entry.Key == "empty") StartEmpty();
+            else { _starterPending = false; AddCell(); }
+        }
+        StateHasChanged();
     }
 
     private async Task ShareAsync()

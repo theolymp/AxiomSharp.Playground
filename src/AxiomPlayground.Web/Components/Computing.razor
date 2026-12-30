@@ -1,0 +1,24 @@
+@implements IDisposable
+@* shown in the result area from the first moment of a run; the counter needs no animation *@
+<p class="computing-line"><span role="status">Computing...</span> <span aria-hidden="true">@_seconds s</span></p>
+
+@code {
+    private int _seconds;
+    private readonly CancellationTokenSource _done = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        using var timer = new PeriodicTimer(TimeSpan.FromSeconds(1));
+        try
+        {
+            while (await timer.WaitForNextTickAsync(_done.Token))
+            {
+                _seconds++;
+                StateHasChanged();
+            }
+        }
+        catch (OperationCanceledException) { /* the run is over */ }
+    }
+
+    public void Dispose() => _done.Cancel();
+}

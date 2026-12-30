@@ -1,0 +1,16 @@
+@* The keys and the names that need no declaration; opened by ? or its button. *@
+<dialog id="keys-panel" class="overlay" aria-labelledby="keys-title">
+    <h2 id="keys-title">Keys and names</h2>
+    <dl class="keys">
+        <dt><kbd>Shift</kbd>+<kbd>Enter</kbd> or <kbd>Ctrl</kbd>+<kbd>Enter</kbd></dt><dd>Run the cell</dd>
+        <dt><kbd>Tab</kbd>, <kbd>Shift</kbd>+<kbd>Tab</kbd></dt><dd>Indent; <kbd>Esc</kbd> then <kbd>Tab</kbd> leaves the editor</dd>
+        <dt><kbd>Ctrl</kbd>+<kbd>Space</kbd></dt><dd>Complete a name</dd>
+        <dt><kbd>Shift</kbd>+click, hover or Explain</dt><dd>Describe a name</dd>
+        <dt><kbd>Alt</kbd>+<kbd>&#8592;</kbd>/<kbd>&#8594;</kbd> or drag</dt><dd>Change a number</dd>
+        <dt><kbd>Ctrl</kbd>+<kbd>K</kbd></dt><dd>Search examples, functions and actions</dd>
+        <dt><kbd>?</kbd></dt><dd>This panel, outside of text fields</dd>
+    </dl>
+    <p>Cells are C# bodies: the last expression is the result. A cell sees the variables and functions of the cells above, as of their last run.</p>
+    <p>Ready to use: <code>x</code>, <code>y</code>, <code>z</code>, <code>t</code>, <code>n</code> and short function names such as <code>Sin(x)</code>.</p>
+    <form method="dialog"><button class="btn small">Close</button></form>
+</dialog>

@@ -65,6 +65,14 @@ public class GalleryTests
             $"viewBox=\"{x:0.##} {top:0.##} {width:0.##} {span:0.##}\" preserveAspectRatio=\"none\""), RegexOptions.None, TimeSpan.FromSeconds(1));
     }
 
+    // the pictures number their clip paths with a running counter: in a file the ids come from the file
+    // instead, so that drawing again changes nothing and no two thumbnails on a page share an id
+    private static string OwnIds(string svg, string file)
+    {
+        var numbers = Regex.Matches(svg, @"plot-clip-(\d+)").Select(m => m.Groups[1].Value).Distinct().ToList();
+        return Regex.Replace(svg, @"plot-clip-(\d+)", m => $"plot-clip-{Path.GetFileNameWithoutExtension(file)}-{numbers.IndexOf(m.Groups[1].Value)}");
+    }
+
     /// <summary>Set the environment variable WRITE_THUMBNAILS to redraw the files after a change to a picture.</summary>
     [Fact]
     public void EveryPictureExampleHasAThumbnail()
@@ -77,7 +85,7 @@ public class GalleryTests
             Directory.CreateDirectory(folder);
             foreach (var e in pictures)
             {
-                try { File.WriteAllText(Path.Combine(folder, ExampleIndex.Thumbnail(e)), Draw(e)); }
+                try { File.WriteAllText(Path.Combine(folder, ExampleIndex.Thumbnail(e)), OwnIds(Draw(e), ExampleIndex.Thumbnail(e))); }
                 catch (Exception ex) { throw new InvalidOperationException(e.Title, ex); }
             }
         }

@@ -617,7 +617,7 @@ public sealed partial class QueryEngine(IFormulaParser? parser = null)
     }
 
     private const string CoveredProducts = "Closed forms exist here for factors that are a rational function of the index "
-        + "with rational zeros and poles, such as k, 1 - 1/k^2 or (2k - 1)/(2k), times constants and powers such as 2^k.";
+        + "such as k, 1 - 1/k^2 or (2k - 1)/(2k), times constants and powers such as 2^k.";
 
     // the factor as written comes first, so that a pole is not cancelled away; unreduced constants such as k + 1/2 need Simplify
     private static T? OrSimplified<T>(Expression factor, Func<Expression, T?> evaluate) where T : class

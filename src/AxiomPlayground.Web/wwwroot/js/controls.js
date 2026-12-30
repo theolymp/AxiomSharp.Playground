@@ -187,22 +187,31 @@ window.axiomControls = (() => {
     mount(host, controls, listener) {
       if (!host) return;
       let queued = false, stamp = 0;
+      const all = [];
       const send = () => {
         queued = false;
-        listener.invokeMethodAsync("Moved", Object.fromEntries(controls.map((c) => [c.name, c.value])), stamp).catch(() => { });
+        listener.invokeMethodAsync("Moved", Object.fromEntries(all.map((c) => [c.name, c.value])), stamp).catch(() => { });
       };
-      host.replaceChildren(...controls.map((c) => {
-        const view = kinds[c.kind](c, (value, moving) => {
-          if (value === c.value) return;
-          c.value = value;
-          view.show(moving);
-          stamp = performance.now();
-          if (!queued) { queued = true; requestAnimationFrame(send); }
-        });
-        view.show();
-        return view.node;
-      }));
+      // a control that a later result reads for the first time is appended; the ones on screen stay as they are
+      host.addControls = (list) => {
+        for (const c of list) {
+          if (all.some((known) => known.name === c.name)) continue;
+          all.push(c);
+          const view = kinds[c.kind](c, (value, moving) => {
+            if (value === c.value) return;
+            c.value = value;
+            view.show(moving);
+            stamp = performance.now();
+            if (!queued) { queued = true; requestAnimationFrame(send); }
+          });
+          view.show();
+          host.append(view.node);
+        }
+      };
+      host.replaceChildren();
+      host.addControls(controls);
     },
+    add(host, controls) { host?.addControls?.(controls); },
     // time from the movement until the frame with the new result is on screen
     painted(element, stamp) {
       requestAnimationFrame(() => setTimeout(() => { if (element) element.dataset.latency = Math.round(performance.now() - stamp); }));

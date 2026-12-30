@@ -1,20 +1,44 @@
 @inject IJSRuntime Js
 
-<section class="cell file-cell">
-    <div class="cell-bar">
-        <span class="cell-index">@(Cell.IsData ? "Data" : "Sound") [@Index]</span>
+<section class="cell file-cell @(Problem is null && Result is not { Succeeded: false } ? "" : "failed")" aria-label="@($"Cell {Index}")" tabindex="-1">
+    <div class="cell-gutter">
+        <span class="cell-index">@Index</span>
+        <span class="cell-state">@(Cell.IsData ? "data" : "sound")</span>
+    </div>
+    <div class="cell-code">
         <label class="file-name">
             Name
             <input type="text" value="@Cell.Name" maxlength="40" spellcheck="false" autocomplete="off" @onchange="e => OnRename.InvokeAsync(e.Value?.ToString() ?? string.Empty)" />
         </label>
-        <span class="spacer"></span>
+        @if (Sample is { } sample)
+        {
+            <p class="hint credit">
+                @sample.Title. @sample.Credit. Licence: @sample.Licence.
+                @if (sample.Source is not null)
+                {
+                    <a href="@sample.Source" target="_blank" rel="noreferrer">Source</a>
+                }
+            </p>
+        }
+        else
+        {
+            <p class="hint">@Cell.From: read in your browser, it stays on your device. Nothing is uploaded or stored, and share links do not contain it.</p>
+        }
+        @if (Result is { Succeeded: true })
+        {
+            <button class="btn small" type="button" @onclick="() => OnTry.InvokeAsync(Suggestion)">Try <code>@Suggestion</code></button>
+        }
+    </div>
+    <div class="cell-tools">
         <label class="btn small file">
             Replace
             <input type="file" accept="audio/*,.wav,.aif,.aiff,.mp3,.ogg,.flac,.m4a,.csv,.txt,.tsv,.dat" @ref="_input" @onchange="ReplaceAsync" />
         </label>
+        <button class="btn small" @onclick="() => OnMove.InvokeAsync(-1)" disabled="@(Index == 1)" aria-label="@($"Move cell {Index} up")">Move up</button>
+        <button class="btn small" @onclick="() => OnMove.InvokeAsync(1)" disabled="@Last" aria-label="@($"Move cell {Index} down")">Move down</button>
         <button class="btn small" @onclick="() => OnRemove.InvokeAsync()" title="Remove this cell">Remove</button>
     </div>
-    <div class="cell-out">
+    <div class="cell-result">
         @if (Problem is not null)
         {
             <p class="err" role="alert">@Problem <button class="btn small" type="button" @onclick="() => OnRetry.InvokeAsync()">Try again</button></p>
@@ -39,24 +63,6 @@
                 <pre class="console">@Result.Console</pre>
             }
         }
-        @if (Sample is { } sample)
-        {
-            <p class="hint credit">
-                @sample.Title. @sample.Credit. Licence: @sample.Licence.
-                @if (sample.Source is not null)
-                {
-                    <a href="@sample.Source" target="_blank" rel="noreferrer">Source</a>
-                }
-            </p>
-        }
-        else
-        {
-            <p class="hint">@Cell.From: read in your browser, it stays on your device. Nothing is uploaded or stored, and share links do not contain it.</p>
-        }
-        @if (Result is { Succeeded: true })
-        {
-            <button class="btn small" type="button" @onclick="() => OnTry.InvokeAsync(Suggestion)">Try <code>@Suggestion</code></button>
-        }
     </div>
 </section>
 
@@ -67,6 +73,8 @@
     [Parameter] public bool Loading { get; set; }
     [Parameter] public string? Problem { get; set; }
     [Parameter] public EventCallback OnRemove { get; set; }
+    [Parameter] public bool Last { get; set; }
+    [Parameter] public EventCallback<int> OnMove { get; set; }
     [Parameter] public EventCallback OnRetry { get; set; }
     [Parameter] public EventCallback<string> OnRename { get; set; }
     [Parameter] public EventCallback<FileRef> OnReplace { get; set; }

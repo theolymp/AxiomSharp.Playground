@@ -1,0 +1,14 @@
+@using AxiomPlayground.Engine
+
+@* What can be done with a result. It knows nothing of the page it stands on: the code of the chosen step is handed up. *@
+<div class="next-steps" role="group" aria-label="Next steps">
+    @foreach (var step in Steps)
+    {
+        <button class="btn small" type="button" title="@($"Add a cell: {step.Code}")" @onclick="() => OnStep.InvokeAsync(step.Code)">@step.Label</button>
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public IReadOnlyList<NextStep> Steps { get; set; } = [];
+    [Parameter] public EventCallback<string> OnStep { get; set; }
+}

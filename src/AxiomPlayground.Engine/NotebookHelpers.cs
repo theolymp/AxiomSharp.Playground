@@ -1,3 +1,5 @@
+using System.Text.RegularExpressions;
+using System.Runtime.CompilerServices;
 using AxiomSharp.Audio;
 using AxiomSharp.Control;
 using AxiomSharp.Core.Expressions;
@@ -7,7 +9,7 @@ using AxiomSharp.SignalProcessing;
 namespace AxiomPlayground.Engine;
 
 /// <summary>Names every notebook cell can use without a declaration (imported with <c>using static</c>).</summary>
-public static class NotebookHelpers
+public static partial class NotebookHelpers
 {
     /// <summary>The variable $x$, predefined in every cell.</summary>
     public static readonly VariableExpression x = Expression.Variable("x");
@@ -166,7 +168,7 @@ public static class NotebookHelpers
         // a short sound as a whole, a long one as the average over overlapping segments
         return x.Length <= 16384
             ? SpectralEstimation.Periodogram(x, rate, WindowType.Hann)
-            : SpectralEstimation.Welch(x, 8192, 0.5, rate, WindowType.Hann);
+            : PairFft.Welch(x, 8192, rate);
     }
 
     /// <summary>Poles (crosses) and zeros (circles) of a digital filter with the unit circle.</summary>
@@ -280,25 +282,92 @@ public static class NotebookHelpers
     /// <summary>A live result with one control.</summary>
     public static LiveCell Live(PanelControl control, Func<ControlValues, object?> compute) => new([control], compute);
 
+    /// <summary>A live result whose controls are those it reads, in the order it reads them: <c>Live(v => v[a] * v[b])</c>.</summary>
+    public static LiveCell Live(Func<ControlValues, object?> compute) => new([], compute);
+
+    /// <summary>A rack whose controls are those its stages read: <c>Rack(wav, v => [Gain(v[g])])</c>.</summary>
+    public static LiveCell Rack(AudioBuffer<double> source, Func<ControlValues, RackStage[]> chain,
+        [CallerArgumentExpression(nameof(source))] string name = "")
+        => Rack(source, [], chain, name);
+
+    /// <summary>A rack behind an earlier one, with the controls its stages read.</summary>
+    public static LiveCell Rack(LiveCell source, Func<ControlValues, RackStage[]> chain) => Rack(source, [], chain);
+
     /// <summary>
     /// Plays a sound in a loop through filters that follow the controls:
     /// <c>Rack(wav, [f], v => [EqualizerBand.LowPass(v.Exact(f))])</c>. The library computes the coefficients, the page runs
     /// them.
     /// </summary>
-    public static LiveCell Rack(AudioBuffer<double> source, PanelControl[] controls, Func<ControlValues, RackStage[]> chain)
+    public static LiveCell Rack(AudioBuffer<double> source, PanelControl[] controls, Func<ControlValues, RackStage[]> chain,
+        [CallerArgumentExpression(nameof(source))] string name = "")
     {
         ArgumentNullException.ThrowIfNull(chain);
         var clip = Sound.Clip("source", source);
         var rate = source.SampleRate.IsInteger && source.SampleRate <= Sound.PlayRate ? (int)source.SampleRate.Numerator : Sound.PlayRate;
-        return new LiveCell(controls, v => chain(v))
+        var signal = clip.Notes.Count == 0 ? source : source.Slice(0, (int)Math.Min(source.Frames, (double)(source.SampleRate * Sound.PlaySeconds).ToDouble()));
+        if (signal.SampleRate != rate) signal = signal.Resample(rate);
+        return LastRack = new LiveCell(controls, v => chain(v))
         {
-            Source = new RackSource(clip.Wav, rate, [.. clip.Notes.Where(n => n.StartsWith("Cut", StringComparison.Ordinal) || n.StartsWith("Resampled", StringComparison.Ordinal))]),
+            Signal = [.. Enumerable.Range(0, Math.Min(signal.Channels, 2)).Select(c => signal[c].ToArray())],
+            Source = new RackSource(clip.Wav, rate, [.. clip.Notes.Where(n => n.StartsWith("Cut", StringComparison.Ordinal) || n.StartsWith("Resampled", StringComparison.Ordinal))],
+                Regex.IsMatch(name, @"^[A-Za-z_]\w{0,30}$") ? name : "source", NextRackId()),
         };
     }
 
     /// <summary>A rack with one control.</summary>
-    public static LiveCell Rack(AudioBuffer<double> source, PanelControl control, Func<ControlValues, RackStage[]> chain)
+    public static LiveCell Rack(AudioBuffer<double> source, PanelControl control, Func<ControlValues, RackStage[]> chain,
+        [CallerArgumentExpression(nameof(source))] string name = "")
+        => Rack(source, [control], chain, name);
+
+    /// <summary>
+    /// A rack behind an earlier one: it plays the source of <paramref name="source"/> through that rack's stages and then
+    /// its own. Turning a control of the earlier rack changes what this one plays, without running it again.
+    /// </summary>
+    public static LiveCell Rack(LiveCell source, PanelControl[] controls, Func<ControlValues, RackStage[]> chain)
+    {
+        ArgumentNullException.ThrowIfNull(source);
+        ArgumentNullException.ThrowIfNull(chain);
+        var before = source.Source ?? throw new PlainMessageException("Only a sound or an earlier rack can be played through a rack.");
+        source.EnsureComputed();
+        var links = new List<RackLink>(before.Links ?? []) { new(before.Id, RackStage.Chain(source.Pieces)) };
+        if (links.Count > 8) throw new PlainMessageException("At most nine racks can be chained.");
+        return LastRack = new LiveCell(controls, v => chain(v))
+        {
+            Signal = source.Signal,
+            Upstream = source,
+            Source = before with { Id = NextRackId(), Links = links },
+        };
+    }
+
+    /// <summary>A rack with one control behind an earlier one.</summary>
+    public static LiveCell Rack(LiveCell source, PanelControl control, Func<ControlValues, RackStage[]> chain)
         => Rack(source, [control], chain);
+
+    /// <summary>
+    /// The whole chain of a rack computed by the library, at the current values of its controls and of those of the racks
+    /// before it; reverberation and echoes ring out at the end.
+    /// </summary>
+    public static AudioBuffer<double> Render(LiveCell rack)
+    {
+        ArgumentNullException.ThrowIfNull(rack);
+        var source = rack.Source ?? throw new PlainMessageException("This is not a rack.");
+        var channels = RackStage.Render(rack.Chained, rack.Signal);
+        return channels.Length == 1 ? AudioBuffer<double>.Mono(source.SampleRate, channels[0])
+            : AudioBuffer<double>.Stereo(source.SampleRate, channels[0], channels[1]);
+    }
+
+    /// <summary>Spectrogram and levels of the whole chain of a rack: <c>Analyze(eq)</c>.</summary>
+    public static Picture Analyze(LiveCell rack) => Analyze(Render(rack));
+
+    /// <summary>A player for the whole chain of a rack, with its WAV file to save.</summary>
+    public static Picture Listen(LiveCell rack) => Listen(Render(rack));
+
+    // the racks of a cell are told apart by their number in the cell
+    private static string NextRackId() => $"{CellId}#{++RackCount}";
+
+    internal static string CellId { get; set; } = "cell";
+    internal static int RackCount { get; set; }
+    internal static LiveCell? LastRack { get; set; }
 
     /// <summary>A rack stage that amplifies by so many decibels.</summary>
     public static RackStage Gain(double decibels) => RackStage.Amplify(decibels);

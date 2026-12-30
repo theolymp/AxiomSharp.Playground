@@ -152,14 +152,17 @@ public class NotebookRunnerTests
             var above = new List<CellResult>();
             foreach (var example in order)
             {
-                var r = _runner.Run(example.Text, above);
-                Assert.True(r.Succeeded, $"{example.Title}: {string.Join("; ", r.Errors)}");
-                above.Add(r);
+                foreach (var code in example.Cells)
+                {
+                    var r = _runner.Run(code, above);
+                    Assert.True(r.Succeeded, $"{example.Title}: {string.Join("; ", r.Errors)}");
+                    above.Add(r);
+                }
             }
             // and every example again below all the others
             foreach (var example in order)
             {
-                var r = _runner.Run(example.Text, above);
+                var r = _runner.Run(example.Cells[0], above);
                 Assert.True(r.Succeeded, $"{example.Title} (last): {string.Join("; ", r.Errors)}");
             }
         }

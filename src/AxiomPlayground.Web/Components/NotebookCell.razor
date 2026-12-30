@@ -1,15 +1,26 @@
-<section class="cell">
-    <div class="cell-bar">
-        <span class="cell-index">In [@Index]</span>
-        <span class="spacer"></span>
-        <button class="btn small primary" @onclick="RunAsync" disabled="@Busy">@(Busy ? "Running..." : "Run")</button>
-        @if (Busy) { <button class="btn small" @onclick="() => OnStop.InvokeAsync()" title="Cancels at the next safe point">Stop</button> }
-        <button class="btn small" @onclick="() => OnRemove.InvokeAsync()" title="Remove this cell">Remove</button>
+<section class="cell @State" aria-label="@($"Cell {Index}")" tabindex="-1">
+    <div class="cell-gutter">
+        <span class="cell-index">@Index</span>
+        <span class="cell-state" role="status">@Word</span>
     </div>
-    <CodeEditor Value="@Source" ValueChanged="SourceChanged" OnRun="RunFromEditorAsync" Assistant="Assistant" OnTry="OnTry" Label="@($"Code of cell {Index}")" />
-    @if (Result is not null)
-    {
-        <div class="cell-out">
+    <div class="cell-code">
+        <CodeEditor Value="@Source" ValueChanged="SourceChanged" OnRun="RunFromEditorAsync" OnScrub="RunAsync" Assistant="Assistant" OnTry="OnTry" Label="@($"Code of cell {Index}")" />
+    </div>
+    <div class="cell-tools">
+        <button class="btn small" @onclick="RunAsync" disabled="@Busy">@(Busy ? "Running..." : "Run")</button>
+        @if (Busy) { <button class="btn small" @onclick="() => OnStop.InvokeAsync()" title="Cancels at the next safe point">Stop</button> }
+        <button class="btn small" @onclick="() => OnMove.InvokeAsync(-1)" disabled="@(Index == 1)" aria-label="@($"Move cell {Index} up")">Move up</button>
+        <button class="btn small" @onclick="() => OnMove.InvokeAsync(1)" disabled="@Last" aria-label="@($"Move cell {Index} down")">Move down</button>
+        <button class="btn small" @onclick="() => OnRemove.InvokeAsync()" title="Remove this cell">Remove</button>
+        @if (Result is { Succeeded: true })
+        {
+            <span class="timing">@($"{Result.Elapsed.TotalMilliseconds:0} ms")</span>
+        }
+    </div>
+    <div class="cell-result @(Busy ? "stale" : "")">
+        @if (Busy) { <Computing /> }
+        @if (Result is not null)
+        {
             @if (!Result.Succeeded && Needs(Result) is { } data)
             {
                 <div class="needs">
@@ -35,13 +46,13 @@
                 {
                     <PictureView Picture="Result.Picture" />
                 }
-                else if (Result.Latex is not null)
+                else if (Result.Latex is not null || Result.Text is not null)
                 {
-                    <MathView Latex="@Result.Latex" />
+                    <ResultValue Latex="@Result.Latex" Text="@Result.Text" Precision="Result.Precision" />
                 }
-                else if (Result.Text is not null)
+                @if (Result.Next.Count > 0)
                 {
-                    <pre class="value">@Result.Text</pre>
+                    <NextStepButtons Steps="Result.Next" OnStep="OnNext" />
                 }
                 @if (Result.Picture is null && Result.Typst is not null)
                 {
@@ -58,10 +69,9 @@
                         <ExprTreeView Node="Result.Tree" />
                     </details>
                 }
-                <span class="timing">@($"{Result.Elapsed.TotalMilliseconds:0} ms")</span>
             }
-        </div>
-    }
+        }
+    </div>
 </section>
 
 @code {
@@ -73,8 +83,25 @@
     [Parameter] public EventCallback OnStop { get; set; }
     [Parameter] public EventCallback OnRun { get; set; }
     [Parameter] public EventCallback<string> OnTry { get; set; }
+
+    /// <summary>A next step chosen under the result: its code becomes the cell below.</summary>
+    [Parameter] public EventCallback<string> OnNext { get; set; }
     [Parameter] public CellResult? Result { get; set; }
     [Parameter] public bool Busy { get; set; }
+
+    /// <summary>Whether a cell above changed something this result was computed from.</summary>
+    [Parameter] public bool Outdated { get; set; }
+
+    /// <summary>Whether this is the last cell of the notebook.</summary>
+    [Parameter] public bool Last { get; set; }
+
+    /// <summary>Moves the cell up (-1) or down (1).</summary>
+    [Parameter] public EventCallback<int> OnMove { get; set; }
+
+    private string State => Busy ? "running" : Outdated ? "outdated" : Result is { Succeeded: false } ? "failed" : "";
+
+    // the state in a word, so that the mark at the edge does not rest on colour
+    private string Word => Busy ? "runs" : Outdated ? "outdated" : Result is { Succeeded: false } ? "error" : "";
 
     [Parameter] public Func<string, string, int, Task<string?>>? Assistant { get; set; }
 

@@ -108,8 +108,9 @@ public sealed class PlaygroundSession
         int index = _order.IndexOf(id);
         var above = (index < 0 ? _order : _order.Take(index)).Select(i => _results.GetValueOrDefault(i)).ToList();
         _runner.ControlStates = controls;
+        NotebookHelpers.CellId = id;
         // from the results, not the opened files: a computed sound has none
-        TimeSpan? limit = above.Any(r => r?.Values.Any(v => v.Value is AudioBuffer<double>) == true) ? RunBudget.SoundLimit : null;
+        TimeSpan? limit = above.Any(r => r?.Values.Any(v => v.Value is AudioBuffer<double> or LiveCell) == true) ? RunBudget.SoundLimit : null;
         var result = await _runner.RunAsync(code, above, new RunBudget(CancellationToken.None, limit));
         _results[id] = result;
         return result;

@@ -32,6 +32,16 @@ public static class ExampleRun
             if (sample.File is { } file) Assert.Null(session.OpenFile("file", file, File.ReadAllBytes(Path.Combine(Sounds, file))).Error);
             Assert.Empty(session.RunCellAsync("file", new FileCell(false, key, true, key).ToString(), order).Result.Errors);
         }
-        return (session, session.RunCellAsync("code", example.Text, order).Result);
+        // the cells of an example run one after the other; the last one is "code"
+        var cells = example.Cells;
+        var ids = order.Take(order.Length - 1).Concat(Enumerable.Range(1, cells.Count - 1).Select(i => "cell" + i)).Append("code").ToArray();
+        CellResult result = null!;
+        for (int i = 0; i < cells.Count; i++)
+        {
+            result = session.RunCellAsync(ids[ids.Length - cells.Count + i], cells[i], ids).Result;
+            Assert.True(result.Succeeded, $"{example.Title}, cell {i + 1}: {string.Join("; ", result.Errors)}");
+            Assert.Null(result.Picture?.Panel?.Output.Error);
+        }
+        return (session, result);
     }
 }

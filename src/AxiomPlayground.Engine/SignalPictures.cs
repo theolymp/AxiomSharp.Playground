@@ -127,23 +127,36 @@ internal static class SignalPictures
         double stretch = (double)x.Length / columns;
         int looks = Math.Clamp((int)(stretch / window) + 1, 1, 3);
         var power = new double[columns * rows];
+        var plan = new PairFft(size);
+        double[] first = new double[size / 2 + 1], second = new double[size / 2 + 1];
+        double[] one = new double[size], two = new double[size];
         var bins = new double[size / 2 + 1];
-        var block = new double[size];
         double max = 0;
-        for (int c = 0; c < columns; c++)
+        // the window sits on the middle of its stretch; beyond the ends of the signal there are zeros
+        void Cut(double[] block, ReadOnlySpan<double> signal, int place)
+        {
+            int start = (int)Math.Floor((place / looks + (place % looks + 0.5) / looks) * stretch) - window / 2;
+            Array.Clear(block);
+            for (int i = Math.Max(0, -start); i < window && start + i < signal.Length; i++) block[i] = signal[start + i] * hann[i];
+        }
+        // the looks of all columns, two per transform
+        for (int place = 0, c = 0; c < columns;)
         {
             NotebookHelpers.CheckBudget();
-            Array.Clear(bins);
-            for (int look = 0; look < looks; look++)
+            bool pair = place + 1 < columns * looks;
+            Cut(one, x, place);
+            if (pair) Cut(two, x, place + 1);
+            plan.Power(one, pair ? two : [], first, pair ? second : []);
+            foreach (var look in pair ? new[] { first, second } : [first])
             {
-                // the window sits on the middle of its stretch; beyond the ends of the signal there are zeros
-                int start = (int)Math.Floor((c + (look + 0.5) / looks) * stretch) - window / 2;
-                Array.Clear(block);
-                for (int i = Math.Max(0, -start); i < window && start + i < x.Length; i++) block[i] = x[start + i] * hann[i];
-                var transform = Fft.Transform(block);
-                for (int k = 0; k < bins.Length; k++)
-                    bins[k] = Math.Max(bins[k], transform[k].Real * transform[k].Real + transform[k].Imaginary * transform[k].Imaginary);
+                for (int k = 0; k < bins.Length; k++) bins[k] = place % looks == 0 ? look[k] : Math.Max(bins[k], look[k]);
+                if (++place % looks != 0) continue;
+                Column(c++);
             }
+        }
+
+        void Column(int c)
+        {
             for (int r = 0; r < rows; r++)
             {
                 // the strongest bin of the pixel; where bins are farther apart than pixels, the value between them

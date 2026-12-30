@@ -31,6 +31,28 @@ entirely client-side (Blazor WebAssembly, .NET 10): no server, so it can be host
   LinearAlgebra, Statistics, Units, Logic, Streaming, SignalProcessing, Audio, Control, GraphTheory, Combinatorics, Geometry, NumberTheory, Quantum, Optimization and AlgebraicStructures are imported. Cells are C# 14 (Roslyn 5), so extension members such as
   `Solver.Differential(...)` work.
   Shift+Enter (or Ctrl+Enter) runs a cell, Tab inserts four spaces or accepts a completion, Esc then Tab leaves the editor.
+* **Worksheet** - a cell has no box: its number stands in the margin, the code beside it and the result next to the code
+  (from 1100 px width; below that the result follows under the code). Plots, racks and players use the whole result column,
+  which stays in view while a long cell is edited. A mark at the left edge shows the active (solid), running (dotted),
+  failed (double) and outdated (dashed) cell, the last three also in a word. Run, Move up, Move down, Remove and the run time
+  appear for the cell under the pointer or with the focus (a tap on a cell gives it the focus).
+* **Scrubbable numbers** - drag a number of a cell sideways (a long press first on touch) or press Alt with the left or right
+  arrow key: it changes by one unit of its last digit (`0.05` by 0.01, `3` by 1) and the cell runs again, one run at a time
+  with the latest value. One drag is one step of undo. Numbers in strings and comments stay put.
+* **Dependent cells** - after a run, the cells that use its variables or functions (also through each other, and after a
+  value was changed in place, as with `list.Add`) run again. "Run dependants" switches that off; a cell that takes over a
+  second or plays sound is only marked "outdated".
+* **Next steps** - under a result at most four actions that fit its type (expression: differentiate, integrate, factor, plot;
+  matrix: determinant, eigenvalues, inverse; transfer function: Bode plot, poles, step response; signal: spectrum, play).
+  Each adds a cell with the C# call below.
+* **A first notebook** - a new notebook shows three short cells that work: an exact result, a plot with a number to drag, a
+  knob. "Start empty" removes them, an example takes their place; a share link with cells is shown as it is.
+* **Keys and names**: `?` or its button opens the shortcuts and the ready names; the symbols table lists your own names first.
+* **Search**: `Ctrl+K` finds examples, functions and actions by words, in one list.
+* **Exact and rounded** - a result underlined twice in amber is exact; a rounded one has a sign of approximation and one
+  dashed line. The type of the value decides (`Exactness` in the engine), never its text: integers, `Rational`, expressions
+  over them and results that report `IsExact` are exact; anything holding `double`, `float`, `decimal` or `Complex` numbers
+  is rounded. A `Rational` that a method computed to a number of digits counts as exact by its type.
 * **Editor assistance** - cells and the formula line complete names (while typing or with Ctrl+Space), show the parameters
   of the call being typed with the active one marked, and describe a name on hover, Shift+click or the Explain button
   (on phones: the `i` button of a completion entry shows its documentation). Cells are answered by a small language
@@ -77,7 +99,8 @@ entirely client-side (Blazor WebAssembly, .NET 10): no server, so it can be host
   without a file offers to add it. WAV and AIFF are read by the library at their own rate; other formats are decoded by the
   browser, which may resample them. CSV and text files become a table with columns by name or number, read exactly
   (decimal point or comma). Limits: 20 MB and the first 60 s for sound, 2 MB and 100000 rows for tables. Cells below a sound may run for 60 s instead of 10 s: analysing seconds of
-  samples takes a while in the browser (`Analyze` of the piano about 20 s on a desktop computer). Your files stay on
+  samples takes a while in the browser (`Analyze` of the piano, 9.5 s of sound,
+  takes about 3 s). Your files stay on
   the device: nothing is uploaded or stored, and share links do not contain them.
 * **Supplied sounds**: piano, speech, bird, bell, percussion (public domain or CC0 recordings, loaded on demand, see
   `src/AxiomPlayground.Web/wwwroot/sounds/CREDITS.txt`) and a computed tune; examples use them and share links keep them by
@@ -92,11 +115,13 @@ entirely client-side (Blazor WebAssembly, .NET 10): no server, so it can be host
 * **Controls**: `Knob("cut-off", 20, 20000, 1000, unit: "Hz", log: true)`, `Slider(...)`, `Switch(...)` and `Choice(...)` in a
   notebook cell. Drag a knob up and down, turn the wheel, use the arrow and page keys, double click for the start value, click
   the number to type one. Share links keep the values.
+* **Running cells** show "Computing..." and the seconds where the result stands; an old result stays, dimmed.
 * **Live results**: `Live(controls, v => result)` computes any result again while a control moves; `v[control]` is a double,
   `v.Exact(control)` the same value as an exact rational. Only the newest setting is computed.
 * **Live sound**: `Rack(source, controls, v => [stages])` loops a sound through filters, `Gain(dB)` and
   `Delay(seconds, feedback, mix)`. The library designs the coefficients; an AudioWorklet runs them, crossfades every change and
-  limits at full scale. At most 24 second-order sections and two delays of up to 2 seconds. Sound starts only by a click. The
+  limits at full scale. At most 24 second-order sections and two delays of up to 2 seconds. Sound starts only by a click. A response curve
+  follows the controls; the live spectrum shows the source as a thin line behind the filtered sound. The
   spectrum, level and waveform on screen are for the eye, not exact measurements.
 
 ## Plots and pictures
@@ -161,6 +186,9 @@ dotnet publish src/AxiomPlayground.Web -c Release -o out   # static files in out
 `bash tools/check-offline.sh out/wwwroot` verifies the offline parts of a publish (manifest present, versioned worker,
 every listed file exists); CI runs it after the tests.
 
+`PLAYWRIGHT=<path of playwright-core> node tools/check-sound.js http://127.0.0.1:8000/` checks a served publish in headless
+Chromium: the equaliser example plays and follows its knob, and `Analyze(piano)` shows its progress and its result.
+
 Manual offline check (Chromium): open the site once and wait for the console message `Service worker: install`; in DevTools,
 Application > Service Workers shows it as activated and Application > Cache Storage holds one `offline-cache-<version>`.
 Tick "Offline" (Network tab) and reload: the page, a formula-line query and the notebook still work. After a new deployment
@@ -184,6 +212,8 @@ rebuild, if the secret `AXIOMSHARP_DISPATCH_TOKEN` is set.
   `ShareLink`, `Examples`.
 * `src/AxiomPlayground.Web` - the Blazor WebAssembly UI. KaTeX 0.16 is vendored under `wwwroot/lib/katex` (MIT),
   CodeMirror 6 under `wwwroot/lib/codemirror` (MIT, the licence file names every bundled package and version).
+  The abbreviations (`wwwroot/lib/abbreviations`: list and lookup) are copies of the files in `docs/template/public` of
+  AxiomSharp; `js/abbreviations.js` shows what they stand for on hover, focus and tap, also in the cards of the editor.
 * `tools/codemirror` - pinned versions, lockfile and build script of the CodeMirror bundle (`npm ci && npm run build`);
   Node is only needed to update the bundle.
 * `tools/DocPack` - writes the documentation index of the editor assistance (`docs/*.json` of the worker folder, one file per assembly,

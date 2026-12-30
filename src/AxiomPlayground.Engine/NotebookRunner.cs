@@ -25,8 +25,14 @@ public sealed record CellResult(string? Latex, string? Text, string Console, IRe
     /// <summary>Plot and sources when the value is drawn as a picture; the page shows it instead of the typeset value.</summary>
     public Picture? Picture { get; init; }
 
+    /// <summary>Whether the value shown is exact or rounded; none without a value.</summary>
+    public Precision Precision { get; init; }
+
     /// <summary>Typst source of a typeset value, where the library can write one.</summary>
     public string? Typst { get; init; }
+
+    /// <summary>What can be done with the value, each as the code of a new cell.</summary>
+    public IReadOnlyList<NextStep> Next { get; init; } = [];
 
     /// <summary>The computation behind a panel with controls.</summary>
     internal LiveCell? Live { get; init; }
@@ -56,7 +62,7 @@ public sealed class NotebookRunner
         "using AxiomSharp.Units.Core; using AxiomSharp.Units.Quantities; using AxiomSharp.Units.Solving; " +
         "using AxiomSharp.Logic; using AxiomSharp.Streaming; using AxiomSharp.SignalProcessing; using AxiomSharp.Audio; using AxiomSharp.Control; using AxiomSharp.GraphTheory; using AxiomSharp.Combinatorics; using AxiomSharp.Geometry; using AxiomSharp.NumberTheory; using AxiomSharp.Quantum; using AxiomSharp.Optimization; using AxiomSharp.AlgebraicStructures; " +
         "using Point = AxiomSharp.Geometry.Shapes.Point; using Circle = AxiomSharp.Geometry.Shapes.Circle; using Polygon = AxiomSharp.Geometry.Shapes.Polygon; using Rectangle = AxiomSharp.Geometry.Shapes.Rectangle; using Triangle = AxiomSharp.Geometry.Shapes.Triangle; " +
-        "using Vector = AxiomSharp.LinearAlgebra.Vector; using Matrix = AxiomSharp.LinearAlgebra.Matrix; using static AxiomPlayground.Engine.NotebookHelpers; using static AxiomSharp.Core.Expressions.Fn; " +
+        "using RackStage = AxiomPlayground.Engine.RackStage; using Vector = AxiomSharp.LinearAlgebra.Vector; using Matrix = AxiomSharp.LinearAlgebra.Matrix; using static AxiomPlayground.Engine.NotebookHelpers; using static AxiomSharp.Core.Expressions.Fn; " +
         "public static class __Cell { ";
 
     private const string RunHeader = "public static object __Run() {";
@@ -115,7 +121,7 @@ public sealed class NotebookRunner
     private static CellResult Stopped(string reason, RunBudget budget)
         => new(null, null, "", [reason], budget.Elapsed);
 
-    private sealed record Prepared(byte[] Bytes, DateTime Started, IReadOnlyList<(NotebookSymbol Symbol, string Source)> Functions, Inherited Inherited);
+    private sealed record Prepared(byte[] Bytes, DateTime Started, IReadOnlyList<(NotebookSymbol Symbol, string Source)> Functions, Inherited Inherited, string? Source);
 
     private static Prepared? Prepare(string code, IEnumerable<CellResult?>? above, out CellResult? failure)
     {
@@ -128,6 +134,7 @@ public sealed class NotebookRunner
             return null;
         }
 
+        var source = NextSteps.Source(code);
         code = InsertBudgetChecks(code);
         var (names, functions) = Analyze(code);
         var inherited = Inherit(above);
@@ -138,7 +145,7 @@ public sealed class NotebookRunner
             failure = new CellResult(null, null, "", errors, DateTime.UtcNow - started);
             return null;
         }
-        return new Prepared(assemblyBytes, started, functions, inherited);
+        return new Prepared(assemblyBytes, started, functions, inherited, source);
     }
 
     private const string BudgetPrefix = "class C { object M() {\n";
@@ -212,6 +219,7 @@ public sealed class NotebookRunner
             NotebookHelpers.Captured.Clear();
             NotebookHelpers.Scope = inherited.Values;
             NotebookHelpers.ControlStates = ControlStates;
+            (NotebookHelpers.LastRack, NotebookHelpers.RackCount) = (null, 0);
             var assembly = Assembly.Load(assemblyBytes);
             value = assembly.GetType("__Cell")!.GetMethod("__Run")!.Invoke(null, null);
         }
@@ -239,7 +247,8 @@ public sealed class NotebookRunner
         }
         var (latex, text) = Describe(value);
         Picture? picture;
-        var live = value as LiveCell;
+        // a cell that ends in `var eq = Rack(...);` still shows the player of that rack
+        var live = value as LiveCell ?? (value is null ? NotebookHelpers.LastRack : null);
         if (live is not null) (latex, text) = (null, null);
         try { picture = live is not null ? live.Show() : Draw(value); }
         catch (Exception ex) { return new CellResult(null, null, writer.ToString(), [Message(ex)], DateTime.UtcNow - started); }
@@ -248,7 +257,10 @@ public sealed class NotebookRunner
         {
             Steps = steps,
             Picture = picture,
+            Precision = picture is null ? Exactness.Of(value) : Precision.None,
             Live = live,
+            Next = picture is null ? NextSteps.For(value, p.Source, name => name is "x" or "y" or "z" or "t" or "n"
+                || p.Inherited.Values.ContainsKey(name) || NotebookHelpers.Captured.Any(c => c.Name == name)) : [],
             Typst = picture is null ? TypstSource.Of(value, latex) : null,
             Symbols = [.. NotebookHelpers.Captured.Select(c => Symbol(c.Name, c.Value)), .. functions.Select(f => f.Symbol)],
             Values = NotebookHelpers.Captured.Where(c => c.Value is not null && SpellableTypeName(c.Value.GetType()) is not null)
@@ -257,7 +269,14 @@ public sealed class NotebookRunner
         };
     }
 
-    internal static string Message(Exception ex) => ex is PlainMessageException ? ex.Message : $"{ex.GetType().Name}: {ex.Message}";
+    internal static string Message(Exception ex) => ex switch
+    {
+        PlainMessageException => ex.Message,
+        // a gain is often passed where the quality factor of an equaliser band belongs: say which number is which
+        ArgumentOutOfRangeException { ParamName: "q" } => ex.Message.Split(" (Parameter")[0].TrimEnd('.') + ": this is the quality q of an equaliser band. "
+            + "It sets the width and is not a gain: to boost or cut by some decibels use EqualizerBand.Peaking(frequency, gainDb, q).",
+        _ => $"{ex.GetType().Name}: {ex.Message}",
+    };
 
     // listed by type: a lookup of ToSvg/ToTypst by reflection would not survive trimming
     internal static Picture? Draw(object? value) => value switch
@@ -553,11 +572,22 @@ public sealed class NotebookRunner
             var failures = emit.Diagnostics.Where(d => d.Severity == DiagnosticSeverity.Error).ToList();
             inPrelude = [.. failures.Select(d => (Line: d.Location.GetLineSpan().StartLinePosition.Line, Message: d.GetMessage()))
                 .Where(e => e.Line < preludeLines)];
+            static int Line(Diagnostic d) => d.Location.GetLineSpan().StartLinePosition.Line;
+            // "only ... can be used as a statement" (CS0201) next to the error that kept the line from being a value says nothing new
             lastErrors = failures
-                .Select(d => $"line {d.Location.GetLineSpan().StartLinePosition.Line - preludeLines}: {d.GetMessage()} ({d.Id})")
+                .Where(d => d.Id != "CS0201" || !failures.Any(other => other.Id != "CS0201" && Line(other) == Line(d)))
+                .Select(d => $"line {d.Location.GetLineSpan().StartLinePosition.Line - preludeLines}: {d.GetMessage()} ({d.Id}){SoundHint(d)}")
                 .Distinct().ToList();
         }
         return (null, lastErrors, inPrelude);
+    }
+
+    /// <summary>An unknown name that is a supplied recording: where to load it.</summary>
+    private static string SoundHint(Diagnostic error)
+    {
+        if (error.Id != "CS0103" || error.Location.SourceTree is not { } tree) return "";
+        string name = tree.GetText().ToString(error.Location.SourceSpan);
+        return SampleSound.Find(name) is null ? "" : $". '{name}' is a supplied sound: load it with Add, Sound or data, and move its cell above this one.";
     }
 
     /// <summary>Turns a trailing expression statement into <c>return expr;</c>; null if the cell does not end in one.</summary>

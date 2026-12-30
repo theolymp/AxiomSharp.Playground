@@ -35,15 +35,17 @@ public sealed record PanelControl(string Kind, string Name, double Value, double
 /// <summary>The values of the controls while a live result is computed.</summary>
 public sealed class ControlValues
 {
-    private readonly IReadOnlyList<PanelControl> _controls;
+    private readonly LiveCell _cell;
 
-    internal ControlValues(IReadOnlyList<PanelControl> controls) => _controls = controls;
+    internal ControlValues(LiveCell cell) => _cell = cell;
 
-    private PanelControl Find(string name) => _controls.FirstOrDefault(c => c.Name == name)
-        ?? throw new PlainMessageException($"There is no control named {name} here.");
+    // a control that is read through its variable joins the panel, whether the list names it or not
+    private PanelControl Find(PanelControl control) => _cell.Join(control);
+
+    private PanelControl Find(string name) => _cell.Named(name);
 
     /// <summary>The value of a control as a number: <c>v[gain]</c>.</summary>
-    public double this[PanelControl control] => Find(control.Name).Value;
+    public double this[PanelControl control] => Find(control).Value;
 
     /// <summary>The value of the control with this name.</summary>
     public double this[string name] => Find(name).Value;
@@ -51,28 +53,28 @@ public sealed class ControlValues
     /// <summary>The value as an exact fraction of the decimal the control shows.</summary>
     public Rational Exact(PanelControl control)
     {
-        var value = (decimal)Find(control.Name).Value;
+        var value = (decimal)Find(control).Value;
         const long scale = 1_000_000_000;
         return new Rational((System.Numerics.BigInteger)Math.Round(value * scale), scale);
     }
 
     /// <summary>The value rounded to a whole number.</summary>
-    public int Whole(PanelControl control) => (int)Math.Round(Find(control.Name).Value);
+    public int Whole(PanelControl control) => (int)Math.Round(Find(control).Value);
 
     /// <summary>Whether a switch is on.</summary>
-    public bool On(PanelControl control) => Find(control.Name).Value != 0;
+    public bool On(PanelControl control) => Find(control).Value != 0;
 
     /// <summary>The chosen text of a choice.</summary>
     public string Option(PanelControl control)
     {
-        var found = Find(control.Name);
+        var found = Find(control);
         return found.Options?[(int)found.Value] ?? throw new PlainMessageException($"{control.Name} is not a choice.");
     }
 }
 
 /// <summary>What one evaluation of a live cell shows.</summary>
 public sealed record LiveOutput(string? Latex, string? Text, string Console, Picture? Picture, string? Error, double ElapsedMs,
-    RackChain? Chain = null);
+    RackChain? Chain = null, Precision Precision = Precision.None, IReadOnlyList<PanelControl>? Controls = null);
 
 /// <summary>The controls of a cell and the result at their values, as the page shows them.</summary>
 public sealed record PanelView(IReadOnlyList<PanelControl> Controls, LiveOutput Output, RackSource? Source = null);
@@ -87,7 +89,7 @@ public sealed class LiveCell
     {
         ArgumentNullException.ThrowIfNull(controls);
         ArgumentNullException.ThrowIfNull(compute);
-        if (controls.Count is 0 or > 16) throw new PlainMessageException("A panel takes one to sixteen controls.");
+        if (controls.Count > MaxControls) throw new PlainMessageException(TooMany);
         if (controls.Select(c => c.Name).Distinct().Count() != controls.Count)
             throw new PlainMessageException("Every control of a panel needs a name of its own.");
         var states = NotebookHelpers.ControlStates;
@@ -97,13 +99,73 @@ public sealed class LiveCell
 
     public IReadOnlyList<PanelControl> Controls { get; private set; }
 
+    private const int MaxControls = 16;
+    private const string TooMany = "A panel takes at most sixteen controls.";
+
+    // what the page last sent, also for a control that only a later evaluation reads
+    private readonly Dictionary<string, double> _moved = [];
+    private bool _unknownName;
+
+    internal PanelControl Join(PanelControl control)
+    {
+        if (Controls.FirstOrDefault(c => c.Name == control.Name) is { } found)
+        {
+            if ((found.Kind, found.Min, found.Max, found.Start, found.Log) != (control.Kind, control.Min, control.Max, control.Start, control.Log))
+                throw new PlainMessageException($"Two different controls are named {control.Name}: every control of a panel needs a name of its own.");
+            return found;
+        }
+        if (Controls.Count >= MaxControls) throw new PlainMessageException(TooMany);
+        var joined = _moved.TryGetValue(control.Name, out var value) ? control.At(value) : control;
+        Controls = [.. Controls, joined];
+        return joined;
+    }
+
+    internal PanelControl Named(string name)
+    {
+        if (Controls.FirstOrDefault(c => c.Name == name) is { } found) return found;
+        _unknownName = true;
+        throw new PlainMessageException($"There is no control named {name} here. Read the control through its variable, then it appears by itself:\n"
+            + $"var f = Knob(\"{name}\", 0, 100, 50);\nLive(v => v[f])");
+    }
+
     /// <summary>The sound of a rack; its computation yields the stages.</summary>
     internal RackSource? Source { get; init; }
+
+    /// <summary>The samples a rack plays, per channel, at the rate of its source.</summary>
+    internal double[][] Signal { get; init; } = [];
+
+    /// <summary>The stages of a rack at the current control values.</summary>
+    internal IReadOnlyList<RackPiece> Pieces { get; private set; } = [];
+
+    /// <summary>The rack this one plays behind.</summary>
+    internal LiveCell? Upstream { get; init; }
+
+    /// <summary>The stages of the racks before this one and its own, at their current control values.</summary>
+    internal IReadOnlyList<RackPiece> Chained => [.. Upstream?.Chained ?? [], .. Pieces];
+
+    private bool _computed;
+
+    // a rack that is chained before it was ever shown is computed once, so that its stages are known
+    internal void EnsureComputed()
+    {
+        if (_computed) return;
+        var scope = NotebookHelpers.Scope;
+        var error = Evaluate(null).Error;
+        NotebookHelpers.Scope = scope;
+        if (error is not null) throw new PlainMessageException("The rack before this one does not work: " + error);
+    }
+
+    // what reaches this rack's own stages: the source, behind the racks before; a picture of waves needs its start only
+    private double[][] Heard(IReadOnlyList<RackPiece> pieces)
+        => Upstream is null || pieces.All(p => p.Linear) ? Signal
+            : RackStage.Render(Upstream.Chained, [.. Signal.Select(c => c.Take(Source!.SampleRate / 2).ToArray())]);
 
     /// <summary>The panel with the result at the current values.</summary>
     internal Picture Show()
     {
         var output = Evaluate(null);
+        // a rack that cannot be built, or a panel that asks for a control nobody gave it, shows the message only
+        if (output.Error is not null && (Source is not null || _unknownName)) throw new PlainMessageException(output.Error);
         return new(output.Picture?.Svg ?? "", Panel: new PanelView(Controls, output, Source));
     }
 
@@ -113,25 +175,30 @@ public sealed class LiveCell
     /// </summary>
     public LiveOutput Evaluate(IReadOnlyDictionary<string, double>? values)
     {
+        foreach (var (name, value) in values ?? new Dictionary<string, double>()) _moved[name] = value;
         if (values is not null) Controls = [.. Controls.Select(c => values.TryGetValue(c.Name, out var v) ? c.At(v) : c)];
         var clock = System.Diagnostics.Stopwatch.StartNew();
         var writer = new StringWriter();
         var previous = Console.Out;
         string? latex = null, text = null, error = null;
+        var precision = Precision.None;
         Picture? picture = null;
         RackChain? chain = null;
         try
         {
             Console.SetOut(writer);
             NotebookHelpers.Scope = _scope;
-            var value = _compute(new ControlValues(Controls));
+            var value = _compute(new ControlValues(this));
             if (value is LiveCell) throw new PlainMessageException("Live cannot be nested.");
             if (Source is not null)
             {
-                chain = RackStage.Chain((RackStage[])value!, Source.SampleRate);
-                value = RackStage.Picture(chain, Source.SampleRate);
+                var pieces = Pieces = RackStage.Compile((RackStage[])value!, Source.SampleRate);
+                chain = RackStage.Chain(pieces);
+                value = RackStage.Picture(pieces, Heard(pieces), Source.SampleRate);
+                _computed = true;
             }
             (latex, text) = NotebookRunner.Describe(value);
+            precision = Exactness.Of(value);
             // a picture of a live result is replaced as a whole: the interactive layer of the page would start over each time
             picture = NotebookRunner.Draw(value) is { } drawn ? drawn with { Live = null } : null;
             NotebookHelpers.CheckBudget();
@@ -139,7 +206,8 @@ public sealed class LiveCell
         catch (OperationCanceledException) { error = NotebookHelpers.Budget?.Stopped ?? "The cell was cancelled."; }
         catch (Exception ex) when (ex is not OutOfMemoryException) { error = NotebookRunner.Message(ex); }
         finally { Console.SetOut(previous); }
-        return new LiveOutput(latex, picture is null ? text : null, writer.ToString(), picture, error, clock.Elapsed.TotalMilliseconds, chain);
+        return new LiveOutput(latex, picture is null ? text : null, writer.ToString(), picture, error, clock.Elapsed.TotalMilliseconds, chain,
+            picture is null && error is null ? precision : Precision.None, Controls);
     }
 }
 

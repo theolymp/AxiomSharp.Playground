@@ -2,11 +2,29 @@
 @* The names of the notebook session: predefined ones and the variables and functions the cells define. *@
 <details class="symbols" open="@(Table.Defined.Count > 0)">
     <summary>Symbols (@Table.Defined.Count defined in the notebook)</summary>
+    @if (Table.Defined.Count > 0)
+    {
+        @Rows(Table.Snapshot().Where(s => s.Cell != 0))
+    }
+    <details class="built-in">
+        <summary>Built in (@Table.Snapshot().Count(s => s.Cell == 0))</summary>
+        @Rows(Table.Snapshot().Where(s => s.Cell == 0))
+    </details>
+    <p class="hint">Variables that hold an expression can be used by name in the formula line, for example
+        <code>integrate f</code> after a cell defined <code>var f = ...</code>. The values are those at the end of the cell's last run.</p>
+</details>
+
+@code {
+    [Parameter, EditorRequired] public SymbolTable Table { get; set; } = default!;
+    [Parameter] public EventCallback<string> OnUse { get; set; }
+
+    private RenderFragment Rows(IEnumerable<NotebookSymbol> symbols) =>
+        @<text>
     <div class="sym-scroll">
     <table class="sym-table">
         <thead><tr><th>Name</th><th>Type</th><th>Value</th><th>Cell</th><th></th></tr></thead>
         <tbody>
-            @foreach (var s in Table.Snapshot())
+            @foreach (var s in symbols)
             {
                 <tr class="sym-@s.Kind.ToString().ToLowerInvariant()">
                     <td><code>@s.Name</code></td>
@@ -27,11 +45,5 @@
         </tbody>
     </table>
     </div>
-    <p class="hint">Variables that hold an expression can be used by name in the formula line, for example
-        <code>integrate f</code> after a cell defined <code>var f = ...</code>. The values are those at the end of the cell's last run.</p>
-</details>
-
-@code {
-    [Parameter, EditorRequired] public SymbolTable Table { get; set; } = default!;
-    [Parameter] public EventCallback<string> OnUse { get; set; }
+        </text>;
 }

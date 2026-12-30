@@ -10,7 +10,7 @@ window.axiomEditor = (() => {
     const { EditorState, EditorView, StateField, StateEffect, Prec, keymap, showTooltip, hoverTooltip, drawSelection, placeholder,
       history, historyKeymap, defaultKeymap, indentMore, indentLess, insertNewlineAndIndent, StreamLanguage, syntaxHighlighting,
       HighlightStyle, bracketMatching, indentUnit, indentOnInput, csharp, tags, autocompletion, completionKeymap, completionStatus,
-      acceptCompletion, closeCompletion, startCompletion, setSelectedCompletion, Compartment, Decoration } = CM;
+      acceptCompletion, closeCompletion, startCompletion, setSelectedCompletion, Compartment, Decoration, Transaction, isolateHistory } = CM;
     const formula = options.formula;
 
     const ask = async (kind, text, position) => {
@@ -264,6 +264,8 @@ window.axiomEditor = (() => {
           pager.append(previous, node('span', 'overloads', `overload ${shown + 1} of ${count}`), next);
           body.append(pager);
         }
+        const words = window.axiomAbbreviations?.explain(info.signature ?? '');
+        if (words) body.append(node('p', 'card-words', words));
         if (shown === 0 && info.value) body.append(value(info));
         documentation(variant.doc, body);
         if (variant.example) {
@@ -355,6 +357,122 @@ window.axiomEditor = (() => {
       }, delay);
     }
 
+    // ---- scrubbing: a number is dragged sideways and the cell follows ----
+    // The engine says what a number is and what comes a step further (NumberScrub); here are only the gestures. At most one
+    // run is under way; what changed meanwhile is run once more, with the latest value.
+    let scrubRunning = false, scrubDirty = false;
+    async function rerun() {
+      scrubDirty = true;
+      if (scrubRunning) return;
+      scrubRunning = true;
+      try {
+        while (scrubDirty && editors.has(host)) {
+          scrubDirty = false;
+          await dotnet.invokeMethodAsync('ScrubRun');
+        }
+      } finally { scrubRunning = false; }
+    }
+    const numberAt = position => dotnet.invokeMethod('NumberAt', view.state.doc.toString(), position);
+    // the number under a point of the screen, only when the point is on its digits
+    function numberUnder(x, y) {
+      const position = view.posAtCoords({ x, y });
+      if (position === null || !/[0-9.]/.test(view.state.sliceDoc(Math.max(0, position - 1), position + 1))) return null;
+      const number = numberAt(position);
+      const from = number && view.coordsAtPos(number.from, 1);
+      const to = number && view.coordsAtPos(number.to, -1);
+      if (!from || y < from.top || y > from.bottom || x < from.left || (to.top === from.top && x > to.right)) return null;
+      return { ...number, position };
+    }
+    // a scrub replaces the same range again and again; all changes of one scrub are one step of undo
+    function scrubber(number) {
+      const time = Date.now();
+      let shown = number.text, steps = 0, changed = false;
+      return {
+        to(next) {
+          if (next === steps || view.state.sliceDoc(number.from, number.from + shown.length) !== shown) return;
+          steps = next;
+          const text = dotnet.invokeMethod('StepNumber', number.text, steps, number.signed);
+          if (text === shown) return;
+          const annotations = [Transaction.time.of(time)];
+          if (!changed) annotations.push(isolateHistory.of('before'));
+          view.dispatch({ changes: { from: number.from, to: number.from + shown.length, insert: text }, annotations });
+          shown = text;
+          changed = true;
+          rerun();
+        },
+        end() { if (changed) view.dispatch({ annotations: isolateHistory.of('after') }); },
+      };
+    }
+    const pixelsPerStep = 6;
+    function mouseScrub(event) {
+      if (event.button !== 0 || event.detail !== 1 || event.shiftKey || event.altKey || event.ctrlKey || event.metaKey) return false;
+      const number = numberUnder(event.clientX, event.clientY);
+      if (!number) return false;
+      event.preventDefault();
+      view.focus();
+      view.dispatch({ selection: { anchor: number.position } }); // a plain click still sets the cursor
+      let drag = null;
+      const move = e => {
+        const dx = e.clientX - event.clientX;
+        if (!drag && Math.abs(dx) < 4) return;
+        if (!drag) { drag = scrubber(number); document.body.classList.add('scrubbing'); }
+        drag.to(Math.round(dx / pixelsPerStep));
+      };
+      const up = () => {
+        removeEventListener('mousemove', move);
+        removeEventListener('mouseup', up);
+        document.body.classList.remove('scrubbing');
+        drag?.end();
+      };
+      addEventListener('mousemove', move);
+      addEventListener('mouseup', up);
+      return true;
+    }
+    // by touch a long press picks the number up; a swipe without it still scrolls
+    let touch = null, scrubbed = false;
+    function touchStart(event) {
+      scrubbed = false;
+      if (event.touches.length !== 1) return;
+      const { clientX: x, clientY: y } = event.touches[0];
+      const number = numberUnder(x, y);
+      if (!number) return;
+      touch = { x, y, drag: null };
+      touch.timer = setTimeout(() => {
+        touch.drag = scrubber(number);
+        scrubbed = true;
+        view.contentDOM.blur(); // no keyboard over the result
+        document.body.classList.add('scrubbing');
+        navigator.vibrate?.(15);
+      }, 450);
+    }
+    function touchMove(event) {
+      if (!touch) return;
+      const { clientX: x, clientY: y } = event.touches[0];
+      if (touch.drag) {
+        event.preventDefault();
+        touch.drag.to(Math.round((x - touch.x) / pixelsPerStep));
+      } else if (Math.hypot(x - touch.x, y - touch.y) > 8) touchEnd();
+    }
+    function touchEnd(event) {
+      if (!touch) return;
+      clearTimeout(touch.timer);
+      if (touch.drag) {
+        event?.preventDefault(); // no click after it
+        touch.drag.end();
+        document.body.classList.remove('scrubbing');
+      }
+      touch = null;
+    }
+    // Alt with an arrow key steps the number at the cursor
+    const nudge = by => () => {
+      const number = numberAt(view.state.selection.main.head);
+      if (!number) return false;
+      const drag = scrubber(number);
+      drag.to(by);
+      drag.end();
+      return true;
+    };
+
     const run = () => { dotnet.invokeMethodAsync('RunFromEditor'); return true; };
     const escape = () => {
       clearTimeout(timer);
@@ -398,6 +516,7 @@ window.axiomEditor = (() => {
       }),
       EditorView.domEventHandlers({
         mousedown(event) {
+          if (!formula && mouseScrub(event)) return true;
           if (!event.shiftKey || event.button !== 0) return false;
           const position = view.posAtCoords({ x: event.clientX, y: event.clientY });
           if (position === null || !view.state.wordAt(position)) return false; // otherwise it extends the selection
@@ -414,7 +533,7 @@ window.axiomEditor = (() => {
         },
         // a tap on a word describes it, as hovering does with a mouse
         pointerup(event) {
-          if (event.pointerType !== 'touch') return false;
+          if (event.pointerType !== 'touch' || scrubbed) return false;
           const position = view.posAtCoords({ x: event.clientX, y: event.clientY });
           const word = position === null ? null : view.state.wordAt(position);
           if (word) setTimeout(() => editors.has(host) && explain(position), 350);
@@ -432,6 +551,7 @@ window.axiomEditor = (() => {
         EditorView.contentAttributes.of({ enterkeyhint: 'go' }));
     } else {
       extensions.push(
+        Prec.highest(keymap.of([{ key: 'Alt-ArrowLeft', run: nudge(-1) }, { key: 'Alt-ArrowRight', run: nudge(1) }])),
         StreamLanguage.define(csharp),
         syntaxHighlighting(colours),
         indentUnit.of('    '),
@@ -446,6 +566,13 @@ window.axiomEditor = (() => {
 
     const view = new EditorView({ parent: host, state: EditorState.create({ doc: options.value, extensions }) });
     recolour(200);
+    if (!formula) {
+      view.dom.addEventListener('touchstart', touchStart, { passive: true });
+      view.dom.addEventListener('touchmove', touchMove, { passive: false });
+      view.dom.addEventListener('touchend', touchEnd);
+      view.dom.addEventListener('touchcancel', touchEnd);
+      view.dom.addEventListener('contextmenu', e => { if (touch) e.preventDefault(); });
+    }
     // Escape also closes a card that was opened by hovering while the editor has no focus
     const onKey = e => { if (e.key === 'Escape' && !view.hasFocus && view.dom.querySelector('.assist-card')) escape(); };
     document.addEventListener('keydown', onKey);

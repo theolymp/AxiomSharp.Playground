@@ -1,0 +1,32 @@
+@using AxiomPlayground.Engine
+
+@* The result of a computation: the largest thing where it stands. Exact results are underlined twice, as on paper;
+   rounded ones carry a sign of approximation and one dashed line. *@
+<div class="result-value @Kind" title="@Meaning">
+    @if (Precision == Precision.Rounded)
+    {
+        <span class="approx" aria-hidden="true">≈</span>
+    }
+    @if (Latex is not null)
+    {
+        <MathView Latex="@Latex" />
+    }
+    else
+    {
+        <pre class="value">@Text</pre>
+    }
+    @if (Meaning is not null)
+    {
+        <span class="sr-only">(@Meaning)</span>
+    }
+</div>
+
+@code {
+    [Parameter] public string? Latex { get; set; }
+    [Parameter] public string? Text { get; set; }
+    [Parameter] public Precision Precision { get; set; }
+
+    private string Kind => Precision switch { Precision.Exact => "exact", Precision.Rounded => "rounded", _ => "" };
+
+    private string? Meaning => Precision switch { Precision.Exact => "exact result", Precision.Rounded => "rounded result", _ => null };
+}

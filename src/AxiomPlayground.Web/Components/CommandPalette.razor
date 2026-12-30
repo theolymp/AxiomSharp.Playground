@@ -1,0 +1,58 @@
+@using AxiomPlayground.Engine
+
+@* Ctrl+K: one list of examples, functions and actions, found by words. *@
+<dialog id="command-search" class="overlay cmdk" aria-label="Search examples, functions and actions">
+    <input type="text" autofocus role="combobox" aria-expanded="true" aria-controls="search-list" aria-autocomplete="list"
+           aria-activedescendant="@(Found.Count > 0 ? $"found-{_at}" : null)" aria-label="Search" placeholder="Search examples, functions and actions"
+           autocomplete="off" spellcheck="false" value="@_query" @oninput="Typed" @onkeydown="KeyAsync" />
+    <ul id="search-list" role="listbox">
+        @for (int i = 0; i < Found.Count; i++)
+        {
+            int index = i;
+            var entry = Found[i];
+            <li id="found-@index" role="option" aria-selected="@(index == _at ? "true" : "false")" @onclick="() => ChooseAsync(entry)">
+                <span class="found-kind">@entry.Kind</span> <span class="found-title">@entry.Title</span> <span class="found-text">@entry.Description</span>
+            </li>
+        }
+    </ul>
+    @if (Found.Count == 0) { <p role="status">Nothing found.</p> }
+    <form method="dialog"><button class="btn small">Close</button></form>
+</dialog>
+
+@code {
+    [Inject] private Microsoft.JSInterop.IJSRuntime Js { get; set; } = default!;
+
+    /// <summary>Things the page can do, listed before the library.</summary>
+    [Parameter] public IReadOnlyList<SearchEntry> Actions { get; set; } = [];
+    [Parameter] public EventCallback<SearchEntry> OnChoose { get; set; }
+
+    private string _query = "";
+    private int _at;
+
+    private IReadOnlyList<SearchEntry> Found => CommandSearch.Find(Actions.Concat(CommandSearch.Library), _query);
+
+    private void Typed(ChangeEventArgs e)
+    {
+        _query = e.Value as string ?? "";
+        _at = 0;
+    }
+
+    private async Task KeyAsync(Microsoft.AspNetCore.Components.Web.KeyboardEventArgs e)
+    {
+        int count = Found.Count;
+        if (count == 0) return;
+        if (e.Key == "ArrowDown") _at = (_at + 1) % count;
+        else if (e.Key == "ArrowUp") _at = (_at + count - 1) % count;
+        else if (e.Key == "Enter") await ChooseAsync(Found[_at]);
+        else return;
+        await Js.InvokeVoidAsync("axiomDialogs.reveal", $"found-{_at}");
+    }
+
+    private async Task ChooseAsync(SearchEntry entry)
+    {
+        await Js.InvokeVoidAsync("axiomDialogs.close", "command-search");
+        _query = "";
+        _at = 0;
+        await OnChoose.InvokeAsync(entry);
+    }
+}

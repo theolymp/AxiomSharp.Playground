@@ -361,7 +361,7 @@ public class EngineTests
     [InlineData("sum k! from k = 1 to n", "no closed form")]
     [InlineData("sum sin(k^2) from k = 1 to n", "no closed form")]
     [InlineData("sum k from 1 to 2n", "possibly plus a whole number")]
-    [InlineData("product k^2 + 1 from k = 1 to n", "no closed form")]
+    [InlineData("product sin(k) + 2 from k = 1 to n", "no closed form")]
     [InlineData("product 1/(k-3) from k = 1 to n", "no closed form")]
     [InlineData("product 2^k from k = 1 to infinity", "rational function")]
     [InlineData("product (1 + x/k) from k = 1 to infinity", "only contain the product variable")]
@@ -418,8 +418,13 @@ public class EngineTests
             if (ex.Mode == "ask") Assert.False(_engine.Run(ex.Text).IsError, $"{ex.Title}: {_engine.Run(ex.Text).Error}");
             else
             {
-                var cell = runner.Run(ex.Text);
-                Assert.True(cell.Succeeded, $"{ex.Title}: {string.Join("; ", cell.Errors)}");
+                var above = new List<CellResult>();
+                foreach (var code in ex.Cells)
+                {
+                    var cell = runner.Run(code, above);
+                    Assert.True(cell.Succeeded, $"{ex.Title}: {string.Join("; ", cell.Errors)}");
+                    above.Add(cell);
+                }
             }
         }
     }

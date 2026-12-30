@@ -86,7 +86,9 @@ public static class Sound
         {
             NotebookHelpers.CheckBudget();
             int segment = Math.Min(8192, mono.Length);
-            svg = SignalPictures.Spectrum([("spectrum", SpectralEstimation.Welch(mono, segment, 0.5, rate, WindowType.Hann))], []).Svg;
+            svg = SignalPictures.Spectrum([("spectrum", System.Numerics.BitOperations.IsPow2(segment)
+                ? PairFft.Welch(mono, segment, rate)
+                : SpectralEstimation.Welch(mono, segment, 0.5, rate, WindowType.Hann))], []).Svg;
             if (mono.Length < 256) notes.Add("Too short for a spectrogram.");
             else svg += SignalPictures.Spectrogram(mono, rate).Svg;
         }
@@ -98,7 +100,7 @@ public static class Sound
         if (channels.Length is not (1 or 2 or 6)) return "Loudness: not measured for this channel layout.";
         if (rate < 8000 || rate > 768_000) return "Loudness: not measured at this sample rate.";
         if (channels[0].Length < 0.4 * rate) return "Loudness: needs at least 0.4 s.";
-        double lufs = LoudnessMeter.Measure(channels, rate).Integrated;
+        double lufs = QuickLoudness.Integrated(channels, rate);
         return double.IsFinite(lufs) ? $"Integrated loudness: {Decibels(lufs)} LUFS" : "Integrated loudness: silence";
     }
 

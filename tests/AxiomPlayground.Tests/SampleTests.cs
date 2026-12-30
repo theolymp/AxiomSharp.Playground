@@ -16,6 +16,17 @@ public class SampleTests
     }
 
     [Fact]
+    public async Task ASoundThatIsNotLoaded_IsExplained()
+    {
+        var session = new PlaygroundSession();
+        var sound = await session.RunCellAsync("a", "drum.Frames", ["a"]);
+        Assert.Contains("(CS0103). 'drum' is a supplied sound: load it", Assert.Single(sound.Errors));
+
+        var other = await session.RunCellAsync("a", "trumpet.Frames", ["a"]);
+        Assert.EndsWith("(CS0103)", Assert.Single(other.Errors));
+    }
+
+    [Fact]
     public void OnlyTheSampleAboutReadingTextParsesAString()
     {
         var parsing = Examples.All.Where(e => e.Mode == "nb" && e.Text.Contains("P(\"", StringComparison.Ordinal)).ToList();

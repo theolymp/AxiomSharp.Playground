@@ -1,6 +1,8 @@
 // The player of a rack: loops the source through the worklet and draws what comes out. Sound starts only by a click.
 window.axiomRack = (() => {
   const racks = new Map();
+  // the stages of each rack on the page, as they are now: a rack behind it plays these
+  const current = new Map();
   const el = (tag, attributes = {}, ...children) => {
     const node = document.createElement(tag);
     for (const [name, value] of Object.entries(attributes)) node.setAttribute(name, value);
@@ -8,20 +10,60 @@ window.axiomRack = (() => {
     return node;
   };
 
+  // the stages a rack plays: those of the racks before it, then its own, each with a name of its own
+  const stages = (rack) => [...(rack.source.links ?? []).map((l) => [l.id, current.get(l.id)?.stages ?? l.chain.stages]),
+    [rack.source.id, rack.chain?.stages ?? []]]
+    .flatMap(([id, list]) => list.map((stage, i) => ({ ...stage, key: id + ":" + i })));
+
+  // the signal path as a row: source > stage > stage, every stage a switch
+  function path(rack) {
+    const list = stages(rack), shape = list.map((s) => s.key + s.name).join("|");
+    if (shape === rack.shape) return;
+    rack.shape = shape;
+    rack.path.replaceChildren(el("li", {}, rack.source.name ?? "source"), ...list.map((stage) => {
+      const button = el("button", { type: "button", class: "rack-stage" }, stage.name);
+      const show = () => {
+        const on = !rack.off.has(stage.key);
+        button.setAttribute("aria-pressed", String(on));
+        button.title = on ? "Bypass " + stage.name : "Switch " + stage.name + " on";
+      };
+      button.addEventListener("click", () => {
+        if (!rack.off.delete(stage.key)) rack.off.add(stage.key);
+        show();
+        send(rack);
+      });
+      show();
+      return el("li", {}, button);
+    }));
+  }
+
+  // a rack has new stages: it and every rack behind it play and show them
+  function publish(rack) {
+    const id = rack.source.id;
+    current.set(id, { key: rack.key, stages: rack.chain?.stages ?? [] });
+    for (const other of racks.values())
+      if (other === rack || (other.source.links ?? []).some((l) => l.id === id)) {
+        path(other);
+        send(other);
+      }
+  }
+
   function mount(key, host, source, chain) {
     if (!host) return;
     const play = el("button", { type: "button", class: "btn primary rack-play", "aria-pressed": "false" }, "Play");
-    const bypass = el("button", { type: "button", class: "btn rack-bypass", "aria-pressed": "false", title: "Hear the source without the chain" }, "Bypass");
+    const bypass = el("button", { type: "button", class: "btn rack-bypass", "aria-pressed": "false", title: "Hear the source without the chain, at the loudness of the result" }, "Bypass");
     const volume = el("input", { type: "range", min: 0, max: 1, step: 0.01, value: 0.3, "aria-label": "volume" });
     const message = el("p", { class: "rack-message", role: "status" });
     const canvas = el("canvas", { class: "rack-view", role: "img", "aria-label": "Live view: spectrum, level and waveform" });
-    const note = el("p", { class: "rack-note" }, "Live view for the eye, not an exact measurement.");
+    const note = el("p", { class: "rack-note" }, "Thin line: the source before the chain. A live view for the eye, not an exact measurement.");
     canvas.hidden = note.hidden = true;
-    host.replaceChildren(el("div", { class: "rack-bar" }, play, bypass, el("label", {}, "Volume ", volume)), message, canvas, note);
-    const rack = { host, source, chain, canvas, note, play, bypass: false, audio: null, hold: -90, held: 0, visible: true, frame: 0, last: 0 };
+    const row = el("ol", { class: "rack-path", "aria-label": "signal path" });
+    host.replaceChildren(row, el("div", { class: "rack-bar" }, play, bypass, el("label", {}, "Volume ", volume)), message, canvas, note);
+    const rack = { key, host, source, chain, path: row, off: new Set(), message, canvas, note, play, bypass: false, audio: null, hold: -90, held: 0, visible: true, frame: 0, last: 0 };
     racks.set(key, rack);
 
     if (!window.AudioContext || !window.AudioWorkletNode) {
+      publish(rack);
       play.disabled = bypass.disabled = true;
       message.textContent = "This browser cannot play through live filters (no AudioWorklet). The response above still follows the controls.";
       return;
@@ -29,6 +71,7 @@ window.axiomRack = (() => {
     play.addEventListener("click", () => {
       if (rack.audio) stop(rack);
       else {
+        for (const other of racks.values()) stop(other); // one rack plays at a time
         const started = start(rack, Number(volume.value));
         const audio = rack.audio; // a Stop or a newer start replaces it
         started.then(
@@ -49,9 +92,11 @@ window.axiomRack = (() => {
     rack.observer = new IntersectionObserver(([entry]) => rack.visible = entry.isIntersecting);
     rack.observer.observe(host);
     play.disabled = !chain; // nothing is played before the library has computed a chain
+    publish(rack);
   }
 
-  const send = (rack) => rack.audio?.node?.port.postMessage({ chain: rack.chain, bypass: rack.bypass });
+  const send = (rack) => rack.audio?.node?.port.postMessage(
+    { chain: { stages: stages(rack).filter((s) => !rack.off.has(s.key)) }, bypass: rack.bypass });
 
   async function start(rack, volume) {
     const context = new AudioContext({ sampleRate: rack.source.sampleRate });
@@ -66,7 +111,9 @@ window.axiomRack = (() => {
     audio.player = new AudioBufferSourceNode(context, { buffer, loop: true });
     audio.node = new AudioWorkletNode(context, "axiom-rack", { outputChannelCount: [2] });
     audio.analyser = new AnalyserNode(context, { fftSize: 4096, smoothingTimeConstant: 0.7, minDecibels: -96, maxDecibels: 0 });
+    audio.dry = new AnalyserNode(context, { fftSize: 4096, smoothingTimeConstant: 0.7, minDecibels: -96, maxDecibels: 0 });
     audio.gain = new GainNode(context, { gain: volume });
+    audio.player.connect(audio.dry);
     audio.player.connect(audio.node).connect(audio.analyser).connect(audio.gain).connect(context.destination);
     send(rack);
     audio.player.start();
@@ -122,15 +169,24 @@ window.axiomRack = (() => {
       g.beginPath(); g.moveTo(x(f), 0); g.lineTo(x(f), top); g.stroke();
       g.fillText(f < 1000 ? f + " Hz" : f / 1000 + " kHz", x(f) + 3, 11);
     }
-    g.beginPath();
-    g.moveTo(0, top);
-    for (let px = 0; px <= plot; px += 2) {
-      const from = 20 * Math.pow(nyquist / 20, px / plot), to = 20 * Math.pow(nyquist / 20, (px + 2) / plot);
-      const first = Math.min(levels.length - 1, Math.round(from / nyquist * levels.length));
-      let level = levels[first];
-      for (let i = first + 1; i < to / nyquist * levels.length && i < levels.length; i++) level = Math.max(level, levels[i]);
-      g.lineTo(px, top - Math.max(0, Math.min(1, (level + 96) / 96)) * top);
-    }
+    // the loudest bin of every second pixel
+    const trace = (bins) => {
+      g.beginPath();
+      g.moveTo(0, top);
+      for (let px = 0; px <= plot; px += 2) {
+        const from = 20 * Math.pow(nyquist / 20, px / plot), to = 20 * Math.pow(nyquist / 20, (px + 2) / plot);
+        const first = Math.min(bins.length - 1, Math.round(from / nyquist * bins.length));
+        let level = bins[first];
+        for (let i = first + 1; i < to / nyquist * bins.length && i < bins.length; i++) level = Math.max(level, bins[i]);
+        g.lineTo(px, top - Math.max(0, Math.min(1, (level + 96) / 96)) * top);
+      }
+    };
+    const before = new Float32Array(analyser.frequencyBinCount);
+    audio.dry.getFloatFrequencyData(before);
+    trace(before);
+    g.strokeStyle = color("--muted");
+    g.stroke();
+    trace(levels);
     g.lineTo(plot, top);
     g.fillStyle = color("--amber");
     g.globalAlpha = 0.35;
@@ -171,13 +227,23 @@ window.axiomRack = (() => {
       if (!rack || !chain) return;
       rack.chain = chain;
       rack.play.disabled = !window.AudioWorkletNode;
-      send(rack);
+      publish(rack);
+    },
+    // the cell was removed: racks behind it say so and fall silent
+    removed(cell) {
+      for (const rack of racks.values())
+        if ((rack.source.links ?? []).some((l) => l.id.startsWith(cell + "#"))) {
+          stop(rack);
+          rack.play.disabled = true;
+          rack.message.textContent = "A cell of this signal path was removed. Run this cell again.";
+        }
     },
     dispose(key) {
       const rack = racks.get(key);
       if (!rack) return;
       stop(rack);
       rack.observer?.disconnect();
+      if (current.get(rack.source.id)?.key === key) current.delete(rack.source.id);
       racks.delete(key);
     },
   };

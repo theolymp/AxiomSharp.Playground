@@ -1,4 +1,5 @@
 @implements IAsyncDisposable
+@using AxiomPlayground.Engine
 @inject IJSRuntime Js
 <div class="editor-box @(Formula ? "formula" : "code")">
     @* CodeMirror owns this element: Blazor renders nothing inside it *@
@@ -53,6 +54,15 @@
     }
 
     [JSInvokable] public Task RunFromEditor() => OnRun.InvokeAsync();
+
+    /// <summary>Runs the code after a number was scrubbed; completes when the run has.</summary>
+    [Parameter] public EventCallback OnScrub { get; set; }
+
+    [JSInvokable] public Task ScrubRun() => OnScrub.InvokeAsync();
+
+    [JSInvokable] public NumberLiteral? NumberAt(string code, int position) => NumberScrub.At(code, position);
+
+    [JSInvokable] public string StepNumber(string text, int steps, bool signed) => NumberScrub.Step(text, steps, signed);
 
     [JSInvokable] public Task TryExample(string code) => OnTry.InvokeAsync(code);
 

@@ -39,14 +39,19 @@ public static class ExpressionDisplay
 
     /// <summary>
     /// "original = simplified" when Simplify changes the form; only the simplified form when the original is longer than
-    /// <see cref="LongLimit"/>; the original when nothing changes or no simplified form is available.
+    /// <see cref="LongLimit"/>; the original when nothing but the order changes or no simplified form is available.
     /// </summary>
     public static string Show(Expression e, RunBudget? budget = null)
     {
         string original = e.ToLatex();
         if (Simplified(e, budget) is not { } simple) return original;
         string simpleLatex = simple.ToLatex();
-        if (simpleLatex == original) return original;
+        if (simpleLatex == original || SameSigns(simpleLatex, original)) return original;
         return original.Length > LongLimit ? simpleLatex : $"{original} = {simpleLatex}";
     }
+
+    // the same characters in another order: terms or factors were only sorted; a multiplication dot can come or go with it
+    private static bool SameSigns(string a, string b) => Signs(a).SequenceEqual(Signs(b));
+
+    private static IEnumerable<char> Signs(string latex) => latex.Replace(@"\cdot", "", StringComparison.Ordinal).Where(c => c != ' ').Order();
 }

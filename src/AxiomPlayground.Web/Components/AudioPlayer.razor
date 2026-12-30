@@ -5,6 +5,7 @@
     <figcaption>@Clip.Label</figcaption>
     <div class="picture">@((MarkupString)Clip.Svg)</div>
     <audio controls preload="metadata" @ref="_audio" aria-label="@($"Play {Clip.Label}")"></audio>
+    <a class="clip-save" @ref="_save" download="@($"{Clip.Label}.wav")">Save WAV</a>
     @foreach (var note in Clip.Notes)
     {
         <p class="hint">@note</p>
@@ -14,12 +15,12 @@
 @code {
     [Parameter, EditorRequired] public AudioClip Clip { get; set; } = default!;
 
-    private ElementReference _audio;
+    private ElementReference _audio, _save;
     private string? _url;
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        if (firstRender) _url = await Js.InvokeAsync<string?>("axiomAudio.attach", _audio, Clip.Wav);
+        if (firstRender) _url = await Js.InvokeAsync<string?>("axiomAudio.attach", _audio, Clip.Wav, _save);
     }
 
     public async ValueTask DisposeAsync()

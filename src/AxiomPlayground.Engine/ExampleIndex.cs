@@ -91,6 +91,16 @@ public static class ExampleIndex
             "Binet's formula by Z-transform", "Best damping of a transfer function", "Exact LQR Riccati solution",
             "Exact Kalman filter",
         ]),
+        new("Audio studio", "A small studio in the browser: chains over several cells, with knobs, live levels and WAV export.",
+        [
+            "Studio", "Bitcrusher", "Filter types compared", "What a compressor does", "Aliasing in distortion",
+        ]),
+        new("Sound effects", "One effect on each card and three chains: press Play and turn the knobs.",
+        [
+            "Echo", "Reverb", "Chorus", "Drum bus", "Ping-pong echo", "Tremolo", "Panner", "Stereo width", "Hard clipping",
+            "Soft clipping", "Polynomial waveshaper", "Vibrato", "Flanger", "Compressor on drums", "Limiter",
+            "A voice on an old radio", "Wide and far",
+        ]),
         new("Numbers, statistics and chance", "Data, probabilities and number puzzles with exact answers.",
         [
             "Statistics", "Exact harmonic number", "A t-test with its steps", "Gambler's ruin", "Ways to pay an amount",

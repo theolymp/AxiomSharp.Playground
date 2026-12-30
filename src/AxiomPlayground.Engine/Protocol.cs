@@ -21,7 +21,8 @@ public sealed record SymbolDto(string Name, SymbolKind Kind, string Type, string
 
 /// <summary>The outcome of a cell run as plain data.</summary>
 public sealed record CellDto(string? Latex, string? Text, string Console, IReadOnlyList<string> Errors, double ElapsedMs,
-    ExprNode? Tree, IReadOnlyList<SymbolDto> Symbols, IReadOnlyList<StepView>? Steps = null, Picture? Picture = null, string? Typst = null);
+    ExprNode? Tree, IReadOnlyList<SymbolDto> Symbols, IReadOnlyList<StepView>? Steps = null, Picture? Picture = null, string? Typst = null,
+    Precision Precision = Precision.None, IReadOnlyList<NextStep>? Next = null);
 
 /// <summary>The outcome of a formula-line query as plain data.</summary>
 public sealed record QueryDto(string Input, string? Kind, string? InterpretationLatex, IReadOnlyList<Pod> Pods, string? Error);
@@ -71,7 +72,7 @@ public static class PlaygroundProtocol
 
     /// <summary>Plain data of a cell result (the symbol values are dropped).</summary>
     public static CellDto ToDto(CellResult r) => new(r.Latex, r.Text, r.Console, r.Errors, r.Elapsed.TotalMilliseconds, r.Tree,
-        r.Symbols.Select(s => new SymbolDto(s.Name, s.Kind, s.Type, s.Text, s.Latex, s.Cell)).ToList(), r.Steps, r.Picture, r.Typst);
+        r.Symbols.Select(s => new SymbolDto(s.Name, s.Kind, s.Type, s.Text, s.Latex, s.Cell)).ToList(), r.Steps, r.Picture, r.Typst, r.Precision, r.Next);
 
     /// <summary>The query result a page rebuilds from a <see cref="QueryDto"/> (the intent itself stays in the worker; its kind is kept as text).</summary>
     public static QueryResult FromDto(QueryDto d) => new(d.Input, null, d.InterpretationLatex, d.Pods, d.Error);
@@ -82,6 +83,8 @@ public static class PlaygroundProtocol
         Steps = d.Steps ?? [],
         Picture = d.Picture,
         Typst = d.Typst,
+        Precision = d.Precision,
+        Next = d.Next ?? [],
         Symbols = d.Symbols.Select(s => new NotebookSymbol(s.Name, s.Kind, s.Type, s.Text, s.Latex, s.Cell)).ToList(),
     };
 }
