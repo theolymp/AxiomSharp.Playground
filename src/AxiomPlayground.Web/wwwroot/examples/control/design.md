@@ -32,7 +32,7 @@ The step answer starts to ring and at gain 6 no longer settles.
 level: further
 kinds: interactive plot
 tags: closed loop, gain, step response, slider
-library: Core.Expressions.Expression, Control.TransferFunction
+library: Core.Expressions.Expression, Control.TransferFunction, Core.NumberSystems.Rational
 expect: panel "gain"
 
 ```csharp
@@ -43,7 +43,8 @@ Live(gain, v =>
     var loop = TransferFunction.From(v.Exact(gain) / (s * (s + 1) * (s + 2)));
     var closed = loop.Feedback();
     Console.WriteLine($"stable: {v[gain] < 6}");
-    return StepPlot(closed, 30);
+    // sampled for the drawing: the formula of the answer takes long to find in the browser
+    return StepPlot(closed.Tustin(new Rational(1, 10)), 30);
 })
 ```
 

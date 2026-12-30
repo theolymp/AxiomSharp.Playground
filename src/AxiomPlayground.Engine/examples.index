@@ -1627,7 +1627,7 @@ The step answer starts to ring and at gain 6 no longer settles.
 level: further
 kinds: interactive plot
 tags: closed loop, gain, step response, slider
-library: Core.Expressions.Expression, Control.TransferFunction
+library: Core.Expressions.Expression, Control.TransferFunction, Core.NumberSystems.Rational
 expect: panel "gain"
 mode: nb
 ## How much margin is left

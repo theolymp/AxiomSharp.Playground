@@ -186,6 +186,7 @@ details summary { cursor: pointer; color: var(--accent); }
 .chips { display: flex; flex-wrap: wrap; gap: .4rem; }
 .chip { font: inherit; font-size: .85rem; padding: .25rem .75rem; border-radius: 1rem; border: 1px solid var(--line); background: var(--panel); color: var(--ink); cursor: pointer; }
 .chip.active { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 600; }
+.chip.none { opacity: .45; }
 .foot { margin-top: 2.5rem; color: var(--muted); font-size: .82rem; }
 .foot a { color: var(--accent); }
 .boot { display: grid; place-items: center; gap: .6rem; min-height: 70vh; color: var(--muted); text-align: center; padding: 1rem; }
