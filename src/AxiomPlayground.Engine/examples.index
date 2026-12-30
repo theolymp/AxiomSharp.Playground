@@ -818,6 +818,46 @@ tags: fourier transform, dft, fft
 library: SignalProcessing.Dft, SignalProcessing.Fft, LinearAlgebra.Vector
 expect: math "ot \sqrt{2} + 5\right) \cdot i + 2 \end{pmatrix}"
 mode: nb
+## Vibration of a machine
+A weak bearing tone beside the rotation of a shaft, found in the spectrum and freed by a high-pass.
+level: further
+kinds: plot
+tags: vibration, condition monitoring, high-pass, no sound
+library: SignalProcessing.SignalGenerator, SignalProcessing.EqualizerBand, Core.NumberSystems.Rational, SignalProcessing.BiquadCascade-1, SignalProcessing.BiquadCoefficients, Audio.AudioBuffer-1
+expect: plot "frequency (Hz)"
+mode: nb
+## A week hidden in four years
+One value a day with a yearly and a weekly rhythm: the spectrum finds the week.
+level: further
+kinds: plot
+tags: time series, weekly cycle, resampling, sensors, no sound
+library: SignalProcessing.SignalGenerator, SignalProcessing.SpectralEstimation, SignalProcessing.Resampler-1, SignalProcessing.ResampleFilter, Core.NumberSystems.Rational, Units.Quantities.Power-1, Units.Quantities.Length-1
+expect: console "7.0 days"
+mode: nb
+## Ripple of a rail
+The height of a rail as a formula in metres: the spectrum separates the long wave from the short ripple.
+level: first
+kinds:
+tags: surface, spatial frequency, mean square, no sound
+library: SignalProcessing.SpectralEstimation, Core.Expressions.Expression, Core.Expressions.Fn
+expect: console "0.125"
+mode: nb
+## Exact test waves
+Sawtooth waves and the phase of a sweep as exact rationals beside their floating-point samples.
+level: first
+kinds:
+tags: signal generator, exact, test signal, no sound
+library: SignalProcessing.SignalGenerator, SignalProcessing.Sequence
+expect: console "21/16"
+mode: nb
+## Convolution block by block
+A short response applied block by block with the FFT gives the direct convolution.
+level: first
+kinds:
+tags: convolution, FFT, streaming, impulse response, no sound
+library: SignalProcessing.FftConvolver-1
+expect: console "4, 2, 1"
+mode: nb
 @ signals/filters
 # Filters
 Design filters and hear or see what they do.
@@ -970,6 +1010,46 @@ level: first
 tags: dynamic range, bit depth, decibel
 library: SignalProcessing.Quantizer
 expect: text "98.0905112030308"
+mode: nb
+## What disappears in mono
+A right channel that is turned over cancels against the left one when both are added: watch the correlation in the meters.
+level: first
+kinds: interactive sound
+tags: mono compatibility, stereo, correlation, meters
+library: Audio.AudioBuffer-1, Audio.StereoMeter
+expect: panel ""
+mode: nb
+## Peak is not loudness
+Short clicks peak far higher than a steady tone and still measure quieter.
+level: first
+kinds: interactive sound
+tags: loudness, peak, crest factor, LUFS, meters
+library: Audio.ToneGenerator, Audio.AudioBuffer-1, Audio.LiveLoudness, Audio.LevelMeter
+expect: panel ""
+mode: nb
+## Watching a compressor work
+A tone that jumps up by 26 dB twice a second: the meters show how far the compressor turns it down.
+level: further
+kinds: interactive sound
+tags: compressor, gain reduction, attack, release, meters
+library: Audio.AudioBuffer-1, Audio.DynamicsProcessor-1, SignalProcessing.DynamicsCurve
+expect: panel ""
+mode: nb
+## Bring a sound to a target loudness
+Pink noise is measured, set to -14 and to -23 LUFS and measured again.
+level: first
+kinds: interactive sound
+tags: loudness, LUFS, normalise, streaming, broadcast, meters
+library: Audio.ToneGenerator, Audio.AudioBuffer-1, Audio.LiveLoudness
+expect: panel "gain"
+mode: nb
+## The peak between the samples
+A tone at a quarter of the sample rate: shift its phase and the sample peak misses the crest of the wave.
+level: further
+kinds:
+tags: true peak, dBTP, oversampling, sampling
+library: Audio.ToneGenerator, Audio.LevelMeter
+expect: console "dBTP"
 mode: nb
 @ signals/sound-files
 # Sound files

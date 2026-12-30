@@ -132,3 +132,126 @@ expect: text "98.0905112030308"
 ```csharp
 Quantizer.SineSnr(16).ToDouble()
 ```
+
+## What disappears in mono
+A right channel that is turned over cancels against the left one when both are added: watch the correlation in the meters.
+level: first
+kinds: interactive sound
+tags: mono compatibility, stereo, correlation, meters
+library: Audio.AudioBuffer-1, Audio.StereoMeter
+expect: panel ""
+
+```csharp
+var left = Enumerable.Range(0, 96000).Select(n => 0.25 * Math.Sin(2 * Math.PI * 440 * n / 48000)).ToArray();
+var opposite = AudioBuffer<double>.Stereo(48000, left, left.Select(v => -v).ToArray());
+// --- next cell ---
+// the same numbers from the library: correlation, mid and side in dB
+var meter = new StereoMeter(48000);
+meter.Process(opposite);
+var reading = meter.Read();
+Console.WriteLine($"correlation {reading.Correlation:F2}, mid {reading.Mid:F2} dB, side {reading.Side:F2} dB");
+// --- next cell ---
+// press Play and open the meters: at width 1 the two channels are opposite, the correlation is -1
+// and the mid, which a mono loudspeaker plays, is empty; turn the width to 0 and nothing is left
+var width = Knob("width", 0, 2, 1);
+Rack(opposite, [width], v => [Fx.Width(v[width])])
+```
+
+## Peak is not loudness
+Short clicks peak far higher than a steady tone and still measure quieter.
+level: first
+kinds: interactive sound
+tags: loudness, peak, crest factor, LUFS, meters
+library: Audio.ToneGenerator, Audio.AudioBuffer-1, Audio.LiveLoudness, Audio.LevelMeter
+expect: panel ""
+
+```csharp
+var tone = ToneGenerator.Sine(48000, 96000, 1000, 0.25);
+var clicks = AudioBuffer<double>.Mono(48000, Enumerable.Range(0, 96000).Select(n => n % 4800 < 48 ? 0.9 : 0.0).ToArray());
+// --- next cell ---
+foreach (var signal in new[] { tone, clicks })
+{
+    var loudness = new LiveLoudness(48000, 1);
+    var meter = new LevelMeter(48000, 1);
+    loudness.Process(signal);
+    meter.Process(signal);
+    Console.WriteLine($"peak {meter[0].SamplePeakDb:F2} dB, crest {meter[0].CrestFactor:F2}, {loudness.Integrated:F2} LUFS");
+}
+// --- next cell ---
+// a steady tone, then clicks: compare the peak and the LUFS in the meters of each
+var level = Knob("level", -12, 12, 0, unit: "dB");
+Rack(tone, [level], v => [Gain(v[level])])
+// --- next cell ---
+var height = Knob("level", -12, 12, 0, unit: "dB");
+Rack(clicks, [height], v => [Gain(v[height])])
+```
+
+## Watching a compressor work
+A tone that jumps up by 26 dB twice a second: the meters show how far the compressor turns it down.
+level: further
+kinds: interactive sound
+tags: compressor, gain reduction, attack, release, meters
+library: Audio.AudioBuffer-1, Audio.DynamicsProcessor-1, SignalProcessing.DynamicsCurve
+expect: panel ""
+
+```csharp
+var samples = Enumerable.Range(0, 48000)
+    .Select(n => (n % 24000 is >= 6000 and < 12000 ? 1 : 0.05) * Math.Sin(2 * Math.PI * 200 * n / 48000)).ToArray();
+var burst = AudioBuffer<double>.Mono(48000, samples);
+// --- next cell ---
+// the library's compressor, read every 100 ms
+var compressor = new DynamicsProcessor<double>(48000, DynamicsCurve.Compressor(-20, 4), new(5, 1000), new(1, 10));
+var reduced = new double[480];
+for (int at = 0; at < 24000; at += 480)
+{
+    compressor.Process(samples.AsSpan(at, 480), reduced);
+    if (at % 4800 == 0) Console.WriteLine($"{at / 48000.0:F1} s: {compressor.GainReduction:F2} dB");
+}
+// --- next cell ---
+// press Play and open the meters: "Reduction" moves with every burst; try a slow release
+var threshold = Knob("threshold", -40, 0, -20, unit: "dB");
+var ratio = Knob("ratio", 1, 20, 4);
+var release = Knob("release", 0.01, 1, 0.1, unit: "s", log: true);
+Rack(burst, [threshold, ratio, release], v => [Fx.Compressor(v[threshold], v[ratio], release: v[release])])
+```
+
+## Bring a sound to a target loudness
+Pink noise is measured, set to -14 and to -23 LUFS and measured again.
+level: first
+kinds: interactive sound
+tags: loudness, LUFS, normalise, streaming, broadcast, meters
+library: Audio.ToneGenerator, Audio.AudioBuffer-1, Audio.LiveLoudness
+expect: panel "gain"
+
+```csharp
+var noise = ToneGenerator.PinkNoise(48000, 48000, seed: 1, amplitude: 0.5);
+var meter = new LiveLoudness(48000, 1);
+meter.Process(noise);
+foreach (var target in new[] { -14.0, -23.0 })
+{
+    var check = new LiveLoudness(48000, 1);
+    check.Process(noise.NormalizeLoudness(target));
+    Console.WriteLine($"{meter.Integrated:F2} -> {check.Integrated:F2} LUFS, true peak {check.MaxTruePeak:F2} dBTP");
+}
+// --- next cell ---
+// now by hand: turn the gain until I in the meters meets the target chosen there
+var gain = Knob("gain", -12, 12, 0, unit: "dB");
+Rack(noise, [gain], v => [Gain(v[gain])])
+```
+
+## The peak between the samples
+A tone at a quarter of the sample rate: shift its phase and the sample peak misses the crest of the wave.
+level: further
+kinds:
+tags: true peak, dBTP, oversampling, sampling
+library: Audio.ToneGenerator, Audio.LevelMeter
+expect: console "dBTP"
+
+```csharp
+foreach (var phase in new[] { 0, Math.PI / 4 })
+{
+    var level = new LevelMeter(48000, 1);
+    level.Process(ToneGenerator.Sine(48000, 4800, 12000, phase: phase)[0]);
+    Console.WriteLine($"sample peak {level[0].SamplePeakDb:F2} dB, true peak {level[0].TruePeakDb:F2} dBTP");
+}
+```

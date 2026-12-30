@@ -132,3 +132,88 @@ for (int k = 0; k < 8; k++)
     Console.WriteLine($"X[{k}] by FFT: {fast[k].Real:F6} {fast[k].Imaginary:+0.000000;-0.000000}i");
 new Vector([.. exact.Select(value => value.ToExpression())])
 ```
+
+## Vibration of a machine
+A weak bearing tone beside the rotation of a shaft, found in the spectrum and freed by a high-pass.
+level: further
+kinds: plot
+tags: vibration, condition monitoring, high-pass, no sound
+library: SignalProcessing.SignalGenerator, SignalProcessing.EqualizerBand, Core.NumberSystems.Rational, SignalProcessing.BiquadCascade-1, SignalProcessing.BiquadCoefficients, Audio.AudioBuffer-1
+expect: plot "frequency (Hz)"
+
+```csharp
+// 2048 samples a second: 24 turns of the shaft and a weak bearing tone at 157 Hz
+var shaft = SignalGenerator.Sine<double>(2048, 8192, 24);
+var bearing = SignalGenerator.Sine<double>(2048, 8192, 157, new Rational(1, 10));
+double[] vibration = [.. shaft.Zip(bearing, (a, b) => a + b)];
+var highPass = EqualizerBand.HighPass(100, new Rational(7, 10)).Digital(2048, 12);
+double[] high = new BiquadCascade<double>(BiquadCoefficients.From(highPass)).Run<double>(vibration);
+Stack(SpectrumPlot(AudioBuffer<double>.Mono(2048, vibration), [(24, "shaft"), (157, "bearing")]),
+    WaveformPlot(2048, ("all", vibration[2048..2350]), ("above 100 Hz", high[2048..2350])))
+```
+
+## A week hidden in four years
+One value a day with a yearly and a weekly rhythm: the spectrum finds the week.
+level: further
+kinds: plot
+tags: time series, weekly cycle, resampling, sensors, no sound
+library: SignalProcessing.SignalGenerator, SignalProcessing.SpectralEstimation, SignalProcessing.Resampler-1, SignalProcessing.ResampleFilter, Core.NumberSystems.Rational, Units.Quantities.Power-1, Units.Quantities.Length-1
+expect: console "7.0 days"
+
+```csharp
+// the independent variable counts days, so frequencies are per day
+var year = SignalGenerator.Sine<double>(1, 1460, new Rational(1, 365), 8);
+var week = SignalGenerator.Sine<double>(1, 1460, new Rational(1, 7), 2);
+double[] temperature = [.. year.Zip(week, (a, b) => 10 + a + b)];
+var spectrum = SpectralEstimation.Periodogram(temperature.Select(t => t - 10).ToArray(), sampleRate: 1);
+var strongest = Array.IndexOf(spectrum.Power, spectrum.Power.Skip(100).Max());
+Console.WriteLine($"beside the year: a period of {1 / spectrum.Frequency[strongest]:F1} days");
+// one value a week
+var weekly = new Resampler<double>(ResampleFilter.Design(1, new Rational(1, 7))).Run<double>(temperature);
+LinePlot("temperature, one value a week", 0, weekly.Length - 1, ("weekly", t => weekly[(int)Math.Round(t)]))
+```
+
+## Ripple of a rail
+The height of a rail as a formula in metres: the spectrum separates the long wave from the short ripple.
+level: first
+kinds:
+tags: surface, spatial frequency, mean square, no sound
+library: SignalProcessing.SpectralEstimation, Core.Expressions.Expression, Core.Expressions.Fn
+expect: console "0.125"
+
+```csharp
+var position = Expression.Variable("x");                       // metres along the rail
+var height = 3 * Fn.Sin(2 * Fn.Pi * 4 * position) + Fn.Sin(2 * Fn.Pi * 25 * position) / 2;
+var spectrum = SpectralEstimation.Periodogram(height, position, 0, 4, sampleRate: 200);
+double ripple = spectrum.BandMeanSquare(20, 30);        // 20 to 30 waves a metre
+Console.WriteLine($"mean square of the 4 cm ripple: {ripple:F3}");
+```
+
+## Exact test waves
+Sawtooth waves and the phase of a sweep as exact rationals beside their floating-point samples.
+level: first
+kinds:
+tags: signal generator, exact, test signal, no sound
+library: SignalProcessing.SignalGenerator, SignalProcessing.Sequence
+expect: console "21/16"
+
+```csharp
+Sequence saw = SignalGenerator.Sawtooth(8, 8, 1);                 // exact rationals
+Sequence phase = SignalGenerator.LinearSweepPhase(8, 8, 1, 3);    // exact, in periods
+double[] sweep = SignalGenerator.LinearSweep<double>(8, 8, 1, 3); // sin(2 pi phase)
+for (int n = 0; n < 8; n++) Console.WriteLine($"{saw[n]}  phase {phase[n]}  sample {sweep[n]:F4}");
+```
+
+## Convolution block by block
+A short response applied block by block with the FFT gives the direct convolution.
+level: first
+kinds:
+tags: convolution, FFT, streaming, impulse response, no sound
+library: SignalProcessing.FftConvolver-1
+expect: console "4, 2, 1"
+
+```csharp
+var convolver = new FftConvolver<double>([1, 0.5, 0.25], partition: 64);
+double[] filtered = convolver.Run<double>([4, 0, 0, 2]);
+Console.WriteLine(string.Join(", ", filtered.Select(v => Math.Round(v, 12))));
+```
