@@ -1491,6 +1491,59 @@ tags: kalman filter, estimation, noise
 library: Control.StateSpace, LinearAlgebra.Matrix, Control.KalmanFilter
 expect: text "[(2^(1/2)), 1]"
 mode: nb
+@ control/design
+# Stability and design
+Poles, gains and controllers computed exactly.
+## Poles of two systems in a row
+Transfer functions add and multiply like fractions.
+level: first
+tags: transfer function, poles, parallel
+library: Core.Expressions.Expression, Control.TransferFunction
+expect: console "poles of the sum: -2, -1"
+mode: nb
+## Which gains keep the loop stable
+The Routh table gives the whole range of gains, without trying values.
+level: further
+tags: routh, stability, gain range
+library: Core.Expressions.Expression, Control.Routh
+expect: text "(0, 6)"
+mode: nb
+## Turn up the gain
+The step answer starts to ring and at gain 6 no longer settles.
+level: further
+kinds: interactive plot
+tags: closed loop, gain, step response, slider
+library: Core.Expressions.Expression, Control.TransferFunction
+expect: panel "gain"
+mode: nb
+## How much margin is left
+The gain margin says by which factor the gain may still grow.
+level: further
+tags: gain margin, phase, loop
+library: Core.Expressions.Expression, Control.TransferFunction
+expect: text "Exact = 6"
+mode: nb
+## Where the root locus leaves the axis
+The branches meet on the real axis and leave it at a point with a square root.
+level: advanced
+tags: root locus, breakaway, centroid
+library: Core.Expressions.Expression, Control.TransferFunction
+expect: console "asymptotes meet at -1"
+mode: nb
+## Choosing where the observer looks
+The observer gain is computed so that the error poles sit at -3 and -4.
+level: advanced
+tags: observer, state space, pole placement
+library: Control.StateSpace, LinearAlgebra.Matrix
+expect: console "controllable: True"
+mode: nb
+## The same controller in samples
+A continuous lag becomes a discrete filter by the Tustin substitution, and its step answer follows by recursion.
+level: advanced
+tags: discrete time, tustin, difference equation
+library: Control.TransferFunction
+expect: console "stable: True"
+mode: nb
 @ physics/acoustics
 # Acoustics
 Rooms and loudspeakers.
