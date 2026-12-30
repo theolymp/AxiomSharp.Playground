@@ -38,6 +38,6 @@
     }
 
     private ValueTask Play(SampleSound sample) => Js.InvokeVoidAsync("axiomFiles.preview",
-        sample.File is { } file ? "sounds/" + file
+        sample.File is { } file ? Address.Of("sounds/" + file)
         : _tones ??= "data:audio/wav;base64," + Convert.ToBase64String(Wav.ToBytes(SampleSound.Synthesize(), SampleFormat.Int16)));
 }

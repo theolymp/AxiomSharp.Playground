@@ -11,7 +11,7 @@
 
 <header class="top">
     <div class="brand">
-        <img class="mark" src="icon.svg" alt="" />
+        <img class="mark" src="@Address.Of("icon.svg")" alt="" />
         <h1>Axiom Playground</h1>
     </div>
     <nav class="tabs" role="tablist">
@@ -264,7 +264,7 @@
         var sample = file.IsSample ? SampleSound.Find(file.From) : null;
         string? reply = null;
         if (file.IsSample && sample is null) _fileErrors[id] = $"There is no supplied sound \"{file.From}\".";
-        else if (sample?.File is { } path) reply = await Js.InvokeAsync<string>("axiomFiles.openSample", id, "sounds/" + path, path);
+        else if (sample?.File is { } path) reply = await Js.InvokeAsync<string>("axiomFiles.openSample", id, Address.Of("sounds/" + path), path);
         else if (_tokens.TryGetValue(id, out var token)) reply = await Js.InvokeAsync<string>("axiomFiles.open", id, token);
         if (reply is not null && JsonSerializer.Deserialize<OpenedFile>(reply, JsonSerializerOptions.Web)?.Error is { } error) _fileErrors[id] = error;
         _loading.Remove(id);
@@ -595,7 +595,7 @@
             _mode = "nb";
             // an example takes the place of an untouched starter or an empty notebook
             if (IsStarter) { _starterPending = false; Empty(); }
-            var cells = ex.Cells;
+            var cells = CellDependencies.Join(_cells, ex.Cells);
             if (_cells.Count == 1 && string.IsNullOrWhiteSpace(_cells[0])) { _cells[0] = cells[0]; }
             else NewCell(cells[0]);
             var first = _ids[^1];
@@ -617,7 +617,7 @@
             foreach (var code in added)
                 // a cell that starts with "press Run" computes for long: it waits for the reader
                 if (IndexOf(code) is var at and >= 0 && !_cells[at].StartsWith("// press Run", StringComparison.Ordinal)
-                    && (_results[at] is null || _outdated.Contains(code))) await RunCellAsync(at);
+                    && (_results[at] is not { Succeeded: true } || _outdated.Contains(code))) await RunCellAsync(at); // also after a run that came before the sound
         }
     }
 

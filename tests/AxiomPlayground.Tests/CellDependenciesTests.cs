@@ -48,4 +48,22 @@ public class CellDependenciesTests
     [Fact]
     public void A_file_cell_defines_its_name() =>
         Assert.Equal([1, 2], After(0, "#sound piano sample:piano", "Analyze(piano)", "audio.Duration"));
+
+    [Fact]
+    public void An_example_that_means_a_symbol_declares_it_again_below_a_knob_of_that_name()
+    {
+        var joined = CellDependencies.Join(["var z = 3;"], ["// a square\nvar f = z * z;", "f.Evaluate(z.Is(2))"]);
+        Assert.Equal("// a square\nvar z = Expression.Variable(\"z\"); // the symbol again\nvar f = z * z;", joined[0]);
+        Assert.Equal("f.Evaluate(z.Is(2))", joined[1]);
+    }
+
+    [Fact]
+    public void An_example_joins_unchanged_without_a_clash()
+    {
+        string[] example = ["var z = 2;", "z + 1"];
+        Assert.Same(example, CellDependencies.Join(["var z = 3;"], example)); // it brings a z of its own
+        Assert.Same(example, CellDependencies.Join(["var a = 3;"], example));
+        string[] symbol = ["z * z"];
+        Assert.Same(symbol, CellDependencies.Join([], symbol));
+    }
 }

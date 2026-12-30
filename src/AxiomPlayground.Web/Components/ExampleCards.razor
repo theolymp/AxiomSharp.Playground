@@ -16,7 +16,7 @@
         {
             <li @key="ex">
                 <a class="text-card" href="@ExampleRoute.Of(ex).ToFragment()">
-                    @if (ExampleIndex.HasPicture(ex)) { <img src="thumbs/@ExampleIndex.Thumbnail(ex)" alt="" loading="lazy" width="96" height="60" /> }
+                    @if (ExampleIndex.HasPicture(ex)) { <img src="@Address.Of("thumbs/" + ExampleIndex.Thumbnail(ex))" alt="" loading="lazy" width="96" height="60" /> }
                     <span class="title"><Marked Text="@ex.Title" Search="Search" /> @Marks(ex)</span>
                     <span class="summary"><Marked Text="@ex.Description" Search="Search" /></span>
                 </a>
@@ -32,7 +32,7 @@ else
             @foreach (var ex in pictures)
             {
                 <a class="picture-card" @key="ex" href="@ExampleRoute.Of(ex).ToFragment()">
-                    <img src="thumbs/@ExampleIndex.Thumbnail(ex)" alt="" loading="lazy" width="320" height="200" />
+                    <img src="@Address.Of("thumbs/" + ExampleIndex.Thumbnail(ex))" alt="" loading="lazy" width="320" height="200" />
                     <span class="title">@ex.Title @Marks(ex)</span>
                     <span class="summary">@ex.Description</span>
                 </a>

@@ -4,8 +4,8 @@
 // highlights of the browser, and the pointer finds them by its position in the text.
 (async () => {
   const [{ meaning, explain }, list] = await Promise.all([
-    import(new URL('lib/abbreviations/abbreviations.js', document.baseURI).href),
-    fetch('lib/abbreviations/abbreviations.json').then(reply => reply.ok ? reply.json() : Promise.reject(new Error(`abbreviations: ${reply.status}`)))
+    import(new URL(axiomUrl('lib/abbreviations/abbreviations.js'), document.baseURI).href),
+    fetch(axiomUrl('lib/abbreviations/abbreviations.json')).then(reply => reply.ok ? reply.json() : Promise.reject(new Error(`abbreviations: ${reply.status}`)))
   ]);
   window.axiomAbbreviations = { explain: text => explain(text, list) };
 

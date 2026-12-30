@@ -104,7 +104,7 @@ window.axiomRack = (() => {
     rack.play.textContent = "Stop";
     rack.play.setAttribute("aria-pressed", "true");
     await context.resume();
-    await context.audioWorklet.addModule("js/rack-worklet.js");
+    await context.audioWorklet.addModule(axiomUrl("js/rack-worklet.js"));
     const bytes = Uint8Array.from(atob(rack.source.wav), (c) => c.charCodeAt(0));
     const buffer = await context.decodeAudioData(bytes.buffer);
     if (rack.audio !== audio) return; // stopped while loading

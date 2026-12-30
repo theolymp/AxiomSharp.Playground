@@ -72,14 +72,9 @@ entirely client-side (Blazor WebAssembly, .NET 10): no server, so it can be host
   local function the notebook cells define, with type, short value (typeset when it is an expression) and defining cell.
   Variables that hold an expression can be used by name in the formula line: after a cell `var f = x * x * Sin(x);`,
   `derivative of f` differentiates it and the card lists the symbols used. Values are a snapshot from the cell's last run.
-* **Offline use**: the published site installs a service worker (`wwwroot/service-worker.published.js`, shipped as
-  `service-worker.js`) that caches every file of the build, listed in the manifest `service-worker-assets.js` that
-  `dotnet publish` generates. After one visit the playground starts without a network. The cache name carries the manifest
-  version, so a new deployment installs a fresh cache and the activate step deletes the old one; files with a
-  content hash in their name are taken over from the old cache, so an update downloads only what has changed. The page
-  looks for a new version when it loads, when its tab becomes visible or the network returns, and every five minutes, and
-  offers it at once; it takes over after a click on Reload or when all tabs of the old one are closed. Paths are resolved against
-  the worker's scope, so it works below any base path. `dotnet run` uses a development worker that caches nothing.
+* **Loading and caching**: see below. After one visit the playground starts without a network. The page looks for a new
+  version when it loads, when its tab becomes visible or the network returns, and every five minutes, and offers it; it
+  never reloads by itself. A reload shows the newest version. `dotnet run` uses a development worker that caches nothing.
 * **Share link**: the current input (formula line or notebook cells) is stored in the URL fragment (`#s=...`).
   Opening such a link restores the state and runs a formula-line query. Notebook cells are never run automatically.
 * **Examples** tab: a catalogue of areas and topics. The overview shows the areas and a few examples worth seeing first; a
@@ -189,16 +184,38 @@ dotnet run --project src/AxiomPlayground.Web  # http://localhost:5000 (see the c
 dotnet publish src/AxiomPlayground.Web -c Release -o out   # static files in out/wwwroot
 ```
 
-`bash tools/check-offline.sh out/wwwroot` verifies the offline parts of a publish (manifest present, versioned worker,
-every listed file exists); CI runs it after the tests.
+`bash tools/check-offline.sh out/wwwroot` verifies the addresses and the offline parts of a publish; CI runs it after the
+tests.
+
+`PLAYWRIGHT=<path of playwright-core> node tools/check-cache.js --version <AxiomSharp version>` publishes a copy of the
+repository twice and counts what a browser loads: first visit, reload, reload after a change, offline, and a tab that
+stays open across a change (`--old <wwwroot>` adds the move from a previous release).
 
 `PLAYWRIGHT=<path of playwright-core> node tools/check-sound.js http://127.0.0.1:8000/` checks a served publish in headless
 Chromium: the equaliser example plays and follows its knob, and `Analyze(piano)` shows its progress and its result.
 
-Manual offline check (Chromium): open the site once and wait for the console message `Service worker: install`; in DevTools,
-Application > Service Workers shows it as activated and Application > Cache Storage holds one `offline-cache-<version>`.
-Tick "Offline" (Network tab) and reload: the page, a formula-line query and the notebook still work. After a new deployment
-reload twice (or close all tabs once): Cache Storage then holds only the new `offline-cache-<version>`.
+`PLAYWRIGHT=<path of playwright-core> node tools/check-examples.js http://127.0.0.1:8000/` opens every example of the
+catalogue, runs its cells and lists errors, missing results and pages that scroll sideways; a part of a title as the
+second argument limits it. `tools/check-layout.js` takes the same address and checks the layout of the tabs.
+
+### Loading and caching
+
+Only `index.html`, `service-worker.js` and `service-worker-assets.js` keep their names. `tools/Stamp`, run by the publish,
+gives everything else an address with its content hash: the framework files carry it in their names (also the two
+`dotnet.js`, the page's resolved through the import map), all other files as `?v=<hash>`, in `index.html`, in the style
+sheets, and in the map `axiomVersions` that scripts (`axiomUrl`) and the C# code (`Address.Of`) use. A file added under
+`wwwroot` is in the map without further work, but code that asks for a file by name has to go through one of the two.
+
+The service worker takes `index.html` from the network and falls back to the cache after two seconds; hashed addresses
+come from the cache. It has one cache for all versions and deletes a file once no open page belongs to a version that
+names it. So a reload shows the newest version and loads only the files that changed, and an older tab keeps working.
+
+A server should send, for a copy of the site (GitHub Pages sends `max-age=600` for everything, which is harmless here):
+
+| Path | `Cache-Control` |
+| --- | --- |
+| `index.html`, `service-worker.js`, `service-worker-assets.js` | `no-cache` |
+| everything else | `public, max-age=31536000, immutable` |
 
 `global.json` pins SDK 10. The wasm-tools workload is not needed (no AOT).
 When hosting below a path, change `<base href="/" />` in `out/wwwroot/index.html` to the sub-path.
@@ -225,6 +242,7 @@ rebuild, if the secret `AXIOMSHARP_DISPATCH_TOKEN` is set.
 * `tools/DocPack` - writes the documentation index of the editor assistance (`docs/*.json` of the worker folder, one file per assembly,
   from the XML files of the AxiomSharp packages and of the engine) during `dotnet publish`; about 2.5 MB, about 440 KB
   compressed, loaded in the background after the start (see below).
+* `tools/Stamp` - puts the content hashes into the addresses of a publish.
 * `tests/AxiomPlayground.Tests` - xUnit.
 
 ### Parser
@@ -277,12 +295,13 @@ the references for the editor assistance and compiles one small cell (`WarmUp`),
 first run do not wait for this. It goes in short steps: a request posted meanwhile runs after the step in progress and
 before the next one. The warm-up cell is not part of the session.
 
-Engine worker files: `publish` builds the worker and copies its runtime to `wwwroot/worker-<hash>/` (the nested build output of
-`AxiomPlayground.Worker`), with `assets.txt` in that folder listing them. The hash is taken from the content of the files, and
-`tools/version-worker.sh` writes the folder name into `index.html` and `service-worker.js`: a page never starts the engine of
-another version, whatever the HTTP cache or the offline cache still holds. The offline service worker caches these files too. Import
-maps do not apply in workers, so the worker and the page use relative URLs only (resolved against `<base href>`). A
-`dotnet run` without a publish has no worker folder: the notebook and the formula line report the missing engine.
+Engine worker files: `publish` builds the worker and copies its script and runtime to `wwwroot/worker/` (the nested build
+output of `AxiomPlayground.Worker`). `tools/Stamp` then moves the runtime into the page's `_framework`, so that equal
+assemblies are one file, loaded once; the engine keeps its own `dotnet.engine.<hash>.js` with its boot configuration.
+`worker.js` names that file and the documentation index by hash, and the page asks for `worker.js` by its hash: a page
+never starts the engine of another version. Import maps do not apply in workers, so the worker and the page use relative
+URLs only (resolved against `<base href>`). A `dotnet run` without a publish has no worker folder: the notebook and the
+formula line report the missing engine.
 
 ## Next
 

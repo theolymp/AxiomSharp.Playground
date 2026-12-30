@@ -8,6 +8,12 @@
     <title>Axiom Playground</title>
     <meta name="engine-worker" content="worker" />
     <base href="/" />
+    <script>
+        // the publish fills in the content hashes (tools/Stamp); a development server has none
+        window.axiomVersions = {};
+        window.axiomVersionMap = () => axiomVersions;
+        window.axiomUrl = path => Object.hasOwn(axiomVersions, path) ? `${path}?v=${axiomVersions[path]}` : path;
+    </script>
     <link rel="icon" type="image/svg+xml" href="icon.svg" />
     <link rel="stylesheet" href="lib/katex/katex.min.css" />
     <link rel="stylesheet" href="css/app.css" />
@@ -34,50 +40,59 @@
     <script src="js/editor.js"></script>
     <script src="_framework/blazor.webassembly.js"></script>
     <script>
-        // offline use: the service worker caches the published files (the dev server serves a no-op worker)
-        // A new deployment waits until the reader asks for it: reloading on its own would drop what is being typed.
-        if ('serviceWorker' in navigator) navigator.serviceWorker.register('service-worker.js', { updateViaCache: 'none' }).then(reg => {
-            let next = null, wanted = false; // the newest worker, and whether the reader asked for it
-            const bar = document.createElement('div'), text = document.createElement('span'), button = document.createElement('button');
-            bar.id = 'update-bar';
-            bar.setAttribute('role', 'status');
-            const show = () => {
-                text.textContent = wanted ? 'Loading the new version, the page reloads by itself. '
-                    : 'A new version is available (reloading clears the notebook). ';
+        // offline use: the service worker keeps the published files (the dev server serves a no-op worker).
+        // index.html comes from the network first, so a reload shows the newest version. A running page is never
+        // reloaded on its own, which would drop what is being typed: it offers the newer version instead.
+        if ('serviceWorker' in navigator) (() => {
+            const workers = navigator.serviceWorker;
+            const version = document.querySelector('meta[name="axiom-version"]')?.content;
+            const ask = (worker, question) => new Promise(resolve => {
+                const channel = new MessageChannel();
+                channel.port1.onmessage = event => resolve(event.data);
+                worker.postMessage(question, [channel.port2]);
+                setTimeout(() => resolve(undefined), 10000);
+            });
+            // the worker asks which version each open page belongs to before it deletes files
+            workers.addEventListener('message', event => { if (event.data === 'version?') event.ports[0].postMessage(version); });
+            workers.startMessages();
+            const tidy = () => workers.controller?.postMessage('tidy');
+            workers.addEventListener('controllerchange', tidy);
+            workers.register('service-worker.js', { updateViaCache: 'none' }).then(reg => {
+                const bar = document.createElement('div'), text = document.createElement('span'), button = document.createElement('button');
+                bar.id = 'update-bar';
+                bar.setAttribute('role', 'status');
+                text.textContent = 'A new version is available (reloading clears the notebook). ';
                 button.textContent = 'Reload';
-                button.hidden = wanted;
-                if (!bar.isConnected) document.body.append(bar);
-            };
-            const activate = () => { if (wanted && next.state === 'installed') next.postMessage('activate'); };
-            // offered as soon as it is found, not only after its files are loaded
-            const offer = worker => {
-                if (!worker || worker === next || !navigator.serviceWorker.controller) return;
-                next = worker;
-                worker.addEventListener('statechange', () => {
-                    if (worker !== next) return;
-                    if (worker.state === 'redundant') { next = null; wanted = false; bar.remove(); } // failed: the next check tries again
-                    else activate();
-                });
-                show();
-                activate();
-            };
-            button.onclick = () => { wanted = true; show(); activate(); };
-            bar.append(text, button);
-            navigator.serviceWorker.addEventListener('controllerchange', () => { if (wanted) location.reload(); });
-            reg.addEventListener('updatefound', () => offer(reg.installing));
-            offer(reg.installing || reg.waiting);
-            // the browser's own check comes late after a load and hardly ever in an open tab
-            let last = -Infinity;
-            const check = () => {
-                if (document.hidden || performance.now() - last < 30000) return;
-                last = performance.now();
-                reg.update().catch(() => { }); // offline
-            };
-            check();
-            document.addEventListener('visibilitychange', check);
-            window.addEventListener('online', check);
-            setInterval(check, 5 * 60000);
-        });
+                button.onclick = () => location.reload();
+                bar.append(text, button);
+                let seen = null;
+                // offered as soon as it is found, not only after its files are loaded
+                const offer = async worker => {
+                    if (!worker || worker === seen) return;
+                    seen = worker;
+                    const its = await ask(worker, 'version');
+                    if (version && its && its !== version) { if (!bar.isConnected) document.body.append(bar); return; }
+                    // it belongs to this page: it may take over now
+                    const takeOver = () => { if (worker.state === 'installed') worker.postMessage('activate'); };
+                    worker.addEventListener('statechange', takeOver);
+                    takeOver();
+                };
+                reg.addEventListener('updatefound', () => offer(reg.installing));
+                offer(reg.installing || reg.waiting);
+                workers.ready.then(tidy);
+                // the browser's own check comes late after a load and hardly ever in an open tab
+                let last = -Infinity;
+                const check = () => {
+                    if (document.hidden || performance.now() - last < 30000) return;
+                    last = performance.now();
+                    reg.update().catch(() => { }); // offline
+                };
+                check();
+                document.addEventListener('visibilitychange', check);
+                window.addEventListener('online', check);
+                setInterval(check, 5 * 60000);
+            });
+        })();
     </script>
 </body>
 </html>

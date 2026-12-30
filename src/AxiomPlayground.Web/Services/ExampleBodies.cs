@@ -19,5 +19,5 @@ public sealed class ExampleBodies(HttpClient http)
         return _topics[topic] = Fetch(topic);
     }
 
-    private async Task Fetch(string topic) => Examples.Provide(await http.GetStringAsync($"examples/{topic}.md"));
+    private async Task Fetch(string topic) => Examples.Provide(await http.GetStringAsync(Address.Of($"examples/{topic}.md")));
 }

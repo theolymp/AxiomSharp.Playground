@@ -17,37 +17,39 @@
     <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly.DevServer" PrivateAssets="all" />
     <ProjectReference Include="../AxiomPlayground.Engine/AxiomPlayground.Engine.csproj" />
   </ItemGroup>
-  <!-- The engine worker is a second .NET runtime (its own dotnet.js and wasm files). After publish, its build output is
-       copied to wwwroot/worker/ beside the playground, outside the static web asset pipeline, so the names the worker
-       script expects stay as they are. worker/assets.txt lists the files for the offline cache (service-worker.published.js).
-       A nested Build, not Publish: Publish would inherit this publish's PublishDir as a global property. -->
+  <!-- The engine worker is a second .NET runtime (its own dotnet.js and boot configuration). After publish, its build
+       output is copied to wwwroot/worker/ beside the playground, outside the static web asset pipeline. tools/Stamp then
+       moves its runtime into the page's _framework folder, where equal files are one, and puts a content hash into every
+       address (see tools/Stamp/Stamper.cs). A nested Build, not Publish: Publish would inherit this publish's PublishDir
+       as a global property. -->
   <PropertyGroup>
     <EngineWorkerProject>$(MSBuildThisFileDirectory)../AxiomPlayground.Worker/AxiomPlayground.Worker.csproj</EngineWorkerProject>
     <EngineWorkerBuildDir>$(MSBuildThisFileDirectory)../AxiomPlayground.Worker/bin/$(Configuration)/net10.0/</EngineWorkerBuildDir>
+    <StampProject>$(MSBuildThisFileDirectory)../../tools/Stamp/Stamp.csproj</StampProject>
     <DocPackProject>$(MSBuildThisFileDirectory)../../tools/DocPack/DocPack.csproj</DocPackProject>
     <EngineWorkerOut>$([MSBuild]::EnsureTrailingSlash('$(PublishDir)'))wwwroot/worker/</EngineWorkerOut>
   </PropertyGroup>
+  <!-- stamped files must be fresh: the publish would keep the ones that are newer than their sources -->
+  <Target Name="ClearPublishedPlayground" BeforeTargets="PrepareForPublish">
+    <RemoveDir Directories="$([MSBuild]::EnsureTrailingSlash('$(PublishDir)'))wwwroot" />
+  </Target>
   <Target Name="PublishEngineWorker" AfterTargets="Publish">
     <!-- A fresh checkout has not restored the worker (it is not referenced). The extra property makes the build re-evaluate afterwards. -->
     <MSBuild Projects="$(EngineWorkerProject)" Targets="Restore" Properties="Configuration=$(Configuration);RestoreEngineWorker=true" />
     <MSBuild Projects="$(EngineWorkerProject)" Targets="Build" Properties="Configuration=$(Configuration)" />
     <ItemGroup>
       <EngineWorkerFramework Include="$(EngineWorkerBuildDir)wwwroot/_framework/**/*" Exclude="**/*.br;**/*.gz;**/*.map" />
-      <EngineWorkerRoot Include="$(EngineWorkerBuildDir)AxiomPlayground.Worker.runtimeconfig.json" />
       <EngineWorkerScript Include="$(MSBuildThisFileDirectory)../AxiomPlayground.Worker/worker.js" />
     </ItemGroup>
     <Copy SourceFiles="@(EngineWorkerFramework)" DestinationFiles="@(EngineWorkerFramework->'$(EngineWorkerOut)_framework/%(RecursiveDir)%(Filename)%(Extension)')" />
-    <Copy SourceFiles="@(EngineWorkerRoot);@(EngineWorkerScript)" DestinationFolder="$(EngineWorkerOut)" />
+    <Copy SourceFiles="@(EngineWorkerScript)" DestinationFolder="$(EngineWorkerOut)" />
     <!-- the documentation index of the editor assistance, fetched by the worker on the first such request -->
     <MSBuild Projects="$(DocPackProject)" Targets="Restore" Properties="Configuration=$(Configuration);RestoreDocPack=true" />
     <MSBuild Projects="$(DocPackProject)" Targets="Build" Properties="Configuration=$(Configuration)" />
     <Exec Command="dotnet &quot;$(MSBuildThisFileDirectory)../../tools/DocPack/bin/$(Configuration)/net10.0/DocPack.dll&quot; &quot;$(EngineWorkerOut)docs&quot;" />
-    <ItemGroup>
-      <EngineWorkerAsset Include="$(EngineWorkerOut)**/*" Exclude="$(EngineWorkerOut)assets.txt" />
-    </ItemGroup>
-    <WriteLinesToFile File="$(EngineWorkerOut)assets.txt" Lines="@(EngineWorkerAsset->'worker/%(RecursiveDir)%(Filename)%(Extension)')" Overwrite="true" />
-    <!-- moves worker/ to worker-<content hash>/, so a page never starts the engine of another version -->
-    <Exec Command="bash &quot;$(MSBuildThisFileDirectory)../../tools/version-worker.sh&quot; &quot;$([MSBuild]::EnsureTrailingSlash('$(PublishDir)'))wwwroot&quot;" />
+    <MSBuild Projects="$(StampProject)" Targets="Restore" Properties="Configuration=$(Configuration);RestoreStamp=true" />
+    <MSBuild Projects="$(StampProject)" Targets="Build" Properties="Configuration=$(Configuration)" />
+    <Exec Command="dotnet &quot;$(MSBuildThisFileDirectory)../../tools/Stamp/bin/$(Configuration)/net10.0/Stamp.dll&quot; &quot;$([MSBuild]::EnsureTrailingSlash('$(PublishDir)'))wwwroot&quot;" />
   </Target>
 
 </Project>

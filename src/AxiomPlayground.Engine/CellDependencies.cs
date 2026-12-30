@@ -59,6 +59,31 @@ public static class CellDependencies
         return dependants;
     }
 
+    // the symbols every cell knows without a declaration (see NotebookHelpers)
+    private static readonly string[] Symbols = ["x", "y", "z", "t", "n"];
+
+    /// <summary>
+    /// The cells of an example that joins a notebook. A cell above may use the letter of a built-in symbol for something
+    /// else, such as a knob <c>z</c>; where the example means the symbol, its first cell declares it again.
+    /// </summary>
+    public static IReadOnlyList<string> Join(IReadOnlyList<string> above, IReadOnlyList<string> example)
+    {
+        var names = Analyze([.. above, .. example]);
+        var taken = names.Take(above.Count).SelectMany(c => c.Defines).ToHashSet(StringComparer.Ordinal);
+        var meant = new List<string>();
+        foreach (var cell in names.Skip(above.Count))
+        {
+            meant.AddRange(Symbols.Where(s => taken.Contains(s) && cell.Reads.Contains(s)));
+            taken.ExceptWith(cell.Defines);
+            taken.ExceptWith(meant);
+        }
+        if (meant.Count == 0) return example;
+        var lines = example[0].Split('\n').ToList();
+        int code = lines.FindIndex(l => !l.StartsWith("//", StringComparison.Ordinal));
+        lines.InsertRange(code < 0 ? lines.Count : code, meant.Select(s => $"var {s} = Expression.Variable(\"{s}\"); // the symbol again"));
+        return [string.Join('\n', lines), .. example.Skip(1)];
+    }
+
     private static MethodDeclarationSyntax? Method(SyntaxTree tree) => tree.GetRoot().DescendantNodes().OfType<MethodDeclarationSyntax>().FirstOrDefault();
 
     private static SyntaxTree Parse(string parameters, string code) =>

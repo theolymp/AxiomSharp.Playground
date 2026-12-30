@@ -8,7 +8,7 @@
     <p class="hint">@ExampleIndex.LevelName(Example.Level)@(Example.Kinds.Count > 0 ? " · " + string.Join(", ", Example.Kinds) : "") · @string.Join(", ", Example.Subjects)</p>
     @if (ExampleIndex.HasPicture(Example))
     {
-        <img class="shot" src="thumbs/@ExampleIndex.Thumbnail(Example)" alt="" width="320" height="200" />
+        <img class="shot" src="@Address.Of("thumbs/" + ExampleIndex.Thumbnail(Example))" alt="" width="320" height="200" />
     }
     else if (ExampleIndex.FeaturedFormula(Example) is { } formula)
     {
