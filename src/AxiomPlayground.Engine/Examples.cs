@@ -2,7 +2,9 @@ namespace AxiomPlayground.Engine;
 
 /// <summary>One entry of the examples gallery.</summary>
 /// <param name="Mode"><c>ask</c> loads <paramref name="Text"/> into the formula line, <c>nb</c> adds it as a notebook cell.</param>
-public sealed record Example(string Title, string Description, string Mode, string Text);
+/// <param name="Group">The topic, where title and text do not show it.</param>
+/// <param name="Drawn">A notebook cell whose value is a picture; it has a thumbnail.</param>
+public sealed record Example(string Title, string Description, string Mode, string Text, string? Group = null, bool Drawn = false);
 
 public static class Examples
 {
@@ -178,21 +180,13 @@ public static class Examples
         new("Entropy and Huffman code", "For the probabilities 1/2, 1/4, 1/4 the Huffman code reaches the entropy of 3/2 bits exactly.", "nb",
             "Rational[] p = [new(1, 2), new(1, 4), new(1, 4)];\nConsole.WriteLine($\"entropy: {InformationMeasures.Entropy(p).Evaluate(EvaluationContext.Empty)} bits\");\nInformationMeasures.HuffmanCode(p).ExpectedLength"),
         new("Add two sound levels", "Two independent sources of 60 dB each give 63 dB, not 120 dB.", "nb",
-            "Levels.SumUncorrelated(60, 60).ToDouble()"),
+            "Levels.SumUncorrelated(60, 60).ToDouble()", "Signals and audio"),
         new("Loudness of a sine in LUFS", "One second of a 997 Hz sine at a tenth of full scale, measured with K-weighting and gating.", "nb",
-            "double[] tone = [.. Enumerable.Range(0, 48000).Select(n => 0.1 * Math.Sin(2 * Math.PI * 997 * n / 48000))];\nvar report = LoudnessMeter.Measure(tone, 48000);\nConsole.WriteLine($\"gain to -23 LUFS: {report.GainTo(-23):F2} dB\");\nreport.Integrated"),
-        new("Equaliser band", "A bell filter with +6 dB at 1 kHz: the exact analog transfer function and the gain at the centre.", "nb",
-            "var bell = EqualizerBand.Peaking(1000, 6, 2);\nConsole.WriteLine($\"gain at 1 kHz: {bell.CentreGain.Evaluate(10).ToDouble():F4}\");\nvar filter = bell.Digital(48000, 20);\nConsole.WriteLine($\"digital filter stable: {filter.IsStable}\");\nbell.AnalogTransfer(Expression.Variable(\"s\"))"),
-        new("Crossover for two loudspeakers", "The two ways of a fourth-order Linkwitz-Riley crossover add up to an all-pass: proven, not measured.", "nb",
-            "var crossover = CrossoverNetwork.LinkwitzRiley(4, 2000);\ncrossover.IsSumAllPass()"),
-        new("Compressor curve", "Threshold -20 dB, ratio 4 to 1 with a soft knee: the exact output level piece by piece.", "nb",
-            "var comp = DynamicsCurve.Compressor(threshold: -20, ratio: 4, knee: 6, makeupGain: 3);\nforeach (var level in new[] { -40, -20, -8, 0 }) Console.WriteLine($\"{level} dB in, {comp.Output(level)} dB out\");\ncomp.Output(-8)"),
+            "double[] tone = [.. Enumerable.Range(0, 48000).Select(n => 0.1 * Math.Sin(2 * Math.PI * 997 * n / 48000))];\nvar report = LoudnessMeter.Measure(tone, 48000);\nConsole.WriteLine($\"gain to -23 LUFS: {report.GainTo(-23):F2} dB\");\nreport.Integrated", "Signals and audio"),
         new("Total harmonic distortion", "The cubic characteristic x + x^3 turns a sine into a sine with a third harmonic: THD is exactly 1/7.", "nb",
-            "Distortion.OfPolynomialShaper([0, 1, 0, 1], 1).ThdRelativeToFundamental.Simplify()"),
+            "Distortion.OfPolynomialShaper([0, 1, 0, 1], 1).ThdRelativeToFundamental.Simplify()", "Signals and audio"),
         new("Dynamic range of 16 bits", "The signal-to-noise ratio of a full-scale sine after rounding to 16 bits, in dB.", "nb",
-            "Quantizer.SineSnr(16).ToDouble()"),
-        new("Room modes", "The lowest resonances of a room of 5 m by 4 m by 2.5 m; the first one lies at 34.3 Hz.", "nb",
-            "var room = new RectangularRoom(5, 4, new Rational(5, 2));\nforeach (var mode in room.Modes(80, RoomAcoustics.SpeedOfSound)) Console.WriteLine($\"({mode.Nx}, {mode.Ny}, {mode.Nz}): {mode.Frequency.Evaluate(10).ToDouble():F1} Hz\");\nroom.Modes(80, RoomAcoustics.SpeedOfSound).Count"),
+            "Quantizer.SineSnr(16).ToDouble()", "Signals and audio"),
         new("Repair a transmission error", "The Hamming code [7, 4] finds and corrects one flipped bit.", "nb",
             "var code = LinearCode<int>.Hamming(new FiniteField(2), 3);\nvar received = code.Encode([1, 0, 1, 1]).ToArray();\nConsole.WriteLine($\"sent:     {string.Join(\" \", received)}\");\nreceived[2] ^= 1;\nConsole.WriteLine($\"received: {string.Join(\" \", received)}\");\nConsole.WriteLine($\"minimum distance: {code.MinimumDistance()}\");\nstring.Join(\" \", code.SyndromeDecode(received).Codeword)"),
         new("Nash equilibria", "Battle of the sexes: two pure equilibria and a mixed one, all exact.", "nb",
@@ -203,5 +197,6 @@ public static class Examples
             "ChannelCapacity.ZChannel(new Rational(1, 2))"),
         new("Tutte polynomial", "One polynomial of the complete graph K4 counts its spanning trees, forests and acyclic orientations.", "nb",
             "var k4 = Graph<int>.Undirected((0, 1), (0, 2), (0, 3), (1, 2), (1, 3), (2, 3));\nvar tutte = GraphAlgorithms.TuttePolynomial(k4);\nConsole.WriteLine($\"{tutte.SpanningTreeCount} spanning trees, {tutte.ForestCount} forests, {tutte.AcyclicOrientationCount} acyclic orientations\");\ntutte.ToString()"),
+        .. SignalExamples.All,
     ];
 }

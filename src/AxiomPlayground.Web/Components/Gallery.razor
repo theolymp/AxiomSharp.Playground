@@ -30,7 +30,7 @@
             <button type="button" class="example picture-card" @key="ex" @onclick="() => OnOpen.InvokeAsync(ex)">
                 <img src="thumbs/@ExampleIndex.Thumbnail(ex)" alt="" loading="lazy" width="320" height="200" />
                 <span class="title">@ex.Title</span>
-                <code>@ex.Text</code>
+                <code>@(ex.Mode == "ask" ? ex.Text : ex.Description)</code>
             </button>
         }
     </div>

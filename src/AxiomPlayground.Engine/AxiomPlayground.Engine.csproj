@@ -16,7 +16,9 @@
     <PackageReference Include="AxiomSharp.NumericalAnalysis" />
     <PackageReference Include="AxiomSharp.Statistics" />
     <PackageReference Include="AxiomSharp.Logic" />
+    <PackageReference Include="AxiomSharp.Streaming" />
     <PackageReference Include="AxiomSharp.SignalProcessing" />
+    <PackageReference Include="AxiomSharp.Audio" />
     <PackageReference Include="AxiomSharp.Control" />
     <PackageReference Include="AxiomSharp.GraphTheory" />
     <PackageReference Include="AxiomSharp.Combinatorics" />

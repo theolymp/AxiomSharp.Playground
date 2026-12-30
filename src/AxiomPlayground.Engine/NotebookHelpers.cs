@@ -1,6 +1,7 @@
 using AxiomSharp.Control;
 using AxiomSharp.Core.Expressions;
 using AxiomSharp.GraphTheory;
+using AxiomSharp.SignalProcessing;
 
 namespace AxiomPlayground.Engine;
 
@@ -53,6 +54,42 @@ public static class NotebookHelpers
         => GraphDrawing.Draw(graph, highlight);
 
     /// <summary>Values of the top-level variables of the running cell, collected by the code the runner appends to the cell.</summary>
+    /// <summary>Power spectra in dB below the strongest bin, over a logarithmic frequency axis.</summary>
+    public static Picture SpectrumPlot(params (string Label, PowerSpectrum Spectrum)[] spectra) => SignalPictures.Spectrum(spectra, []);
+
+    /// <summary>One power spectrum with names written at chosen frequencies.</summary>
+    public static Picture SpectrumPlot(PowerSpectrum spectrum, params (double Frequency, string Name)[] peaks)
+        => SignalPictures.Spectrum([("spectrum", spectrum)], peaks);
+
+    /// <summary>Sampled signals over time in seconds.</summary>
+    public static Picture WaveformPlot(double sampleRate, params (string Label, double[] Samples)[] signals)
+        => SignalPictures.Waveform(sampleRate, signals);
+
+    /// <summary>Level over time and frequency: Hann windows of <paramref name="window"/> samples, 60 dB of range.</summary>
+    public static Picture SpectrogramPlot(double[] x, double sampleRate, int window = 256) => SignalPictures.Spectrogram(x, sampleRate, window);
+
+    /// <summary>Poles (crosses) and zeros (circles) of a digital filter with the unit circle.</summary>
+    public static Picture PoleZeroPlot(DigitalFilter filter) => SignalPictures.PoleZero(filter);
+
+    /// <summary>Magnitude responses in dB of digital filters run at <paramref name="sampleRate"/>.</summary>
+    public static Picture ResponsePlot(double sampleRate, params (string Label, DigitalFilter Filter)[] filters)
+        => SignalPictures.Response(sampleRate, filters);
+
+    /// <summary>Curves over a linear axis.</summary>
+    public static Picture LinePlot(string title, double from, double to, params (string Label, Func<double, double> Function)[] curves)
+        => SignalPictures.Lines(title, from, to, false, curves);
+
+    /// <summary>Curves over a logarithmic axis; the functions take the frequency itself.</summary>
+    public static Picture LogPlot(string title, double from, double to, params (string Label, Func<double, double> Function)[] curves)
+        => SignalPictures.Lines(title, from, to, true, curves);
+
+    /// <summary>Vertical lines at points (x, height), one colour per series.</summary>
+    public static Picture StemPlot(string title, params (string Label, (double X, double Y)[] Points)[] series)
+        => SignalPictures.Stems(title, series);
+
+    /// <summary>Several pictures, one below the other.</summary>
+    public static Picture Stack(params Picture[] pictures) => new(string.Concat(pictures.Select(p => p.Svg)));
+
     public static readonly List<(string Name, object? Value)> Captured = [];
 
     /// <summary>The budget of the cell that is running asynchronously (null outside <see cref="NotebookRunner.RunAsync"/>).</summary>

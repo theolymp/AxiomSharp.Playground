@@ -10,7 +10,9 @@
     <PackageVersion Include="AxiomSharp.LinearAlgebra" Version="$(AxiomSharpVersion)" />
     <PackageVersion Include="AxiomSharp.NumericalAnalysis" Version="$(AxiomSharpVersion)" />
     <PackageVersion Include="AxiomSharp.Logic" Version="$(AxiomSharpVersion)" />
+    <PackageVersion Include="AxiomSharp.Streaming" Version="$(AxiomSharpVersion)" />
     <PackageVersion Include="AxiomSharp.SignalProcessing" Version="$(AxiomSharpVersion)" />
+    <PackageVersion Include="AxiomSharp.Audio" Version="$(AxiomSharpVersion)" />
     <PackageVersion Include="AxiomSharp.Control" Version="$(AxiomSharpVersion)" />
     <PackageVersion Include="AxiomSharp.GraphTheory" Version="$(AxiomSharpVersion)" />
     <PackageVersion Include="AxiomSharp.Combinatorics" Version="$(AxiomSharpVersion)" />

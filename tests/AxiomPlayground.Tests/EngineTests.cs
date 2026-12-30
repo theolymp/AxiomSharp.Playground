@@ -810,13 +810,13 @@ public class LogicControlSampleTests
     [Xunit.Fact]
     public void Audio_design_samples_give_the_known_values()
     {
-        // 10^(6/20)
-        var bell = Run("Equaliser band");
-        Xunit.Assert.Contains("1.9953", bell.Console);
+        // two shelves and two bells, each of second order
+        var bell = Run("Parametric equaliser");
+        Xunit.Assert.Contains("order 8", bell.Console);
         Xunit.Assert.Contains("stable: True", bell.Console);
-        Xunit.Assert.Equal("True", Run("Crossover for two loudspeakers").Text);
+        Xunit.Assert.Contains("proven: True", Run("Crossover for two loudspeakers").Console);
         // 12 dB over the threshold become 3, plus 3 dB of make-up gain
-        Xunit.Assert.Equal("-14", Run("Compressor curve").Text);
+        Xunit.Assert.Contains("-8 dB in, -14 dB out", Run("Compressor curve").Console);
         // sin^3 = (3 sin x - sin 3x)/4: (1/4)/(1 + 3/4)
         Xunit.Assert.Equal("1/7", Run("Total harmonic distortion").Text);
         // 20 log10(2^16) + 10 log10(3/2)

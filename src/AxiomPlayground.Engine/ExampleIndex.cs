@@ -25,12 +25,12 @@ public static class ExampleIndex
 
     /// <summary>The topic chips, in the order shown.</summary>
     public static IReadOnlyList<string> Topics { get; } =
-        ["Plots", "Calculus", "Algebra", "Differential equations", "Linear algebra", "Control and signals", "Logic, sets and graphs", "Geometry and quantum", "Numbers and statistics", "Notebook"];
+        ["Plots", "Calculus", "Algebra", "Differential equations", "Linear algebra", "Control and signals", "Signals and audio", "Logic, sets and graphs", "Geometry and quantum", "Numbers and statistics", "Notebook"];
 
-    public static string Topic(Example e) => Rules.First(r => r.Pattern.IsMatch(e.Text) || r.Pattern.IsMatch(e.Title)).Topic;
+    public static string Topic(Example e) => e.Group ?? Rules.First(r => r.Pattern.IsMatch(e.Text) || r.Pattern.IsMatch(e.Title)).Topic;
 
-    /// <summary>True for the formula-line examples whose answer is a picture; they have a thumbnail.</summary>
-    public static bool HasPicture(Example e) => e.Mode == "ask" && PictureCommand.IsMatch(e.Text);
+    /// <summary>True for the examples whose answer is a picture; they have a thumbnail.</summary>
+    public static bool HasPicture(Example e) => e.Drawn || e.Mode == "ask" && PictureCommand.IsMatch(e.Text);
 
     /// <summary>File name of the thumbnail below <c>thumbs/</c>.</summary>
     public static string Thumbnail(Example e) => Regex.Replace(e.Title.ToLowerInvariant(), "[^a-z0-9]+", "-").Trim('-') + ".svg";

@@ -25,9 +25,15 @@ public class GalleryTests
 
     private static string Draw(Example e)
     {
-        var svg = new QueryEngine().Run(e.Text).Pods.First(p => p.Kind == PodKind.Plot).Svg!;
+        var svg = e.Mode == "nb"
+            ? new NotebookRunner().Run(e.Text).Picture!.Svg
+            : new QueryEngine().Run(e.Text).Pods.First(p => p.Kind == PodKind.Plot).Svg!;
         svg = svg[..(svg.IndexOf("</svg>", StringComparison.Ordinal) + 6)]; // a Bode plot has two panels; the first will do
         svg = svg.Replace("viewBox=\"0 0 640 444\"", "viewBox=\"0 0 640 380\""); // cut off the legend, its text is too small to read
+        int rows = System.Text.RegularExpressions.Regex.Count(svg, "class=\"plot-legend\"");
+        if (e.Mode == "nb" && rows > 1) // the same for any number of rows: 20 units each and 4 above them
+            svg = System.Text.RegularExpressions.Regex.Replace(svg, "(viewBox=\"0 0 \\d+ )(\\d+)\"",
+                m => $"{m.Groups[1].Value}{int.Parse(m.Groups[2].Value) - rows * 20 - 4}\"");
         int open = svg.IndexOf('>') + 1;
         return svg[..open] + Style + svg[open..];
     }
