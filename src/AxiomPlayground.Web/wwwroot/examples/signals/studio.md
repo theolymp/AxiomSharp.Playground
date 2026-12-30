@@ -210,10 +210,13 @@ expect: plot "frequency (Hz)"
 var sweep = ToneGenerator.ExponentialSweep(48000, 144000, 200, 12000);
 var clean = Switch("oversampling");
 // listen: without oversampling, extra tones run downwards while the sweep rises
+// (the plot shows level over time and hardly changes; the tones are in the next cell)
 var bent = Rack(sweep, clean, v => [Fx.HardClip(0.2, 4, v.On(clean) ? 8 : 1)]);
 // --- next cell ---
-// the same in the spectrogram: the falling lines are the aliases
-var raw = Drive<double>.HardClip(48000, new Rational(1, 5), 4, 1).Render(sweep[0]);
-var better = Drive<double>.HardClip(48000, new Rational(1, 5), 4, 8).Render(sweep[0]);
-Stack(SpectrogramPlot(raw, 48000), SpectrogramPlot(better, 48000))
+// the falling lines are the aliases; with oversampling they are gone
+Live(clean, v =>
+{
+    var drive = Drive<double>.HardClip(48000, new Rational(1, 5), 4, v.On(clean) ? 8 : 1);
+    return SpectrogramPlot(drive.Render(sweep[0]), 48000);
+})
 ```
