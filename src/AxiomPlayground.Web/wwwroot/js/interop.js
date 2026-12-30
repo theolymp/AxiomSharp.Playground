@@ -31,3 +31,18 @@ window.axiomClipboard = {
     }
   },
 };
+
+window.axiomAudio = {
+  // a Blob URL for a native player; the caller releases it when the player goes away
+  attach(element, base64) {
+    if (!element) return null;
+    const bytes = Uint8Array.from(atob(base64), c => c.charCodeAt(0));
+    const url = URL.createObjectURL(new Blob([bytes], { type: "audio/wav" }));
+    element.volume = 0.3;
+    element.src = url;
+    return url;
+  },
+  release(url) {
+    URL.revokeObjectURL(url);
+  },
+};

@@ -69,6 +69,9 @@ public sealed class NotebookRunner
         "AxiomSharp.GraphTheory", "AxiomSharp.Combinatorics", "AxiomSharp.Geometry", "AxiomSharp.NumberTheory", "AxiomSharp.Quantum", "AxiomSharp.Optimization",
     ];
 
+    /// <summary>The opened WAV file the cells see as <c>wav</c>; null while there is none.</summary>
+    public AxiomSharp.Audio.AudioBuffer<double>? Wav { get; set; }
+
     private static IReadOnlyList<MetadataReference>? _references;
     private static readonly object Gate = new();
 
@@ -79,6 +82,7 @@ public sealed class NotebookRunner
     /// </summary>
     public CellResult Run(string code, IEnumerable<CellResult?>? above = null)
     {
+        NotebookHelpers.OpenedWav = Wav;
         var prepared = Prepare(code, above, out var failure);
         return failure ?? Execute(prepared!);
     }
@@ -98,6 +102,7 @@ public sealed class NotebookRunner
         await Task.Delay(1);
         if (budget.Stopped is { } beforeRun) return Stopped(beforeRun, budget);
         NotebookHelpers.Budget = budget;
+        NotebookHelpers.OpenedWav = Wav;
         try
         {
             var result = Execute(prepared!);
@@ -125,7 +130,8 @@ public sealed class NotebookRunner
         code = InsertBudgetChecks(code);
         var (names, functions) = Analyze(code);
         var inherited = Inherit(above);
-        var (assemblyBytes, errors) = Compile(code, names, inherited.Prelude);
+        var (assemblyBytes, errors, used) = Compile(code, names, inherited);
+        inherited = used;
         if (assemblyBytes is null)
         {
             failure = new CellResult(null, null, "", errors, DateTime.UtcNow - started);
@@ -213,7 +219,7 @@ public sealed class NotebookRunner
         }
         catch (TargetInvocationException ex)
         {
-            return new CellResult(null, null, writer.ToString(), [$"{ex.InnerException?.GetType().Name}: {ex.InnerException?.Message}"], DateTime.UtcNow - started);
+            return new CellResult(null, null, writer.ToString(), [Message(ex.InnerException ?? ex)], DateTime.UtcNow - started);
         }
         catch (Exception ex)
         {
@@ -232,7 +238,7 @@ public sealed class NotebookRunner
         var (latex, text) = Describe(value);
         Picture? picture;
         try { picture = Draw(value); }
-        catch (Exception ex) { return new CellResult(null, null, writer.ToString(), [$"{ex.GetType().Name}: {ex.Message}"], DateTime.UtcNow - started); }
+        catch (Exception ex) { return new CellResult(null, null, writer.ToString(), [Message(ex)], DateTime.UtcNow - started); }
         ExprNode? tree = value is Expression expr and not (AxiomSharp.LinearAlgebra.Matrix or AxiomSharp.LinearAlgebra.Vector) ? ExprTree.Build(expr) : null;
         return new CellResult(latex, text, writer.ToString(), [], DateTime.UtcNow - started, tree)
         {
@@ -240,17 +246,21 @@ public sealed class NotebookRunner
             Picture = picture,
             Typst = picture is null ? TypstSource.Of(value, latex) : null,
             Symbols = [.. NotebookHelpers.Captured.Select(c => Symbol(c.Name, c.Value)), .. functions.Select(f => f.Symbol)],
-            Values = NotebookHelpers.Captured.Where(c => c.Value is not null && CSharpTypeName(c.Value.GetType()) is not null)
+            Values = NotebookHelpers.Captured.Where(c => c.Value is not null && SpellableTypeName(c.Value.GetType()) is not null)
                 .GroupBy(c => c.Name).ToDictionary(g => g.Key, g => g.Last().Value),
             FunctionSources = [.. functions.Select(f => (f.Symbol.Name, f.Source))],
         };
     }
+
+    private static string Message(Exception ex) => ex is PlainMessageException ? ex.Message : $"{ex.GetType().Name}: {ex.Message}";
 
     // listed by type: a lookup of ToSvg/ToTypst by reflection would not survive trimming
     private static Picture? Draw(object? value) => value switch
     {
         AxiomSharp.Logic.KarnaughMap map => new(map.ToSvg(), map.ToTypst(), map.ToLatex()),
         Picture picture => picture,
+        AxiomSharp.Audio.AudioBuffer<double> audio => NotebookHelpers.Listen(audio),
+        AxiomSharp.Audio.AudioBuffer<float> audio => NotebookHelpers.Listen(audio.ConvertTo<double>()),
         AxiomSharp.GraphTheory.Graph<string> graph => NotebookHelpers.GraphPlot(graph),
         AxiomSharp.GraphTheory.Graph<int> graph => NotebookHelpers.GraphPlot(graph),
         _ => null,
@@ -263,6 +273,7 @@ public sealed class NotebookRunner
         {
             case null: return (null, null);
             case Picture: return (null, "plot");
+            case AxiomSharp.Audio.AudioBuffer<double> a: return (null, $"{a.Channels} channel(s), {a.Frames} frames at {a.SampleRate} Hz");
             // matrices and vectors are expressions without their own LaTeX form
             case AxiomSharp.LinearAlgebra.Matrix m: return (QueryEngine.MatrixLatex(m), m.ToString());
             case AxiomSharp.LinearAlgebra.Vector v:
@@ -325,7 +336,12 @@ public sealed class NotebookRunner
             if (statement is LocalDeclarationStatementSyntax { UsingKeyword.RawKind: 0 } local)
             {
                 foreach (var d in local.Declaration.Variables)
-                    if (d.Initializer is not null && !variables.Contains(d.Identifier.ValueText)) variables.Add(d.Identifier.ValueText);
+                    if (!variables.Contains(d.Identifier.ValueText)) variables.Add(d.Identifier.ValueText);
+            }
+            else if (statement is ExpressionStatementSyntax { Expression: AssignmentExpressionSyntax assignment })
+            {
+                foreach (var d in assignment.Left.DescendantNodesAndSelf().OfType<SingleVariableDesignationSyntax>())
+                    if (!variables.Contains(d.Identifier.ValueText)) variables.Add(d.Identifier.ValueText);
             }
             else if (statement is LocalFunctionStatementSyntax fn)
             {
@@ -342,9 +358,48 @@ public sealed class NotebookRunner
 
     /// <summary>What a run puts before and after the cell's code, for the language service.</summary>
     internal static (string Prefix, string Suffix) Frame(IEnumerable<CellResult?>? above)
-        => (Header + Inherit(above).Prelude + RunHeader + "\n", "\n;\nreturn null;\n} }");
+        => (Header + Usable(Inherit(above)).Prelude + RunHeader + "\n", "\n;\nreturn null;\n} }");
 
-    private sealed record Inherited(string Prelude, IReadOnlyDictionary<string, object?> Values);
+    /// <summary>The members of the cell class for the cells above: <see cref="Functions"/> first, then <see cref="Fields"/>.</summary>
+    private sealed record Inherited(IReadOnlyList<(string Name, string Source)> Functions, string Fields,
+        IReadOnlyDictionary<string, object?> Values, IReadOnlyList<(string Name, string Why)> Dropped)
+    {
+        public string Prelude => string.Concat(Functions.Select(f => f.Source + "\n")) + Fields;
+
+        /// <summary>
+        /// Without the functions that have errors on the given lines of the prelude: a function of an earlier cell may use
+        /// something later cells cannot see (a value of an unnamed type, say), and must not break them.
+        /// </summary>
+        public Inherited Without(IReadOnlyList<(int Line, string Message)> errors)
+        {
+            var kept = new List<(string Name, string Source)>();
+            var dropped = Dropped.ToList();
+            int line = 0;
+            foreach (var f in Functions)
+            {
+                int next = line + f.Source.Count(c => c == '\n') + 1;
+                var error = errors.FirstOrDefault(e => e.Line >= line && e.Line < next);
+                if (error.Message is null) kept.Add(f);
+                else dropped.Add((f.Name, error.Message));
+                line = next;
+            }
+            return this with { Functions = kept, Dropped = dropped };
+        }
+    }
+
+    /// <summary>Drops the functions that do not compile on their own.</summary>
+    private static Inherited Usable(Inherited inherited)
+    {
+        while (inherited.Functions.Count > 0)
+        {
+            var (bytes, _, prelude) = TryCompile("", "", inherited.Prelude);
+            if (bytes is not null || prelude.Count == 0) break;
+            var smaller = inherited.Without(prelude);
+            if (smaller.Functions.Count == inherited.Functions.Count) break;
+            inherited = smaller;
+        }
+        return inherited;
+    }
 
     /// <summary>
     /// Builds the members of the cell class for the cells above: functions, and fields read from
@@ -361,16 +416,33 @@ public sealed class NotebookRunner
             foreach (var (name, source) in r.FunctionSources) { functions[name] = source; values.Remove(name); }
         }
         var sb = new StringBuilder();
-        foreach (var source in functions.Values) sb.Append(source).Append('\n');
         var kept = new Dictionary<string, object?>(StringComparer.Ordinal);
         foreach (var (name, value) in values)
         {
-            if (value is null || CSharpTypeName(value.GetType()) is not { } type) continue;
+            if (value is null || SpellableTypeName(value.GetType()) is not { } type) continue;
             kept[name] = value;
             // @ keeps a name such as "event" (declared as @event) valid
             sb.Append("static ").Append(type).Append(" @").Append(name).Append(" = (").Append(type).Append(")__Get(\"").Append(name).Append("\");");
         }
-        return new Inherited(sb.ToString(), kept);
+        return new Inherited([.. functions.Select(f => (f.Key, f.Value))], sb.ToString(), kept, []);
+    }
+
+    /// <summary>
+    /// The type later cells declare a value with: its own type, or, for an internal type such as the iterator behind
+    /// <c>Where</c>, the nearest public base class or collection interface.
+    /// </summary>
+    private static string? SpellableTypeName(Type t)
+    {
+        if (CSharpTypeName(t) is { } own) return own;
+        for (var b = t.BaseType; b is not null && b != typeof(object) && b != typeof(ValueType); b = b.BaseType)
+            if (CSharpTypeName(b) is { } name) return name;
+        // listed by definition, so that the order does not depend on reflection
+        Type[] wanted = [typeof(IReadOnlyList<>), typeof(IReadOnlyDictionary<,>), typeof(IReadOnlyCollection<>), typeof(IEnumerable<>)];
+        var interfaces = t.GetInterfaces();
+        foreach (var definition in wanted)
+            foreach (var i in interfaces)
+                if (i.IsGenericType && i.GetGenericTypeDefinition() == definition && CSharpTypeName(i) is { } name) return name;
+        return null;
     }
 
     /// <summary>C# name of a type cell code can spell, or null for non-public and compiler-generated types.</summary>
@@ -428,15 +500,28 @@ public sealed class NotebookRunner
         return name[..tick] + "<" + string.Join(", ", t.GetGenericArguments().Select(a => a.Name)) + ">";
     }
 
-    private static (byte[]? Bytes, IReadOnlyList<string> Errors) Compile(string code, IReadOnlyList<string> names, string prelude)
+    private static (byte[]? Bytes, IReadOnlyList<string> Errors, Inherited Used) Compile(string code, IReadOnlyList<string> names, Inherited inherited)
     {
-        // with the capture of the variables first; a cell the capture code does not fit (ref structs, ...) runs without it
-        var withCapture = names.Count > 0 ? TryCompile(code, CaptureStatement(names), prelude) : (null, []);
-        if (withCapture.Bytes is not null) return withCapture;
-        return TryCompile(code, "", prelude);
+        while (true)
+        {
+            // with the capture of the variables first; a cell the capture code does not fit (ref structs, unassigned variables, ...)
+            // runs without it
+            var result = TryCompile(code, names.Count > 0 ? CaptureStatement(names) : "", inherited.Prelude);
+            if (result.Bytes is null && names.Count > 0) result = TryCompile(code, "", inherited.Prelude);
+            if (result.Bytes is null && result.Prelude.Count > 0)
+            {
+                var smaller = inherited.Without(result.Prelude);
+                if (smaller.Functions.Count < inherited.Functions.Count) { inherited = smaller; continue; }
+            }
+            IReadOnlyList<string> errors = result.Errors;
+            if (result.Bytes is null)
+                errors = [.. errors, .. inherited.Dropped.Where(d => errors.Any(e => e.Contains($"'{d.Name}'", StringComparison.Ordinal)))
+                    .Select(d => $"The function '{d.Name}' of a cell above cannot be used here: {d.Why}")];
+            return (result.Bytes, errors, inherited);
+        }
     }
 
-    private static (byte[]? Bytes, IReadOnlyList<string> Errors) TryCompile(string code, string capture, string prelude)
+    private static (byte[]? Bytes, IReadOnlyList<string> Errors, IReadOnlyList<(int Line, string Message)> Prelude) TryCompile(string code, string capture, string prelude)
     {
         var candidates = new List<string>();
         var rewritten = ReturnLastExpression(code, capture);
@@ -445,6 +530,7 @@ public sealed class NotebookRunner
         candidates.Add(code + "\n;\n" + capture + "return null;");
 
         IReadOnlyList<string> lastErrors = [];
+        IReadOnlyList<(int, string)> inPrelude = [];
         int preludeLines = prelude.Count(c => c == '\n');
         foreach (var body in candidates)
         {
@@ -458,13 +544,15 @@ public sealed class NotebookRunner
                     concurrentBuild: false));
             using var stream = new MemoryStream();
             var emit = compilation.Emit(stream);
-            if (emit.Success) return (stream.ToArray(), []);
-            lastErrors = emit.Diagnostics
-                .Where(d => d.Severity == DiagnosticSeverity.Error)
+            if (emit.Success) return (stream.ToArray(), [], []);
+            var failures = emit.Diagnostics.Where(d => d.Severity == DiagnosticSeverity.Error).ToList();
+            inPrelude = [.. failures.Select(d => (Line: d.Location.GetLineSpan().StartLinePosition.Line, Message: d.GetMessage()))
+                .Where(e => e.Line < preludeLines)];
+            lastErrors = failures
                 .Select(d => $"line {d.Location.GetLineSpan().StartLinePosition.Line - preludeLines}: {d.GetMessage()} ({d.Id})")
                 .Distinct().ToList();
         }
-        return (null, lastErrors);
+        return (null, lastErrors, inPrelude);
     }
 
     /// <summary>Turns a trailing expression statement into <c>return expr;</c>; null if the cell does not end in one.</summary>

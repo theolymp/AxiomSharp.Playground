@@ -86,6 +86,19 @@ internal static class SignalExamples
             Console.WriteLine($"the sum is an all-pass, proven: {crossover.IsSumAllPass()}");
             ResponsePlot(48000, ("woofer", low), ("tweeter", high), ("sum", low + high))
             """, Group, Drawn: true),
+        new("Low-pass with sliders", "Move the cut-off frequency and the quality factor of an analog second-order low-pass; the curve follows.", "nb",
+            """
+            var f = Expression.Variable("f0");
+            var q = Expression.Variable("Q");
+            SliderResponse(EqualizerBand.LowPass(f, q), (f, 1000, 50, 10000), (q, 0.7, 0.3, 8))
+            """, Group, Drawn: true),
+        new("Peak equaliser with sliders", "One bell of a parametric equaliser: centre frequency, gain and quality factor.", "nb",
+            """
+            var f = Expression.Variable("f0");
+            var gain = Expression.Variable("G");
+            var q = Expression.Variable("Q");
+            SliderResponse(EqualizerBand.Peaking(f, gain, q), (f, 1000, 50, 10000), (gain, 9, -18, 18), (q, 2, 0.3, 8))
+            """, Group, Drawn: true),
         new("Compressor curve", "Threshold -20 dB, ratio 4 to 1 with a soft knee: the exact output level over the input level.", "nb",
             """
             var comp = DynamicsCurve.Compressor(threshold: -20, ratio: 4, knee: 6, makeupGain: 3);

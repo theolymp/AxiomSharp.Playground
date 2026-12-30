@@ -1,0 +1,29 @@
+@inject IJSRuntime Js
+@implements IAsyncDisposable
+
+<figure class="clip">
+    <figcaption>@Clip.Label</figcaption>
+    <div class="picture">@((MarkupString)Clip.Svg)</div>
+    <audio controls preload="metadata" @ref="_audio" aria-label="@($"Play {Clip.Label}")"></audio>
+    @foreach (var note in Clip.Notes)
+    {
+        <p class="hint">@note</p>
+    }
+</figure>
+
+@code {
+    [Parameter, EditorRequired] public AudioClip Clip { get; set; } = default!;
+
+    private ElementReference _audio;
+    private string? _url;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender) _url = await Js.InvokeAsync<string?>("axiomAudio.attach", _audio, Clip.Wav);
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (_url is not null) await Js.InvokeVoidAsync("axiomAudio.release", _url);
+    }
+}

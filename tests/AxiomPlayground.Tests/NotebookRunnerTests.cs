@@ -208,3 +208,38 @@ public class NotebookRunnerTests
         Assert.Equal(r.Steps, back.Steps);
     }
 }
+
+public class NotebookInheritedFunctionTests
+{
+    private static (CellResult First, CellResult Second) Run(string first, string second)
+    {
+        var runner = new NotebookRunner();
+        var a = runner.Run(first);
+        Assert.True(a.Errors.Count == 0, string.Join("; ", a.Errors));
+        return (a, runner.Run(second, [a]));
+    }
+
+    [Theory]
+    // a value of an internal type, a deconstruction, a declaration assigned later
+    [InlineData("var m = Enumerable.Range(1, 4).Where(i => i > 1); int g() => m.Count(); g()")]
+    [InlineData("var (a, b) = (1, 2); int g() => a + b; g()")]
+    [InlineData("int a; a = 3; int g() => a; g()")]
+    public void AFunctionThatUsesAVariableOfItsCellWorksInLaterCells(string first)
+    {
+        var (a, b) = Run(first, "g()");
+        Assert.True(b.Errors.Count == 0, string.Join("; ", b.Errors));
+        Assert.Equal(a.Text, b.Text);
+    }
+
+    [Fact]
+    public void AFunctionThatCannotBeCarriedOverDoesNotBreakLaterCells()
+    {
+        const string first = "var p = new { X = 1 }; int g() => p.X; int h() => g() + 1; int k() => 5; h()";
+        var (_, other) = Run(first, "k() + 1");
+        Assert.True(other.Errors.Count == 0, string.Join("; ", other.Errors));
+        Assert.Equal("6", other.Text);
+
+        var (_, used) = Run(first, "g()");
+        Assert.Contains(used.Errors, e => e.Contains("The function 'g' of a cell above cannot be used here"));
+    }
+}

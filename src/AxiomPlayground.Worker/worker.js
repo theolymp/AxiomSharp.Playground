@@ -59,13 +59,16 @@ const failure = text => JSON.stringify({ op: 'error', id: null, cell: null, quer
 ready.then(warmLater, error => postMessage({ type: 'failed', text: 'The engine did not start: ' + (error && error.message || error) }));
 
 onmessage = event => {
-    const { id, json } = event.data;
+    const { id, json, wav } = event.data;
     waiting++;
     queue = queue.then(async host => {
         let reply;
         try {
-            if (languageOps.includes(JSON.parse(json).op)) await loadDocs(host);
-            reply = await host.Handle(json);
+            if (wav) reply = host.OpenWav(new Uint8Array(wav));
+            else {
+                if (languageOps.includes(JSON.parse(json).op)) await loadDocs(host);
+                reply = await host.Handle(json);
+            }
         }
         catch (error) { reply = failure('The engine failed: ' + (error && error.message || error)); }
         postMessage({ id, json: reply });

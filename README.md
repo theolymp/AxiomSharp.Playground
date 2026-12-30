@@ -54,6 +54,18 @@ entirely client-side (Blazor WebAssembly, .NET 10): no server, so it can be host
   Opening such a link restores the state and runs a formula-line query. Notebook cells are never run automatically.
 * **Examples** tab: a gallery of ready-made inputs.
 
+## Sound, own files and sliders
+
+* **Players**: a cell whose value is an `AudioBuffer`, or `Listen(samples, rate)`, shows the waveform and a play control;
+  `Compare(("before", a), ("after", b))` puts two below each other. The engine writes a 16-bit WAV with the library's writer:
+  at most 10 s, 2 channels and 48 kHz (longer, wider or faster signals are cut or resampled and the card says so). Nothing is
+  normalised, clipping samples are counted, nothing plays by itself and the player starts at volume 0.3.
+* **Your own WAV file**: "Open a WAV file" in the notebook reads the file in the browser (at most 20 MB, the first 60 s are
+  kept); cells use it as `wav`. It stays on the device: nothing is uploaded or stored, and share links do not contain it.
+* **`Analyze(wav)`**: peak, RMS, integrated loudness (from 0.4 s on), spectrum and spectrogram on one card.
+* **Sliders**: `SliderResponse(EqualizerBand.LowPass(f, q), (f, 1000, 50, 10000), (q, 0.7, 0.3, 8))` draws the magnitude of an
+  analog equaliser band; the page redraws it from the coefficients of the library's transfer function.
+
 ## Plots and pictures
 
 The formula line draws as well as computes:

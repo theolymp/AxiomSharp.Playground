@@ -15,6 +15,14 @@ public sealed class PlaygroundSession
     /// <summary>Adds one file of the documentation index (see <see cref="DocBuilder"/>).</summary>
     public void AddDocs(string json) => _docs.Add(json);
 
+    /// <summary>Opens a WAV file for the cells; a file that cannot be read leaves the one before in place.</summary>
+    public WavInfo OpenWav(byte[] bytes)
+    {
+        var (audio, info) = Sound.Open(bytes);
+        if (audio is not null) _runner.Wav = audio;
+        return info;
+    }
+
     /// <summary>A language request. It reads the results of the cells above and changes nothing.</summary>
     public AssistDto Assist(WorkerRequest request)
     {

@@ -1,5 +1,6 @@
 using System.Runtime.InteropServices.JavaScript;
 using System.Runtime.Versioning;
+using System.Text.Json;
 using AxiomPlayground.Engine;
 
 namespace AxiomPlayground.Worker;
@@ -23,6 +24,10 @@ public static partial class EngineHost
     /// <summary>One step of the warm-up (see <see cref="WarmUp"/>); false after the last one.</summary>
     [JSExport]
     public static bool Warm(int step) => WarmUp.Run(step);
+
+    /// <summary>Opens a WAV file for the cells; the reply is a <see cref="WavInfo"/> as JSON.</summary>
+    [JSExport]
+    public static string OpenWav(byte[] bytes) => JsonSerializer.Serialize(Session.OpenWav(bytes), PlaygroundProtocol.Json);
 
     [JSExport]
     public static void AddDocs(string json) => Session.AddDocs(json);

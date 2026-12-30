@@ -1,3 +1,4 @@
+using AxiomSharp.Audio;
 using AxiomSharp.Control;
 using AxiomSharp.Core.Expressions;
 using AxiomSharp.GraphTheory;
@@ -88,7 +89,38 @@ public static class NotebookHelpers
         => SignalPictures.Stems(title, series);
 
     /// <summary>Several pictures, one below the other.</summary>
-    public static Picture Stack(params Picture[] pictures) => new(string.Concat(pictures.Select(p => p.Svg)));
+    public static Picture Stack(params Picture[] pictures) => new(string.Concat(pictures.Select(p => p.Svg)),
+        Clips: pictures.Any(p => p.Clips is not null) ? [.. pictures.SelectMany(p => p.Clips ?? [])] : null,
+        Notes: pictures.Any(p => p.Notes is not null) ? [.. pictures.SelectMany(p => p.Notes ?? [])] : null);
+
+    /// <summary>The WAV file opened in the notebook. It stays on the device.</summary>
+    public static AudioBuffer<double> wav => OpenedWav
+        ?? throw new PlainMessageException("This cell uses wav: open a WAV file in the notebook first (button \"Open a WAV file\"). The file stays on your device.");
+
+    /// <summary>The opened file of the running cell, if there is one.</summary>
+    internal static AudioBuffer<double>? OpenedWav { get; set; }
+
+    /// <summary>A player with the waveform; at most 10 s, 2 channels and 48 kHz, never normalised: <c>Listen(wav)</c>.</summary>
+    public static Picture Listen(AudioBuffer<double> audio) => new("", Clips: [Sound.Clip("sound", audio)]);
+
+    /// <summary>A player for one channel of samples: <c>Listen(samples, 8000)</c>.</summary>
+    public static Picture Listen(double[] samples, int rate) => Listen(AudioBuffer<double>.Mono(rate, samples));
+
+    /// <summary>Several players below each other: <c>Compare(("before", a), ("after", b))</c>.</summary>
+    public static Picture Compare(params (string Label, AudioBuffer<double> Audio)[] sounds)
+        => sounds.Length is >= 1 and <= 4
+            ? new("", Clips: [.. sounds.Select(s => Sound.Clip(s.Label, s.Audio))])
+            : throw new PlainMessageException("Compare takes one to four sounds.");
+
+    /// <summary>Level, RMS, loudness, spectrum and spectrogram on one card: <c>Analyze(wav)</c>.</summary>
+    public static Picture Analyze(AudioBuffer<double> audio) => Sound.Analyze(audio);
+
+    /// <summary>
+    /// Magnitude of an analog equaliser band with sliders for its letters; the page redraws it from the formulas of the
+    /// transfer function: <c>SliderResponse(EqualizerBand.LowPass(f, q), (f, 1000, 100, 10000), (q, 0.7, 0.3, 8))</c>.
+    /// </summary>
+    public static Picture SliderResponse(EqualizerBand band, params (VariableExpression Letter, double Value, double Min, double Max)[] sliders)
+        => SliderPlots.Response(band, sliders);
 
     public static readonly List<(string Name, object? Value)> Captured = [];
 

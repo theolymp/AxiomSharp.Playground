@@ -7,8 +7,14 @@ namespace AxiomPlayground.Engine;
 /// <summary>A curve for the page to draw: its formula as a postfix program (see <see cref="Postfix"/>).</summary>
 public sealed record LiveCurve(string Label, string Program);
 
-/// <summary>A letter besides the plot variable, offered as a slider.</summary>
-public sealed record LiveParameter(string Name, double Value);
+/// <summary>A letter besides the plot variable, offered as a slider; <see cref="Log"/> moves it on a logarithmic scale.</summary>
+public sealed record LiveParameter(string Name, double Value, double Min = -5, double Max = 5, bool Log = false);
+
+/// <summary>
+/// The coefficients (constant term first) of a transfer function as postfix programs in the sliders: the page evaluates
+/// them and draws the magnitude in dB over log10 of the frequency in Hz.
+/// </summary>
+public sealed record LiveResponse(IReadOnlyList<string> Numerator, IReadOnlyList<string> Denominator);
 
 /// <summary>
 /// The coefficients (constant term first) of a transfer function, and the library's unwrapped phase in degrees, equally
@@ -19,8 +25,8 @@ public sealed record LiveBode(double[] Numerator, double[] Denominator, double A
 
 /// <summary>
 /// What the page needs to redraw a picture itself while it is zoomed, panned, read or a slider moves. <see cref="Kind"/> is
-/// <c>curves</c>, <c>surface</c>, <c>contour</c>, <c>slope</c> (one program: y'), <c>phase</c> (two: x', y') or <c>bode</c>
-/// (x is log10 of the frequency).
+/// <c>curves</c>, <c>surface</c>, <c>contour</c>, <c>slope</c> (one program: y'), <c>phase</c> (two: x', y'), <c>bode</c>
+/// or <c>response</c> (for the last two x is log10 of the frequency).
 /// </summary>
 public sealed record LivePlot(IReadOnlyList<LiveCurve> Curves, string Variable, double XMin, double XMax, IReadOnlyList<LiveParameter> Parameters, string Kind = "curves")
 {
@@ -34,6 +40,7 @@ public sealed record LivePlot(IReadOnlyList<LiveCurve> Curves, string Variable, 
     /// <summary>The levels of a contour plot.</summary>
     public IReadOnlyList<double>? Levels { get; init; }
     public LiveBode? Bode { get; init; }
+    public LiveResponse? Response { get; init; }
 }
 
 /// <summary>

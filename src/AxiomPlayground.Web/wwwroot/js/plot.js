@@ -365,19 +365,12 @@
       show();
     }
     standardButtons(ui.button, (k) => p.zoom(k), reset);
-    plot.parameters.forEach((q, i) => {
-      const row = el("label", "live-slider"), input = el("input"), out = el("output", null, num(q.value));
-      input.type = "range"; input.min = "-5"; input.max = "5"; input.step = "0.1"; input.value = q.value;
-      input.oninput = () => {
-        params[i] = +input.value;
-        out.textContent = num(params[i]);
-        if (!manual) [p.view.y0, p.view.y1] = fitted(p.view.x0, p.view.x1);
-        p.draw();
-        show();
-      };
-      row.append(el("span", null, q.name), input, out);
-      host.append(row);
-    });
+    plot.parameters.forEach((q, i) => sliderRow(host, q, (value) => {
+      params[i] = value;
+      if (!manual) [p.view.y0, p.view.y1] = fitted(p.view.x0, p.view.x1);
+      p.draw();
+      show();
+    }));
     if (plot.curves.length > 1) {
       const legend = el("ul", "live-legend");
       plot.curves.forEach((c, i) => {
@@ -606,9 +599,105 @@
     whenResized(ui.box, p.draw);
   }
 
+  // magnitude of a transfer function whose coefficients are formulas in the sliders, over log10 of the frequency in Hz
+  function response(host, plot) {
+    const params = plot.parameters.map((p) => p.value);
+    const numerator = plot.response.numerator.map(compile), denominator = plot.response.denominator.map(compile);
+    // p(jw) by Horner's scheme, coefficients from the constant term up
+    const at = (c, w) => {
+      let re = 0, im = 0;
+      for (let k = c.length - 1; k >= 0; k--) [re, im] = [c[k](0, 0, params) - im * w, re * w];
+      return Math.hypot(re, im);
+    };
+    const magnitude = (e) => {
+      const w = 2 * Math.PI * Math.pow(10, e);
+      return Math.max(-200, 20 * Math.log10(at(numerator, w) / at(denominator, w)));
+    };
+    const frequencies = (v, w) => {
+      const list = [];
+      for (let k = Math.floor(v.x0); k <= v.x1; k++)
+        for (const u of (v.x1 - v.x0) * 3 <= Math.max(3, w / 60) ? [1, 2, 5] : [1]) {
+          const e = k + Math.log10(u);
+          if (e >= v.x0 - 1e-9 && e <= v.x1 + 1e-9) list.push([e, num(u * Math.pow(10, k))]);
+        }
+      return list;
+    };
+    // the range covers the curve, at most 60 dB below its top
+    const fit = (v) => {
+      let lo = Infinity, hi = -Infinity;
+      for (let i = 0; i <= 600; i++) {
+        const y = magnitude(v.x0 + (v.x1 - v.x0) * i / 600);
+        if (Number.isFinite(y)) { lo = Math.min(lo, y); hi = Math.max(hi, y); }
+      }
+      if (lo > hi) { lo = -1; hi = 1; }
+      lo = Math.max(lo, hi - 60);
+      const pad = Math.max((hi - lo) * 0.08, 1);
+      v.y0 = lo - pad;
+      v.y1 = hi + pad;
+    };
+
+    const ui = frame(host, "Drag to move, pinch or use the buttons to zoom, tap to read a value.");
+    const p = pane(ui.box, {
+      label: "Magnitude response in dB over frequency in Hz. Arrow keys move it, plus and minus zoom.",
+      title: "magnitude (dB) over frequency (Hz)", xTicks: frequencies, fit, maxSpan: 12,
+      height: (w) => Math.max(220, w * 0.5),
+      content: (g) => graph(g, magnitude, colors[0]),
+      marks: (g, c) => (Number.isFinite(magnitude(c.x)) ? dot(g, c.x, magnitude(c.x), colors[0]) : ""),
+      changed: () => show(),
+    });
+    function show() {
+      const c = p.cursor;
+      ui.show(c && c.x >= p.view.x0 && c.x <= p.view.x1
+        ? span(`f = ${num(Math.pow(10, c.x))} Hz`) + span(`${num(magnitude(c.x))} dB`, colors[0])
+        : "");
+    }
+    function reset() {
+      p.view = { x0: plot.xMin, x1: plot.xMax, y0: 0, y1: 1 };
+      p.cursor = null;
+      p.draw();
+      show();
+    }
+    standardButtons(ui.button, (k) => p.zoom(k), reset);
+    plot.parameters.forEach((q, i) => sliderRow(host, q, (value) => {
+      params[i] = value;
+      p.draw();
+      show();
+    }));
+    reset();
+    whenResized(ui.box, p.draw);
+  }
+
+  // a labelled range input; a logarithmic one moves over the exponent
+  function sliderRow(host, q, moved) {
+    const row = el("label", "live-slider"), input = el("input"), out = el("output", null, num(q.value));
+    const to = q.log ? Math.log10 : (v) => v, from = q.log ? (v) => +Math.pow(10, v).toPrecision(3) : (v) => v;
+    input.type = "range";
+    input.min = String(to(q.min));
+    input.max = String(to(q.max));
+    input.step = q.log ? "any" : String((q.max - q.min) / 100);
+    input.value = to(q.value);
+    input.setAttribute("aria-label", q.name);
+    input.oninput = () => {
+      const value = from(+input.value);
+      out.textContent = num(value);
+      input.setAttribute("aria-valuetext", num(value));
+      moved(value);
+    };
+    // "any" leaves the arrow keys without a step of their own
+    if (q.log) input.onkeydown = (e) => {
+      const step = { ArrowLeft: -1, ArrowDown: -1, ArrowRight: 1, ArrowUp: 1 }[e.key];
+      if (!step) return;
+      e.preventDefault();
+      input.value = +input.value + step * (to(q.max) - to(q.min)) / 100;
+      input.oninput();
+    };
+    row.append(el("span", null, q.name), input, out);
+    host.append(row);
+  }
+
   function attach(host, plot) {
     if (!host) return;
-    const kinds = { surface, bode, contour, slope: field, phase: field };
+    const kinds = { surface, bode, contour, slope: field, phase: field, response };
     (kinds[plot.kind] || curves)(host, plot);
   }
 

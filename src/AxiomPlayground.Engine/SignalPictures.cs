@@ -9,11 +9,25 @@ internal static class SignalPictures
 {
     private const int Columns = 560, TimeCells = 100, FrequencyCells = 40, Shades = 8;
 
+    public static void RequireFinite(ReadOnlySpan<double> x)
+    {
+        foreach (double v in x)
+            if (!double.IsFinite(v)) throw new PlainMessageException("The signal holds NaN or infinite samples and cannot be drawn or measured.");
+    }
+
     public static Picture Spectrum(IReadOnlyList<(string Label, PowerSpectrum Spectrum)> spectra, IReadOnlyList<(double Frequency, string Name)> peaks)
     {
+        if (spectra.Count == 0 || spectra.Any(s => s.Spectrum.Frequency.Length < 2))
+            throw new PlainMessageException("The signal is too short for a spectrum.");
+        foreach (var (_, spectrum) in spectra)
+        {
+            RequireFinite(spectrum.Frequency);
+            RequireFinite(spectrum.Power);
+        }
         double max = spectra.Max(s => s.Spectrum.Power.Max());
+        if (!(max > 0)) max = 1; // silence: every bin lies at the floor
         double hi = spectra.Max(s => s.Spectrum.Frequency[^1]);
-        double lo = Math.Max(20, spectra.Min(s => s.Spectrum.Frequency[1]));
+        double lo = Math.Min(hi / 10, Math.Max(20, spectra.Min(s => s.Spectrum.Frequency[1])));
         double a = Math.Log10(lo), b = Math.Log10(hi), half = (b - a) / Columns / 2;
         double Db(double power) => Math.Max(-120, 10 * Math.Log10(power / max));
 
@@ -43,10 +57,13 @@ internal static class SignalPictures
 
     public static Picture Waveform(double sampleRate, IReadOnlyList<(string Label, double[] Samples)> signals)
     {
+        if (!(sampleRate > 0) || !double.IsFinite(sampleRate)) throw new PlainMessageException("The sample rate must be a positive number.");
+        if (signals.Count == 0 || signals.Any(s => s.Samples.Length == 0)) throw new PlainMessageException("The signal is empty; there is nothing to draw.");
+        foreach (var (_, samples) in signals) RequireFinite(samples);
         int n = signals.Max(s => s.Samples.Length);
         bool dense = n > 2 * Columns;
-        int steps = dense ? 2 * Columns - 1 : n - 1;
-        double end = (n - 1) / sampleRate, peak = signals.Max(s => s.Samples.Max(Math.Abs));
+        int steps = dense ? 2 * Columns - 1 : Math.Max(1, n - 1);
+        double end = Math.Max(1, n - 1) / sampleRate, peak = signals.Max(s => s.Samples.Max(Math.Abs));
         if (!(peak > 0)) peak = 1;
 
         // long signals: minimum and maximum of every column, which is what the eye would see of all samples
@@ -68,7 +85,9 @@ internal static class SignalPictures
 
     public static Picture Spectrogram(double[] x, double sampleRate, int window)
     {
-        if (window < 8 || x.Length < window) throw new ArgumentException("The signal must be at least one window long.");
+        if (window < 8 || x.Length < window) throw new PlainMessageException("The signal must be at least one window long.");
+        if (!(sampleRate > 0) || !double.IsFinite(sampleRate)) throw new PlainMessageException("The sample rate must be a positive number.");
+        RequireFinite(x);
         int columns = Math.Min(TimeCells, x.Length - window + 1), rows = Math.Min(FrequencyCells, window / 2);
         var cells = new double[columns, rows];
         double max = double.Epsilon;
@@ -161,7 +180,10 @@ internal static class SignalPictures
     {
         var all = series.SelectMany(s => s.Points).ToList();
         if (all.Count == 0) throw new ArgumentException("There is nothing to draw.");
+        if (all.Any(p => !double.IsFinite(p.X) || !double.IsFinite(p.Y))) throw new PlainMessageException("The points must be finite numbers.");
         double from = Math.Min(0, all.Min(p => p.X)), to = all.Max(p => p.X) * 1.05, top = all.Max(p => p.Y) * 1.15;
+        if (!(to > from)) to = from + 1;
+        if (!(top > 0)) top = 1;
 
         // empty curves give the legend and the colours, the lines themselves are drawn on top
         var legend = series.Select(s => new Curve(s.Label, _ => double.NaN)).ToList();

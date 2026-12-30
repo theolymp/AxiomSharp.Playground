@@ -1,10 +1,26 @@
+@if (Picture.Notes is not null)
+{
+    <ul class="measures">
+        @foreach (var note in Picture.Notes)
+        {
+            <li>@note</li>
+        }
+    </ul>
+}
 @if (Picture.Live is not null)
 {
     <InteractivePlot @key="Picture.Live" Plot="Picture.Live" />
 }
-else
+else if (Picture.Svg.Length > 0)
 {
     <div class="picture">@((MarkupString)Picture.Svg)</div>
+}
+@if (Picture.Clips is not null)
+{
+    @foreach (var clip in Picture.Clips)
+    {
+        <AudioPlayer @key="clip" Clip="clip" />
+    }
 }
 @if (Picture.Typst is not null)
 {

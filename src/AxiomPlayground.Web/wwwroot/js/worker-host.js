@@ -8,6 +8,8 @@ window.axiomWorker = (() => {
   let seq = 0;
   let crashes = 0; // workers lost without a Stop: the page then replays its cells
   const pending = new Map();
+  let wavFile = null; // the opened file, kept in the page so that a new worker gets it again
+  const maxFileBytes = 20 * 1024 * 1024;
 
   const failAll = reason => {
     for (const request of pending.values()) request.reject(new Error(reason));
@@ -40,18 +42,40 @@ window.axiomWorker = (() => {
       crashes++;
       failAll('The engine stopped unexpectedly. Its files may be missing: publish the playground first.');
     };
+    if (wavFile) sendWav(wavFile).catch(() => {});
   };
+
+  const post = message => new Promise((resolve, reject) => {
+    const id = ++seq;
+    pending.set(id, { resolve, reject });
+    worker.postMessage({ id, ...message });
+  });
+  // a copy goes to the worker, the page keeps the file
+  const sendWav = bytes => post({ wav: bytes });
 
   return {
     start,
     crashes: () => crashes,
     request(json) {
       start();
-      const id = ++seq;
-      return new Promise((resolve, reject) => {
-        pending.set(id, { resolve, reject });
-        worker.postMessage({ id, json });
-      });
+      return post({ json });
+    },
+    // reads the chosen file in the browser and hands the bytes to the worker; answers with the engine's WavInfo as JSON
+    async openWav(input) {
+      const file = input.files && input.files[0];
+      input.value = '';
+      if (!file) return null;
+      const failed = error => JSON.stringify({ seconds: 0, channels: 0, rate: '', cut: false, error, name: file.name });
+      if (file.size > maxFileBytes) return failed('The file is larger than 20 MB.');
+      try {
+        const bytes = await file.arrayBuffer();
+        start();
+        const info = JSON.parse(await sendWav(bytes));
+        if (!info.error) wavFile = bytes;
+        return JSON.stringify({ ...info, name: file.name });
+      } catch (e) {
+        return failed(String(e && e.message || e));
+      }
     },
     // Stop: the run is lost with the worker; the next request starts a new one
     restart() {
