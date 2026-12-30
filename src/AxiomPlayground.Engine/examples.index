@@ -1801,6 +1801,105 @@ tags: frobenius, coins, number theory
 library: NumberTheory.Representations
 expect: text "43"
 mode: nb
+@ computer-science/encodings
+# Number formats
+Other bases, old numerals and what a computer really stores.
+## The same number in any base
+Forty three and three eighths has a finite expansion in base two.
+level: first
+tags: binary, base conversion, fraction
+library: NumberSystems.Conversion.PolyadicNumber
+expect: console "2B.6"
+mode: nb
+## Roman numerals
+Years in Roman letters, with one accepted spelling for each number.
+level: first
+kinds: interactive plot
+tags: roman numerals, parsing
+library: NumberSystems.Conversion.RomanNumeral
+expect: panel "year"
+mode: nb
+## Decimal digits in four bits
+Each decimal digit is stored on its own, which wastes some patterns but keeps decimals exact.
+level: further
+tags: BCD, bits, decimal
+library: NumberSystems.Conversion.BCDNumber
+expect: console "101001001000"
+mode: nb
+## What 0.1 really is
+A 32-bit floating point number holds the nearest binary fraction, not one tenth.
+level: first
+tags: floating point, rounding, bits
+library: NumberSystems.Conversion.MachineNumber, NumberSystems.Conversion.FloatFormat
+expect: text "13421773/134217728"
+mode: nb
+## Adding in two arithmetics
+In binary arithmetic 0.1 + 0.2 misses 0.3, exact fractions hit it.
+level: first
+tags: rounding error, exactness, double
+expect: console "double: False"
+mode: nb
+@ computer-science/sets
+# Sets
+Finite sets, intervals, relations and sets with degrees of membership.
+## Counting a union
+Two sets are joined, and the common element counts once.
+level: first
+tags: sets, union, cardinality
+library: Core.Expressions.Expression
+expect: console "common: 1"
+mode: nb
+## Intervals with open ends
+Union and intersection keep track of which ends belong to the set.
+level: further
+tags: intervals, open, closed
+library: Sets.IntervalAlgebra, Sets.IntervalAlgebra+Interval
+expect: console "union [0,5)"
+mode: nb
+## Remainders make classes
+Numbers with the same remainder form an equivalence relation that splits the set.
+level: advanced
+tags: relation, equivalence, classes, modulo
+expect: text "0,3,6"
+mode: nb
+## A little bit warm
+In a fuzzy set an element belongs to a degree between 0 and 1.
+level: further
+tags: fuzzy set, membership, union
+library: Sets.FuzzySet-1
+expect: console "autumn: warm or sunny 1"
+mode: nb
+@ computer-science/sorting
+# Sorting
+Sorting methods that work for any number type.
+## Sorting positions instead of values
+The order of the positions says which entry comes first, and the largest two are picked directly.
+level: first
+tags: sorting, argsort, largest
+library: Algorithms.NetworkSort
+expect: console "order: 1, 3, 0, 2"
+mode: nb
+## Sorting fractions
+Exact fractions are compared without rounding, so one third comes before one half.
+level: first
+tags: sorting, fractions, comparer
+library: Core.NumberSystems.Rational, Algorithms.NetworkSort
+expect: text "[2/7, 1/3, 1/2, 3/4]"
+mode: nb
+## Choosing a method
+Words are sorted with a named algorithm, here one that likes partly sorted input.
+level: further
+tags: sorting, algorithm, strings
+library: Algorithms.SortAlgorithm
+expect: text "[apple, date, fig, kiwi, pear]"
+mode: nb
+## Counting instead of comparing
+Small whole numbers are sorted by counting how often each one occurs.
+level: further
+tags: counting sort, distribution sort, integers
+library: Algorithms.DistributionSort
+expect: text "[18, 21, 21, 34, 34, 34, 65]"
+mode: nb
 @ geometry/shapes
 # Polygons and curves
 Polygons and curves computed exactly.
