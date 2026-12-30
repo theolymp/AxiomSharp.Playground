@@ -1527,6 +1527,140 @@ tags: quantum error correction, qubit
 library: Quantum.StabilizerCode, Quantum.PauliString
 expect: text "1"
 mode: nb
+@ physics/mechanics
+# Motion and forces
+Formulas that solve for any of their quantities, and vectors with units.
+## One formula, any unknown
+The same law gives the speed, the time or a rearranged expression, exactly.
+level: first
+tags: kinematics, formula, solve, velocity
+library: Physics.PhysicsFormulas, Physics.PhysicsFormulas+Kinematics
+expect: console "speed 11 m/s"
+mode: nb
+## Two moments for the same place
+A thrown stone passes a height twice, and both times come out exactly.
+level: first
+tags: kinematics, quadratic, two solutions
+library: Physics.PhysicsFormulas, Physics.PhysicsFormulas+Kinematics
+expect: text "[1, 2]"
+mode: nb
+## Newton with every step
+The second law is rearranged, filled in and given its unit, one line at a time.
+level: first
+kinds: steps
+tags: newton, steps, acceleration
+library: Core.Expressions.Steps, Physics.PhysicsFormulas, Physics.PhysicsFormulas+Dynamics
+expect: text "Newton"
+mode: nb
+## A throw with sliders
+Change the speed and the angle and watch the path of a ball without air.
+level: first
+kinds: interactive plot
+tags: projectile, parabola, slider, motion
+expect: panel "speed, angle"
+mode: nb
+## Speeds with units
+Kilometres per hour and minutes go in, kilometres come out, and wrong units are refused.
+level: first
+tags: units, dimensions, speed
+library: Physics.PhysicsFormulas, Physics.PhysicsFormulas+Kinematics, Units.Core.Quantity
+expect: console "36 km"
+mode: nb
+## Turning force of a wrench
+The cross product of lever arm and force gives the torque with its direction.
+level: further
+tags: torque, vector, cross product
+library: Physics.VectorQuantity, Physics.VectorLaws
+expect: text "(0, 0, 12) J"
+mode: nb
+## A charged particle in two fields
+The electric and the magnetic force on a moving charge add up as vectors.
+level: further
+tags: lorentz force, magnetic field, vector
+library: Physics.VectorLaws, Units.Core.Quantity, Physics.VectorQuantity
+expect: text "(26, 0, 0) N"
+mode: nb
+## Two cars that stick together
+Momentum is kept in a collision, the energy of motion is not.
+level: further
+tags: momentum, collision, energy
+library: Physics.VectorLaws, Units.Core.Quantity, Physics.VectorQuantity
+expect: text "(12, 6, 0) m/s"
+mode: nb
+## Is the formula dimensionally sound
+Both sides of a law must carry the same combination of mass, length and time.
+level: further
+tags: dimension, units, check
+library: Physics.PhysicsFormulas, Physics.PhysicsFormulas+WorkEnergy
+expect: console "consistent: True"
+mode: nb
+## Your own law under a root
+A formula written by hand is solved backwards, and a false root is left out.
+level: advanced
+tags: formula, roots, free fall, own law
+library: Core.Expressions.Expression, Physics.PhysicalFormula, Physics.PhysicalVariable
+expect: console "height for +14 m/s: 10"
+mode: nb
+@ physics/waves-and-heat
+# Waves, light and heat
+Laws of optics, sound and gases with exact numbers.
+## Where the image is
+A thin lens puts the picture of a near object far behind itself.
+level: first
+kinds: interactive plot
+tags: lens, optics, image distance
+library: Physics.PhysicsFormulas, Physics.PhysicsFormulas+Optics
+expect: panel "object"
+mode: nb
+## The siren that passes
+A moving source sounds higher when it comes closer and lower when it leaves.
+level: first
+tags: doppler, sound, frequency
+library: Physics.PhysicsFormulas, Physics.PhysicsFormulas+Waves
+expect: console "935/2 Hz"
+mode: nb
+## A litre of gas at rest
+The ideal gas law gives the temperature without any rounding.
+level: further
+tags: gas law, temperature, exact constants
+library: Physics.PhysicsFormulas, Physics.PhysicsFormulas+Thermodynamics, Physics.PhysicalConstants
+expect: text "272.979"
+mode: nb
+## The best a heat engine can do
+The efficiency depends only on the two temperatures.
+level: further
+kinds: interactive plot
+tags: carnot, efficiency, thermodynamics
+expect: panel "hot side"
+mode: nb
+## A pendulum needs a root
+The period contains pi and a square root, so the digits are chosen explicitly.
+level: further
+tags: pendulum, period, digits
+library: Core.Expressions.EvaluationContext, Physics.PhysicsFormulas, Physics.PhysicsFormulas+Oscillations
+expect: text "2.006409"
+mode: nb
+## The energy of one light particle
+Planck's constant is an exact number since it defines the kilogram.
+level: further
+tags: photon, planck, energy, constants
+library: Physics.PhysicsFormulas, Physics.PhysicsFormulas+Optics, Core.NumberSystems.Rational
+expect: console "h ="
+mode: nb
+## Field of two charges
+The fields of a positive and a negative charge add as vectors.
+level: advanced
+tags: coulomb, electric field, dipole
+library: Units.Core.Quantity, Physics.VectorLaws, Physics.VectorQuantity
+expect: text "1685165961/3906250000"
+mode: nb
+## Standing waves on a string
+Only whole half waves fit between the two ends of a string.
+level: first
+kinds: interactive plot
+tags: standing wave, string, modes
+expect: panel "mode"
+mode: nb
 @ data/statistics
 # Statistics
 Summaries and tests with exact values.

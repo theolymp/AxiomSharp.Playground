@@ -164,11 +164,16 @@ public sealed class ExampleSearch
     /// <summary>The topics whose words are most like the query, for a search that finds nothing.</summary>
     public IReadOnlyList<ExampleTopic> Nearest(int count = 3)
     {
-        static HashSet<string> Trigrams(string text) => Words(text).Where(w => w.Length > 1)
-            .SelectMany(w => Enumerable.Range(0, Math.Max(1, w.Length + 2 - 2)).Select(i => $" {w} ".Substring(i, 3))).ToHashSet();
-        var wanted = Trigrams(string.Join(' ', _terms.Select(t => t.Text)));
+        static HashSet<string> Trigrams(string word) => Enumerable.Range(0, word.Length).Select(i => $" {word} ".Substring(i, 3)).ToHashSet();
+        // word against word, so that a topic with many examples is not nearer only because it has more text
+        static double Alike(HashSet<string> a, HashSet<string> b) => 2.0 * a.Count(b.Contains) / (a.Count + b.Count);
+        var wanted = Words(string.Join(' ', _terms.Select(t => t.Text))).Where(w => w.Length > 1).Select(Trigrams).ToList();
         return Examples.Topics
-            .Select(t => (t, Score: Trigrams($"{t.Name} {t.Sentence} {string.Join(' ', t.Examples.SelectMany(e => e.Subjects))}").Count(wanted.Contains)))
+            .Select(t =>
+            {
+                var words = Words($"{t.Name} {t.Sentence} {string.Join(' ', t.Examples.SelectMany(e => e.Subjects))}").Where(w => w.Length > 1).Distinct().Select(Trigrams).ToList();
+                return (t, Score: wanted.Sum(w => words.Count == 0 ? 0 : words.Max(o => Alike(w, o))));
+            })
             .OrderByDescending(p => p.Score).Take(count).Select(p => p.t).ToList();
     }
 }
