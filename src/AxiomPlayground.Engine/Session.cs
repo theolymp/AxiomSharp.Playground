@@ -1,3 +1,6 @@
+using System.Globalization;
+using AxiomSharp.Audio;
+
 namespace AxiomPlayground.Engine;
 
 /// <summary>
@@ -15,12 +18,58 @@ public sealed class PlaygroundSession
     /// <summary>Adds one file of the documentation index (see <see cref="DocBuilder"/>).</summary>
     public void AddDocs(string json) => _docs.Add(json);
 
-    /// <summary>Opens a WAV file for the cells; a file that cannot be read leaves the one before in place.</summary>
-    public WavInfo OpenWav(byte[] bytes)
+    // the content of the file cells by cell id
+    private readonly Dictionary<string, (object Content, bool Cut, bool Decoded)> _files = new(StringComparer.Ordinal);
+
+    /// <summary>
+    /// Gives the file cell <paramref name="id"/> its content; a file that cannot be read leaves the one before in place.
+    /// <paramref name="decoded"/> says that the browser turned another format into the WAV bytes.
+    /// </summary>
+    public OpenedFile OpenFile(string id, string fileName, byte[] bytes, bool decoded = false)
     {
-        var (audio, info) = Sound.Open(bytes);
-        if (audio is not null) _runner.Wav = audio;
-        return info;
+        var (content, cut, error) = Files.Read(decoded ? "decoded.wav" : fileName, bytes);
+        if (content is not null) _files[id] = (content, cut, decoded);
+        return new OpenedFile(error);
+    }
+
+    // a file cell "runs" by handing its content to the cells below
+    private CellResult RunFile(string id, FileCell cell)
+    {
+        static CellResult Failed(string why) => new(null, null, "", [why], TimeSpan.Zero);
+        var (content, cut, decoded) = _files.GetValueOrDefault(id);
+        if (cell is { IsSample: true, From: SampleSound.Generated }) content = SampleSound.Synthesize();
+        if (content is null || content is Dataset != cell.IsData)
+            return Failed(cell.IsSample ? "This sound is not loaded yet." : $"Open the file {cell.From} again: it stays on your device and is not part of a link.");
+        var values = new Dictionary<string, object?>(StringComparer.Ordinal) { [cell.Name] = content };
+        Picture? picture = null;
+        string text, type, preview = "";
+        if (content is AudioBuffer<double> audio)
+        {
+            (values["audio"], values["wav"]) = (audio, audio);
+            text = string.Create(CultureInfo.InvariantCulture, $"{audio.Duration.ToDouble():0.##} s, {audio.Channels} {(audio.Channels == 1 ? "channel" : "channels")}, {audio.SampleRate} Hz");
+            if (cut) text += $" (cut to the first {Sound.KeptSeconds} s)";
+            if (decoded) text += "; decoded by the browser, which may have resampled it";
+            type = "AudioBuffer<Double>";
+            try { picture = NotebookHelpers.Listen(audio); }
+            catch (PlainMessageException ex) { preview = ex.Message; }
+        }
+        else
+        {
+            var table = (Dataset)content;
+            values["data"] = table;
+            text = $"{table.Rows} {(table.Rows == 1 ? "row" : "rows")}, {table.Columns.Count} {(table.Columns.Count == 1 ? "column" : "columns")}";
+            type = nameof(Dataset);
+            var shown = table.Columns.Take(8).Select(c => c.Take(5).Select(v => v.ToDouble().ToString("G6", CultureInfo.InvariantCulture)).Prepend(c.Name).ToList()).ToList();
+            var widths = shown.Select(c => c.Max(v => v.Length)).ToList();
+            preview = string.Join("\n", Enumerable.Range(0, shown[0].Count).Select(r => string.Join("  ", shown.Select((c, i) => c[r].PadLeft(widths[i])))));
+            if (table.Rows > 5 || table.Columns.Count > 8) preview += "\n...";
+        }
+        return new CellResult(null, text, preview, [], TimeSpan.Zero)
+        {
+            Picture = picture,
+            Values = values,
+            Symbols = [new NotebookSymbol(cell.Name, SymbolKind.Variable, type, text, null, 0)],
+        };
     }
 
     /// <summary>A language request. It reads the results of the cells above and changes nothing.</summary>
@@ -35,6 +84,8 @@ public sealed class PlaygroundSession
         {
             "complete" => new AssistDto(Completion: service.Complete(code, request.Position, above)),
             "signature" => new AssistDto(Signatures: service.Signatures(code, request.Position, above)),
+            "colors" => new AssistDto(Colors: service.Colors(code, above)),
+            "members" => new AssistDto(Members: service.Members(code, request.Position, above)),
             _ => new AssistDto(Info: service.Describe(code, request.Position, above)),
         };
     }
@@ -43,17 +94,37 @@ public sealed class PlaygroundSession
     /// Runs one cell. <paramref name="order"/> is the notebook order of all cell ids; the cells above <paramref name="id"/>
     /// are the ones whose results the cell sees. Cells that left the notebook are forgotten.
     /// </summary>
-    public async Task<CellResult> RunCellAsync(string id, string code, IReadOnlyList<string> order)
+    public async Task<CellResult> RunCellAsync(string id, string code, IReadOnlyList<string> order, IReadOnlyDictionary<string, double>? controls = null)
     {
         ArgumentNullException.ThrowIfNull(id);
         ArgumentNullException.ThrowIfNull(order);
         _order = order.ToList();
-        foreach (var gone in _results.Keys.Where(k => !_order.Contains(k)).ToList()) _results.Remove(gone);
+        foreach (var gone in _results.Keys.Where(k => !_order.Contains(k)).ToList())
+        {
+            _results.Remove(gone);
+            _files.Remove(gone);
+        }
+        if (FileCell.Parse(code) is { } file) return _results[id] = RunFile(id, file);
         int index = _order.IndexOf(id);
         var above = (index < 0 ? _order : _order.Take(index)).Select(i => _results.GetValueOrDefault(i)).ToList();
-        var result = await _runner.RunAsync(code, above, new RunBudget(CancellationToken.None));
+        _runner.ControlStates = controls;
+        // from the results, not the opened files: a computed sound has none
+        TimeSpan? limit = above.Any(r => r?.Values.Any(v => v.Value is AudioBuffer<double>) == true) ? RunBudget.SoundLimit : null;
+        var result = await _runner.RunAsync(code, above, new RunBudget(CancellationToken.None, limit));
         _results[id] = result;
         return result;
+    }
+
+    /// <summary>
+    /// The live result of a cell at other control values, under its own time budget; null when the engine holds no panel for
+    /// the cell (not run since the engine started).
+    /// </summary>
+    public LiveOutput? Live(string id, IReadOnlyDictionary<string, double> values, TimeSpan? limit = null)
+    {
+        if (_results.GetValueOrDefault(id)?.Live is not { } live) return null;
+        NotebookHelpers.Budget = new RunBudget(CancellationToken.None, limit);
+        try { return live.Evaluate(values); }
+        finally { NotebookHelpers.Budget = null; }
     }
 
     /// <summary>A formula-line query in which the symbols of the cells (last successful runs) stand for their values.</summary>

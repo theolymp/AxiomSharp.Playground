@@ -6,11 +6,18 @@
         @if (Busy) { <button class="btn small" @onclick="() => OnStop.InvokeAsync()" title="Cancels at the next safe point">Stop</button> }
         <button class="btn small" @onclick="() => OnRemove.InvokeAsync()" title="Remove this cell">Remove</button>
     </div>
-    <CodeEditor Value="@Source" ValueChanged="SourceChanged" OnRun="RunFromEditorAsync" Assistant="Assistant" Label="@($"Code of cell {Index}")" />
+    <CodeEditor Value="@Source" ValueChanged="SourceChanged" OnRun="RunFromEditorAsync" Assistant="Assistant" OnTry="OnTry" Label="@($"Code of cell {Index}")" />
     @if (Result is not null)
     {
         <div class="cell-out">
-            @if (!Result.Succeeded)
+            @if (!Result.Succeeded && Needs(Result) is { } data)
+            {
+                <div class="needs">
+                    <p>@(data ? "This cell needs data." : "This cell needs a sound.")</p>
+                    <SourcePicker Data="data" OnSample="key => OnSample.InvokeAsync(key)" OnFiles="files => OnFiles.InvokeAsync(files)" />
+                </div>
+            }
+            else if (!Result.Succeeded)
             {
                 <pre class="err">@string.Join("\n", Result.Errors)</pre>
             }
@@ -20,7 +27,11 @@
                 {
                     <pre class="console">@Result.Console</pre>
                 }
-                @if (Result.Picture is not null)
+                @if (Result.Picture?.Panel is { } panel)
+                {
+                    <ControlPanel @key="panel" View="panel" CellId="@Id" OnStop="OnStop" />
+                }
+                else if (Result.Picture is not null)
                 {
                     <PictureView Picture="Result.Picture" />
                 }
@@ -55,15 +66,26 @@
 
 @code {
     [Parameter] public int Index { get; set; }
+    [Parameter] public string Id { get; set; } = "";
     [Parameter] public string Source { get; set; } = "";
     [Parameter] public EventCallback<string> SourceChanged { get; set; }
     [Parameter] public EventCallback OnRemove { get; set; }
     [Parameter] public EventCallback OnStop { get; set; }
     [Parameter] public EventCallback OnRun { get; set; }
+    [Parameter] public EventCallback<string> OnTry { get; set; }
     [Parameter] public CellResult? Result { get; set; }
     [Parameter] public bool Busy { get; set; }
 
     [Parameter] public Func<string, string, int, Task<string?>>? Assistant { get; set; }
+
+    /// <summary>A supplied sound chosen for this cell, or files of the user: they become cells above it.</summary>
+    [Parameter] public EventCallback<string> OnSample { get; set; }
+    [Parameter] public EventCallback<FileRef[]> OnFiles { get; set; }
+
+    // whether the cell stopped for lack of a file: false a sound, true a table, null something else
+    private static bool? Needs(CellResult result) =>
+        result.Errors.Any(e => e.Contains(NotebookHelpers.NeedsSound)) ? false
+        : result.Errors.Any(e => e.Contains(NotebookHelpers.NeedsData)) ? true : null;
 
     private Task RunAsync() => OnRun.InvokeAsync();
 

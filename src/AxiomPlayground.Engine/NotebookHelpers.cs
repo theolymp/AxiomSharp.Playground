@@ -38,6 +38,33 @@ public static class NotebookHelpers
     public static Picture StepPlot(TransferFunction g, double until = 10) => Plots.StepResponse(g, until);
 
     /// <summary>
+    /// Unit step response of a sampled system, run as its difference equation in floating point; fast enough to follow a
+    /// knob: <c>StepPlot(g.Tustin(new Rational(1, 50)), 8)</c>.
+    /// </summary>
+    public static Picture StepPlot(DiscreteTransferFunction g, double until = 10)
+    {
+        ArgumentNullException.ThrowIfNull(g);
+        double period = g.SampleTime.ToDouble(), count = Math.Floor(until / period) + 1;
+        if (!(until > 0 && count <= 5000)) throw new PlainMessageException("Between 1 and 5000 samples can be drawn.");
+        if (!g.IsProper) throw new PlainMessageException("The system needs a numerator of no higher degree than its denominator.");
+        // coefficients by powers of z^-1
+        var leading = g.Denominator.Degree;
+        double[] a = [.. Enumerable.Range(0, leading + 1).Select(k => (g.Denominator[leading - k] / g.Denominator[leading]).ToDouble())];
+        double[] b = [.. Enumerable.Range(0, leading + 1).Select(k => (g.Numerator[leading - k] / g.Denominator[leading]).ToDouble())];
+        var y = new double[(int)count];
+        for (int n = 0; n < y.Length; n++)
+            for (int k = 0; k <= leading && k <= n; k++)
+                y[n] += b[k] - (k > 0 ? a[k] * y[n - k] : 0);
+        double At(double t)
+        {
+            double at = Math.Clamp(t / period, 0, y.Length - 1);
+            int i = Math.Min((int)at, y.Length - 2);
+            return i < 0 ? y[0] : y[i] + (at - i) * (y[i + 1] - y[i]);
+        }
+        return new Picture(SvgPlot.Render([new Curve("y", At)], 0, until, height: 300, title: "step response y(t)"));
+    }
+
+    /// <summary>
     /// Slope field of <c>y' = f(x, y)</c> with numerical solution curves through the given points:
     /// <c>SlopeField(x - y, [(0, 1), (0, -2)])</c>.
     /// </summary>
@@ -62,12 +89,85 @@ public static class NotebookHelpers
     public static Picture SpectrumPlot(PowerSpectrum spectrum, params (double Frequency, string Name)[] peaks)
         => SignalPictures.Spectrum([("spectrum", spectrum)], peaks);
 
-    /// <summary>Sampled signals over time in seconds.</summary>
-    public static Picture WaveformPlot(double sampleRate, params (string Label, double[] Samples)[] signals)
-        => SignalPictures.Waveform(sampleRate, signals);
+    /// <summary>The spectrum of a sound, mixed to one channel: <c>SpectrumPlot(audio)</c>.</summary>
+    public static Picture SpectrumPlot(AudioBuffer<double> audio, params (double Frequency, string Name)[] peaks)
+        => SignalPictures.Spectrum([("spectrum", SpectrumOf(audio, -1))], peaks);
 
-    /// <summary>Level over time and frequency: Hann windows of <paramref name="window"/> samples, 60 dB of range.</summary>
-    public static Picture SpectrogramPlot(double[] x, double sampleRate, int window = 256) => SignalPictures.Spectrogram(x, sampleRate, window);
+    /// <summary>The spectrum of one channel of a sound, counted from 0.</summary>
+    public static Picture SpectrumPlot(AudioBuffer<double> audio, int channel, params (double Frequency, string Name)[] peaks)
+        => SignalPictures.Spectrum([("spectrum", SpectrumOf(audio, channel))], peaks);
+
+    /// <summary>The spectra of several sounds: <c>SpectrumPlot(("before", audio), ("after", filtered))</c>.</summary>
+    public static Picture SpectrumPlot(params (string Label, AudioBuffer<double> Audio)[] sounds)
+        => SignalPictures.Spectrum([.. sounds.Select(s => (s.Label, SpectrumOf(s.Audio, -1)))], []);
+
+    /// <summary>Sampled signals over time in seconds.</summary>
+    public static Picture WaveformPlot(double sampleRate, params (string Label, IEnumerable<double> Samples)[] signals)
+        => SignalPictures.Waveform(sampleRate, [.. signals.Select(s => (s.Label, s.Samples.ToArray()))]);
+
+    /// <summary>A sound over time: all channels, or the one given, counted from 0. <c>WaveformPlot(audio)</c></summary>
+    public static Picture WaveformPlot(AudioBuffer<double> audio, int channel = -1)
+    {
+        ArgumentNullException.ThrowIfNull(audio);
+        var shown = channel < 0 ? Enumerable.Range(0, audio.Channels) : [channel];
+        return SignalPictures.Waveform(audio.SampleRate.ToDouble(),
+            [.. shown.Select(c => (audio.Channels == 1 ? "sound" : $"channel {c}", Samples(audio, c)))]);
+    }
+
+    /// <summary>Several sounds of the same rate over time, each mixed to one channel.</summary>
+    public static Picture WaveformPlot(params (string Label, AudioBuffer<double> Audio)[] sounds)
+    {
+        if (sounds.Length == 0) throw new PlainMessageException("The signal is empty; there is nothing to draw.");
+        if (sounds.Any(s => s.Audio.SampleRate != sounds[0].Audio.SampleRate))
+            throw new PlainMessageException("The sounds must have the same sample rate to share one time axis.");
+        return SignalPictures.Waveform(sounds[0].Audio.SampleRate.ToDouble(), [.. sounds.Select(s => (s.Label, Samples(s.Audio, -1)))]);
+    }
+
+    /// <summary>
+    /// Level over time and frequency of a sound, mixed to one channel: <c>SpectrogramPlot(audio)</c>. The Hann window is
+    /// chosen from length and rate unless <paramref name="window"/> gives its number of samples; 60 dB of range.
+    /// </summary>
+    public static Picture SpectrogramPlot(AudioBuffer<double> audio, int window = 0, int channel = -1, bool logFrequency = false)
+    {
+        ArgumentNullException.ThrowIfNull(audio);
+        return SignalPictures.Spectrogram(Samples(audio, channel), audio.SampleRate.ToDouble(), window, logFrequency);
+    }
+
+    /// <summary>Level over time and frequency of samples taken <paramref name="sampleRate"/> times a second.</summary>
+    public static Picture SpectrogramPlot(IEnumerable<double> x, double sampleRate, int window = 0, bool logFrequency = false)
+    {
+        ArgumentNullException.ThrowIfNull(x);
+        return SignalPictures.Spectrogram(x as double[] ?? [.. x], sampleRate, window, logFrequency);
+    }
+
+    // one channel as an array, or the mean of all for a negative channel
+    private static double[] Samples(AudioBuffer<double> audio, int channel)
+    {
+        ArgumentNullException.ThrowIfNull(audio);
+        if (channel >= audio.Channels)
+            throw new PlainMessageException($"There is no channel {channel}: the sound has {audio.Channels}, counted from 0.");
+        if (channel >= 0) return audio[channel].ToArray();
+        var mono = new double[audio.Frames];
+        for (int c = 0; c < audio.Channels; c++)
+        {
+            var samples = audio[c];
+            for (int i = 0; i < mono.Length; i++) mono[i] += samples[i] / audio.Channels;
+        }
+        return mono;
+    }
+
+    private static PowerSpectrum SpectrumOf(AudioBuffer<double> audio, int channel)
+    {
+        var x = Samples(audio, channel);
+        SignalPictures.RequireFinite(x);
+        if (x.Length < 4) throw new PlainMessageException("The signal is too short for a spectrum.");
+        CheckBudget();
+        double rate = audio.SampleRate.ToDouble();
+        // a short sound as a whole, a long one as the average over overlapping segments
+        return x.Length <= 16384
+            ? SpectralEstimation.Periodogram(x, rate, WindowType.Hann)
+            : SpectralEstimation.Welch(x, 8192, 0.5, rate, WindowType.Hann);
+    }
 
     /// <summary>Poles (crosses) and zeros (circles) of a digital filter with the unit circle.</summary>
     public static Picture PoleZeroPlot(DigitalFilter filter) => SignalPictures.PoleZero(filter);
@@ -93,18 +193,46 @@ public static class NotebookHelpers
         Clips: pictures.Any(p => p.Clips is not null) ? [.. pictures.SelectMany(p => p.Clips ?? [])] : null,
         Notes: pictures.Any(p => p.Notes is not null) ? [.. pictures.SelectMany(p => p.Notes ?? [])] : null);
 
-    /// <summary>The WAV file opened in the notebook. It stays on the device.</summary>
-    public static AudioBuffer<double> wav => OpenedWav
-        ?? throw new PlainMessageException("This cell uses wav: open a WAV file in the notebook first (button \"Open a WAV file\"). The file stays on your device.");
+    /// <summary>The message of a cell that uses <c>audio</c> or <c>wav</c> with no sound cell above; the page offers sounds then.</summary>
+    public const string NeedsSound = "This cell needs a sound: add one above it (Add, then Sound or data).";
 
-    /// <summary>The opened file of the running cell, if there is one.</summary>
-    internal static AudioBuffer<double>? OpenedWav { get; set; }
+    /// <summary>The same for <c>data</c>.</summary>
+    public const string NeedsData = "This cell needs data: add a table above it (Add, then Sound or data).";
+
+    /// <summary>The sound of the nearest file cell above; this member only speaks up when there is none.</summary>
+    public static AudioBuffer<double> audio => throw new PlainMessageException(NeedsSound);
+
+    /// <summary>The older name of <see cref="audio"/>.</summary>
+    public static AudioBuffer<double> wav => throw new PlainMessageException(NeedsSound);
+
+    /// <summary>The table of the nearest file cell above.</summary>
+    public static Dataset data => throw new PlainMessageException(NeedsData);
+
+    /// <summary>Every column of a table over the first one, as points: <c>DataPlot(data)</c>.</summary>
+    public static Picture DataPlot(Dataset table)
+    {
+        ArgumentNullException.ThrowIfNull(table);
+        if (table.Columns.Count == 1) return SignalPictures.Points("values over row",
+            [(table[0].Name, [.. table[0].Doubles.Select((v, i) => ((double)i, v))])]);
+        return SignalPictures.Points($"{(table.Columns.Count == 2 ? table[1].Name : "values")} over {table[0].Name}",
+            [.. table.Columns.Skip(1).Select(c => (c.Name, table[0].Doubles.Zip(c.Doubles).ToArray()))]);
+    }
+
+    /// <summary>Points of one column over another: <c>DataPlot(data["time"], data["height"])</c>.</summary>
+    public static Picture DataPlot(Series x, Series y)
+    {
+        ArgumentNullException.ThrowIfNull(x);
+        ArgumentNullException.ThrowIfNull(y);
+        if (x.Count != y.Count) throw new PlainMessageException("Both columns must have the same number of rows.");
+        return SignalPictures.Points($"{y.Name} over {x.Name}", [(y.Name, x.Doubles.Zip(y.Doubles).ToArray())]);
+    }
 
     /// <summary>A player with the waveform; at most 10 s, 2 channels and 48 kHz, never normalised: <c>Listen(wav)</c>.</summary>
     public static Picture Listen(AudioBuffer<double> audio) => new("", Clips: [Sound.Clip("sound", audio)]);
 
     /// <summary>A player for one channel of samples: <c>Listen(samples, 8000)</c>.</summary>
-    public static Picture Listen(double[] samples, int rate) => Listen(AudioBuffer<double>.Mono(rate, samples));
+    public static Picture Listen(IEnumerable<double> samples, int rate)
+        => Listen(AudioBuffer<double>.Mono(rate, samples as double[] ?? [.. samples]));
 
     /// <summary>Several players below each other: <c>Compare(("before", a), ("after", b))</c>.</summary>
     public static Picture Compare(params (string Label, AudioBuffer<double> Audio)[] sounds)
@@ -121,6 +249,83 @@ public static class NotebookHelpers
     /// </summary>
     public static Picture SliderResponse(EqualizerBand band, params (VariableExpression Letter, double Value, double Min, double Max)[] sliders)
         => SliderPlots.Response(band, sliders);
+
+    /// <summary>A fast floating-point function of an expression in one variable, for drawing: <c>Numeric(f, x)(0.5)</c>.</summary>
+    public static Func<double, double> Numeric(Expression f, VariableExpression variable) => DoubleEvaluator.Compile(f, variable.Name);
+
+    /// <summary>A rotary knob: <c>var f = Knob("cut-off", 20, 20000, 1000, unit: "Hz", log: true);</c></summary>
+    public static PanelControl Knob(string name, double min, double max, double start, string? unit = null, bool log = false, double step = 0)
+        => Range("knob", name, min, max, start, unit, log, step);
+
+    /// <summary>A slider with the same arguments as <see cref="Knob"/>.</summary>
+    public static PanelControl Slider(string name, double min, double max, double start, string? unit = null, bool log = false, double step = 0)
+        => Range("slider", name, min, max, start, unit, log, step);
+
+    /// <summary>An on-off switch: <c>v.On(s)</c> reads it.</summary>
+    public static PanelControl Switch(string name, bool start = false)
+        => Set(new PanelControl("switch", name, start ? 1 : 0, start ? 1 : 0, 0, 1, false, null, null, 1));
+
+    /// <summary>One of several words, the first one at the start: <c>v.Option(c)</c> reads it.</summary>
+    public static PanelControl Choice(string name, params string[] options)
+        => options.Length is >= 2 and <= 8
+            ? Set(new PanelControl("choice", name, 0, 0, 0, options.Length - 1, false, null, options, 1))
+            : throw new PlainMessageException("A choice takes two to eight options.");
+
+    /// <summary>
+    /// A result that is computed again while the controls move: <c>Live([a, b], v => v[a] * v[b])</c>. The result may be
+    /// anything a cell can show.
+    /// </summary>
+    public static LiveCell Live(PanelControl[] controls, Func<ControlValues, object?> compute) => new(controls, compute);
+
+    /// <summary>A live result with one control.</summary>
+    public static LiveCell Live(PanelControl control, Func<ControlValues, object?> compute) => new([control], compute);
+
+    /// <summary>
+    /// Plays a sound in a loop through filters that follow the controls:
+    /// <c>Rack(wav, [f], v => [EqualizerBand.LowPass(v.Exact(f))])</c>. The library computes the coefficients, the page runs
+    /// them.
+    /// </summary>
+    public static LiveCell Rack(AudioBuffer<double> source, PanelControl[] controls, Func<ControlValues, RackStage[]> chain)
+    {
+        ArgumentNullException.ThrowIfNull(chain);
+        var clip = Sound.Clip("source", source);
+        var rate = source.SampleRate.IsInteger && source.SampleRate <= Sound.PlayRate ? (int)source.SampleRate.Numerator : Sound.PlayRate;
+        return new LiveCell(controls, v => chain(v))
+        {
+            Source = new RackSource(clip.Wav, rate, [.. clip.Notes.Where(n => n.StartsWith("Cut", StringComparison.Ordinal) || n.StartsWith("Resampled", StringComparison.Ordinal))]),
+        };
+    }
+
+    /// <summary>A rack with one control.</summary>
+    public static LiveCell Rack(AudioBuffer<double> source, PanelControl control, Func<ControlValues, RackStage[]> chain)
+        => Rack(source, [control], chain);
+
+    /// <summary>A rack stage that amplifies by so many decibels.</summary>
+    public static RackStage Gain(double decibels) => RackStage.Amplify(decibels);
+
+    /// <summary>A rack stage that adds the sound again, <paramref name="seconds"/> later, fed back into itself.</summary>
+    public static RackStage Delay(double seconds, double feedback = 0, double mix = 0.5) => RackStage.Echo(seconds, feedback, mix);
+
+    private static PanelControl Range(string kind, string name, double min, double max, double start, string? unit, bool log, double step)
+    {
+        if (!(double.IsFinite(min) && double.IsFinite(max) && min < max && start >= min && start <= max))
+            throw new PlainMessageException($"The {kind} {name} needs a start value between its ends.");
+        if (log && !(min > 0)) throw new PlainMessageException($"The {kind} {name} needs positive ends for a logarithmic scale.");
+        if (!(step >= 0) || !double.IsFinite(step)) throw new PlainMessageException($"The {kind} {name} needs a step that is not negative.");
+        if (step == 0)
+        {
+            // a round step of at most a 500th of the range
+            double raw = (max - min) / 500, size = Math.Pow(10, Math.Floor(Math.Log10(raw)));
+            step = raw / size >= 5 ? 5 * size : raw / size >= 2 ? 2 * size : size;
+        }
+        return Set(new PanelControl(kind, name, start, start, min, max, log, unit, null, step));
+    }
+
+    private static PanelControl Set(PanelControl control)
+        => ControlStates?.TryGetValue(control.Name, out var value) == true ? control.At(value) : control;
+
+    /// <summary>Positions of the controls of the running cell, by name (from the page or a shared link).</summary>
+    internal static IReadOnlyDictionary<string, double>? ControlStates { get; set; }
 
     public static readonly List<(string Name, object? Value)> Captured = [];
 

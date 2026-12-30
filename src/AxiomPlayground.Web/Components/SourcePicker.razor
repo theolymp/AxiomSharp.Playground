@@ -1,0 +1,43 @@
+@using AxiomSharp.Audio
+@using AxiomSharp.Streaming
+@inject IJSRuntime Js
+
+@* where the content of a file cell comes from: a supplied sound, or a file of the user *@
+<div class="picker">
+    @if (!Data)
+    {
+        <ul>
+            @foreach (var sample in SampleSound.All)
+            {
+                <li>
+                    <button class="btn small play" type="button" @onclick="() => Play(sample)" aria-label="@($"Play or stop: {sample.Title}")" title="Play or stop">&#9654;</button>
+                    <button class="btn small choose" type="button" @onclick="() => OnSample.InvokeAsync(sample.Key)">@sample.Title</button>
+                </li>
+            }
+        </ul>
+    }
+    <label class="btn small file">
+        From your device
+        <input type="file" multiple accept="@(Data ? ".csv,.txt,.tsv,.dat,text/csv,text/plain" : "audio/*,.wav,.aif,.aiff,.mp3,.ogg,.flac,.m4a,.csv,.txt,.tsv,.dat")" @ref="_input" @onchange="ChooseAsync" />
+    </label>
+</div>
+
+@code {
+    /// <summary>Only tables are asked for.</summary>
+    [Parameter] public bool Data { get; set; }
+    [Parameter] public EventCallback<string> OnSample { get; set; }
+    [Parameter] public EventCallback<FileRef[]> OnFiles { get; set; }
+
+    private ElementReference _input;
+    private static string? _tones;
+
+    private async Task ChooseAsync()
+    {
+        var files = await Js.InvokeAsync<FileRef[]>("axiomFiles.take", _input);
+        if (files.Length > 0) await OnFiles.InvokeAsync(files);
+    }
+
+    private ValueTask Play(SampleSound sample) => Js.InvokeVoidAsync("axiomFiles.preview",
+        sample.File is { } file ? "sounds/" + file
+        : _tones ??= "data:audio/wav;base64," + Convert.ToBase64String(Wav.ToBytes(SampleSound.Synthesize(), SampleFormat.Int16)));
+}

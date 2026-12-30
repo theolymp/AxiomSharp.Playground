@@ -155,7 +155,9 @@
   // drawn inside the frame; changed() is told about every move so that linked drawings and the readout can follow.
   function pane(parent, o) {
     const clip = "live-clip-" + ++count;
-    const margin = { l: 48, r: 12, t: o.title ? 20 : 10, b: 24 };
+    // a title "A over B" names the axes and is written there; any other title stands above the plot
+    const axes = o.title && o.title.includes(" over ") ? o.title.split(" over ") : null;
+    const margin = { l: axes ? 64 : 48, r: 12, t: o.title && !axes ? 20 : 10, b: axes ? 40 : 24 };
     const self = { view: null, cursor: null };
     let size = { w: 640, h: 380 };
     const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
@@ -183,12 +185,16 @@
       const right = size.w - margin.r, bottom = size.h - margin.b;
       let s = `<rect x="${margin.l}" y="${margin.t}" width="${right - margin.l}" height="${bottom - margin.t}" class="plot-frame"/>`;
       const xTicks = o.xTicks ? o.xTicks(v, w) : ticks(v.x0, v.x1, Math.max(3, Math.round(w / 80))).map((t) => [t, num(t)]);
-      for (const [t, text] of xTicks) s += line(sx(t), margin.t, sx(t), bottom, "plot-grid") + tick(sx(t), bottom + 16, "middle", text);
+      for (const [t, text] of xTicks) s += line(sx(t), margin.t, sx(t), bottom, "plot-grid") + (sx(t) > size.w - 20 ? tick(size.w - 1, bottom + 16, "end", text) : tick(sx(t), bottom + 16, "middle", text));
       for (const t of o.yTicks ? o.yTicks(v) : ticks(v.y0, v.y1, 6))
         s += line(margin.l, sy(t), right, sy(t), "plot-grid") + tick(margin.l - 6, sy(t) + 4, "end", num(t));
       if (!o.xTicks && v.x0 < 0 && v.x1 > 0) s += line(sx(0), margin.t, sx(0), bottom, "plot-axis");
       if (v.y0 < 0 && v.y1 > 0) s += line(margin.l, sy(0), right, sy(0), "plot-axis");
-      if (o.title) s += `<text x="${right - 4}" y="${margin.t - 6}" class="plot-title" style="font-size:12px" text-anchor="end">${o.title}</text>`;
+      if (axes) {
+        const mid = (margin.t + bottom) / 2;
+        s += `<text x="13" y="${mid}" transform="rotate(-90 13 ${mid})" class="plot-title" style="font-size:12px" text-anchor="middle">${axes[0]}</text>`
+          + `<text x="${(margin.l + right) / 2}" y="${bottom + 34}" class="plot-title" style="font-size:12px" text-anchor="middle">${axes[1]}</text>`;
+      } else if (o.title) s += `<text x="${margin.l}" y="${margin.t - 6}" class="plot-title" style="font-size:12px">${o.title}</text>`;
       s += `<clipPath id="${clip}"><rect x="${margin.l}" y="${margin.t}" width="${right - margin.l}" height="${bottom - margin.t}"/></clipPath><g clip-path="url(#${clip})">`;
       const g = { view: v, size, sx, sy };
       s += o.content(g);

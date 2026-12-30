@@ -12,7 +12,7 @@ const ready = (async () => {
 let queue = ready;
 
 // the documentation index (docs/index.json lists the files), loaded by the warm-up or before the first language request
-const languageOps = ['complete', 'signature', 'info', 'doc'];
+const languageOps = ['complete', 'signature', 'info', 'doc', 'members', 'colors'];
 let docFiles = null; // the files not added yet
 async function loadDocFile(host) {
     const read = async file => {
@@ -59,12 +59,12 @@ const failure = text => JSON.stringify({ op: 'error', id: null, cell: null, quer
 ready.then(warmLater, error => postMessage({ type: 'failed', text: 'The engine did not start: ' + (error && error.message || error) }));
 
 onmessage = event => {
-    const { id, json, wav } = event.data;
+    const { id, json, file } = event.data;
     waiting++;
     queue = queue.then(async host => {
         let reply;
         try {
-            if (wav) reply = host.OpenWav(new Uint8Array(wav));
+            if (file) reply = host.OpenFile(file.cell, file.name, new Uint8Array(file.bytes), file.decoded);
             else {
                 if (languageOps.includes(JSON.parse(json).op)) await loadDocs(host);
                 reply = await host.Handle(json);

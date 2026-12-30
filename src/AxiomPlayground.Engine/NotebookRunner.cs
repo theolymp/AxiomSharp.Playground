@@ -28,6 +28,9 @@ public sealed record CellResult(string? Latex, string? Text, string Console, IRe
     /// <summary>Typst source of a typeset value, where the library can write one.</summary>
     public string? Typst { get; init; }
 
+    /// <summary>The computation behind a panel with controls.</summary>
+    internal LiveCell? Live { get; init; }
+
     /// <summary>Top-level variables and local functions the cell defines, with the values they had at the end of the cell.</summary>
     public IReadOnlyList<NotebookSymbol> Symbols { get; init; } = [];
 
@@ -69,8 +72,8 @@ public sealed class NotebookRunner
         "AxiomSharp.GraphTheory", "AxiomSharp.Combinatorics", "AxiomSharp.Geometry", "AxiomSharp.NumberTheory", "AxiomSharp.Quantum", "AxiomSharp.Optimization",
     ];
 
-    /// <summary>The opened WAV file the cells see as <c>wav</c>; null while there is none.</summary>
-    public AxiomSharp.Audio.AudioBuffer<double>? Wav { get; set; }
+    /// <summary>Positions of the controls for the next run, by name.</summary>
+    public IReadOnlyDictionary<string, double>? ControlStates { get; set; }
 
     private static IReadOnlyList<MetadataReference>? _references;
     private static readonly object Gate = new();
@@ -82,7 +85,6 @@ public sealed class NotebookRunner
     /// </summary>
     public CellResult Run(string code, IEnumerable<CellResult?>? above = null)
     {
-        NotebookHelpers.OpenedWav = Wav;
         var prepared = Prepare(code, above, out var failure);
         return failure ?? Execute(prepared!);
     }
@@ -102,7 +104,6 @@ public sealed class NotebookRunner
         await Task.Delay(1);
         if (budget.Stopped is { } beforeRun) return Stopped(beforeRun, budget);
         NotebookHelpers.Budget = budget;
-        NotebookHelpers.OpenedWav = Wav;
         try
         {
             var result = Execute(prepared!);
@@ -199,7 +200,7 @@ public sealed class NotebookRunner
         }
     }
 
-    private static CellResult Execute(Prepared p)
+    private CellResult Execute(Prepared p)
     {
         var (assemblyBytes, started, functions, inherited) = (p.Bytes, p.Started, p.Functions, p.Inherited);
         var writer = new StringWriter();
@@ -210,6 +211,7 @@ public sealed class NotebookRunner
             Console.SetOut(writer);
             NotebookHelpers.Captured.Clear();
             NotebookHelpers.Scope = inherited.Values;
+            NotebookHelpers.ControlStates = ControlStates;
             var assembly = Assembly.Load(assemblyBytes);
             value = assembly.GetType("__Cell")!.GetMethod("__Run")!.Invoke(null, null);
         }
@@ -237,13 +239,16 @@ public sealed class NotebookRunner
         }
         var (latex, text) = Describe(value);
         Picture? picture;
-        try { picture = Draw(value); }
+        var live = value as LiveCell;
+        if (live is not null) (latex, text) = (null, null);
+        try { picture = live is not null ? live.Show() : Draw(value); }
         catch (Exception ex) { return new CellResult(null, null, writer.ToString(), [Message(ex)], DateTime.UtcNow - started); }
         ExprNode? tree = value is Expression expr and not (AxiomSharp.LinearAlgebra.Matrix or AxiomSharp.LinearAlgebra.Vector) ? ExprTree.Build(expr) : null;
         return new CellResult(latex, text, writer.ToString(), [], DateTime.UtcNow - started, tree)
         {
             Steps = steps,
             Picture = picture,
+            Live = live,
             Typst = picture is null ? TypstSource.Of(value, latex) : null,
             Symbols = [.. NotebookHelpers.Captured.Select(c => Symbol(c.Name, c.Value)), .. functions.Select(f => f.Symbol)],
             Values = NotebookHelpers.Captured.Where(c => c.Value is not null && SpellableTypeName(c.Value.GetType()) is not null)
@@ -252,10 +257,10 @@ public sealed class NotebookRunner
         };
     }
 
-    private static string Message(Exception ex) => ex is PlainMessageException ? ex.Message : $"{ex.GetType().Name}: {ex.Message}";
+    internal static string Message(Exception ex) => ex is PlainMessageException ? ex.Message : $"{ex.GetType().Name}: {ex.Message}";
 
     // listed by type: a lookup of ToSvg/ToTypst by reflection would not survive trimming
-    private static Picture? Draw(object? value) => value switch
+    internal static Picture? Draw(object? value) => value switch
     {
         AxiomSharp.Logic.KarnaughMap map => new(map.ToSvg(), map.ToTypst(), map.ToLatex()),
         Picture picture => picture,

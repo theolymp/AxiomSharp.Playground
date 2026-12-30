@@ -19,6 +19,7 @@ public sealed class PlaygroundClient(IJSRuntime js)
     private int _stops;
     private int _crashes;
     private readonly LanguageQueue _language = new();
+    private readonly Dictionary<string, IReadOnlyDictionary<string, double>> _controls = [];
 
     /// <summary>Raised when the state of a run, a restore or the busy flags changed.</summary>
     public event Action? Changed;
@@ -45,7 +46,8 @@ public sealed class PlaygroundClient(IJSRuntime js)
     public Task<string?> LanguageAsync(string kind, string id, string text, int position, IReadOnlyList<string> order)
     {
         if (Busy || Restoring || _restoreNeeded) return Task.FromResult<string?>(null);
-        return _language.RunAsync(kind, async () =>
+        // every editor waits for its own colours (position 1: sample code in one of its cards)
+        return _language.RunAsync(kind == "colors" ? $"{kind} {id} {position}" : kind, async () =>
         {
             if (Busy || Restoring) return null;
             var request = kind == "doc" ? new WorkerRequest(kind, Input: text) : new WorkerRequest(kind, id, text, order, Position: position);
@@ -115,7 +117,49 @@ public sealed class PlaygroundClient(IJSRuntime js)
     }
 
     /// <summary>Forgets a removed cell so that it is not replayed.</summary>
-    public void Forget(string id) => _ledger.Forget(id);
+    public void Forget(string id)
+    {
+        _ledger.Forget(id);
+        _controls.Remove(id);
+    }
+
+    /// <summary>The positions of a cell's controls, or null while they are at their start values.</summary>
+    public IReadOnlyDictionary<string, double>? ControlsOf(string id) => _controls.GetValueOrDefault(id);
+
+    /// <summary>Sets the positions the next run of a cell starts with (from a link); null forgets them.</summary>
+    public void SetControls(string id, IReadOnlyDictionary<string, double>? values)
+    {
+        if (values is null) _controls.Remove(id);
+        else _controls[id] = values;
+    }
+
+    /// <summary>The live result of a cell with these control positions. It does not mark the page as busy.</summary>
+    public async Task<LiveOutput> LiveAsync(string id, IReadOnlyDictionary<string, double> values)
+    {
+        await _gate.WaitAsync();
+        try
+        {
+            await RestoreIfNeededAsync();
+            var reply = await Send(new WorkerRequest("live", id, Values: values));
+            if (reply.Live is { } live)
+            {
+                // only positions that gave an answer are replayed: one that hung the engine must not hang it again
+                _controls[id] = values;
+                return live;
+            }
+            return Failed(reply.Error ?? "Run the cell again to use its controls.");
+        }
+        catch (EngineStoppedException ex)
+        {
+            return Failed(ex.Message);
+        }
+        finally
+        {
+            _gate.Release();
+        }
+
+        static LiveOutput Failed(string message) => new(null, null, "", null, message, 0);
+    }
 
     private async Task RestoreInBackgroundAsync()
     {
@@ -169,7 +213,7 @@ public sealed class PlaygroundClient(IJSRuntime js)
 
     private async Task<CellResult> SendCellAsync(string id, string code, IReadOnlyList<string> order)
     {
-        var reply = await Send(new WorkerRequest("cell", id, code, order));
+        var reply = await Send(new WorkerRequest("cell", id, code, order, Values: ControlsOf(id)));
         return reply.Cell is { } cell
             ? PlaygroundProtocol.FromDto(cell)
             : new CellResult(null, null, "", [reply.Error ?? "The engine gave no answer."], TimeSpan.Zero);

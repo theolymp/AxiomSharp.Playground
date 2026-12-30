@@ -1,6 +1,5 @@
 using System.Globalization;
 using AxiomSharp.Audio;
-using AxiomSharp.Core.NumberSystems;
 using AxiomSharp.SignalProcessing;
 using AxiomSharp.Streaming;
 
@@ -8,9 +7,6 @@ namespace AxiomPlayground.Engine;
 
 /// <summary>A message for the reader that stands for itself: the cell shows it without the name of an exception type.</summary>
 public sealed class PlainMessageException(string message) : Exception(message);
-
-/// <summary>What the worker tells the page about an opened WAV file; <see cref="Error"/> is set when there is none.</summary>
-public sealed record WavInfo(double Seconds, int Channels, string Rate, bool Cut, string? Error);
 
 /// <summary>Sounds of a cell: players, opened WAV files and their measurements.</summary>
 public static class Sound
@@ -22,26 +18,6 @@ public static class Sound
     public const int MaxFileBytes = 20 * 1024 * 1024, KeptSeconds = 60;
 
     private const int MinPlayRate = 3000;
-
-    /// <summary>Reads an opened file; the message of the library says why a file cannot be read.</summary>
-    public static (AudioBuffer<double>? Audio, WavInfo Info) Open(byte[] bytes)
-    {
-        static (AudioBuffer<double>?, WavInfo) Failed(string why) => (null, new WavInfo(0, 0, "", false, why));
-        if (bytes.Length > MaxFileBytes) return Failed("The file is larger than 20 MB.");
-        try
-        {
-            var audio = Wav.Read<double>(bytes.AsSpan());
-            if (audio.Frames == 0) return Failed("The file holds no samples.");
-            var keep = audio.SampleRate * KeptSeconds;
-            bool cut = audio.Frames > keep;
-            if (cut) audio = audio.Slice(0, (int)keep.ToDouble());
-            return (audio, new WavInfo(audio.Duration.ToDouble(), audio.Channels, audio.SampleRate.ToString()!, cut, null));
-        }
-        catch (Exception ex) when (ex is not OutOfMemoryException)
-        {
-            return Failed(ex.Message);
-        }
-    }
 
     /// <summary>The waveform and the player of one sound, as it is: nothing is normalised.</summary>
     public static AudioClip Clip(string label, AudioBuffer<double> audio)
@@ -112,7 +88,7 @@ public static class Sound
             int segment = Math.Min(8192, mono.Length);
             svg = SignalPictures.Spectrum([("spectrum", SpectralEstimation.Welch(mono, segment, 0.5, rate, WindowType.Hann))], []).Svg;
             if (mono.Length < 256) notes.Add("Too short for a spectrogram.");
-            else svg += SignalPictures.Spectrogram(mono, rate, mono.Length < 1024 ? 256 : 1024).Svg;
+            else svg += SignalPictures.Spectrogram(mono, rate).Svg;
         }
         return new Picture(svg, Notes: notes);
     }

@@ -1,0 +1,97 @@
+@using AxiomPlayground.Engine
+@implements IAsyncDisposable
+@inject IJSRuntime Js
+@inject PlaygroundClient Client
+
+<div class="panel">
+    <div class="controls" @ref="_host"></div>
+    @if (View.Source is not null)
+    {
+        @foreach (var note in View.Source.Notes)
+        {
+            <p class="rack-note">@note</p>
+        }
+        <div class="rack" @ref="_rack"></div>
+    }
+    <div class="live-out @(_computing ? "computing" : "")" @ref="_out" aria-live="polite" aria-busy="@(_computing ? "true" : "false")" data-compute="@((int)_output.ElapsedMs)">
+        @if (_computing)
+        {
+            <button type="button" class="btn small live-stop" @onclick="() => OnStop.InvokeAsync()" title="Stops this computation">Stop</button>
+        }
+        @if (!string.IsNullOrEmpty(_output.Console))
+        {
+            <pre class="console">@_output.Console</pre>
+        }
+        @if (_output.Error is not null)
+        {
+            <pre class="err">@_output.Error</pre>
+        }
+        else if (_output.Picture is not null)
+        {
+            <PictureView Picture="_output.Picture" />
+        }
+        else if (_output.Latex is not null)
+        {
+            <MathView Latex="@_output.Latex" />
+        }
+        else if (_output.Text is not null)
+        {
+            <pre class="value">@_output.Text</pre>
+        }
+    </div>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public PanelView View { get; set; } = default!;
+    [Parameter, EditorRequired] public string CellId { get; set; } = "";
+    [Parameter] public EventCallback OnStop { get; set; }
+
+    private ElementReference _host, _out, _rack;
+    private readonly string _key = Guid.NewGuid().ToString("N");
+    private DotNetObjectReference<ControlPanel>? _self;
+    private LatestOnly<(Dictionary<string, double> Values, double Stamp)>? _latest;
+    private LiveOutput _output = default!;
+    private double? _painted;
+    private bool _computing;
+
+    protected override void OnInitialized()
+    {
+        _output = View.Output;
+        _latest = new(ComputeAsync);
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            _self = DotNetObjectReference.Create(this);
+            await Js.InvokeVoidAsync("axiomControls.mount", _host, View.Controls, _self);
+            if (View.Source is not null) await Js.InvokeVoidAsync("axiomRack.mount", _key, _rack, View.Source, View.Output.Chain);
+        }
+        if (_painted is { } stamp)
+        {
+            _painted = null;
+            await Js.InvokeVoidAsync("axiomControls.painted", _out, stamp);
+        }
+    }
+
+    [JSInvokable]
+    public Task Moved(Dictionary<string, double> values, double stamp) => _latest!.PostAsync((values, stamp));
+
+    private async Task ComputeAsync((Dictionary<string, double> Values, double Stamp) request)
+    {
+        _computing = true;
+        StateHasChanged();
+        _output = await Client.LiveAsync(CellId, request.Values);
+        (_computing, _painted) = (false, request.Stamp);
+        if (_output.Chain is { } chain) await Js.InvokeVoidAsync("axiomRack.update", _key, chain);
+        StateHasChanged();
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        // the sound stops with its cell
+        if (View.Source is not null) await Js.InvokeVoidAsync("axiomRack.dispose", _key);
+        _self?.Dispose();
+    }
+}

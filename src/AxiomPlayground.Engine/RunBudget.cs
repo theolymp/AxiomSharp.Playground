@@ -11,6 +11,9 @@ public sealed class RunBudget(CancellationToken cancel, TimeSpan? limit = null)
     /// <summary>The default time budget of a cell or formula-line run.</summary>
     public static readonly TimeSpan DefaultLimit = TimeSpan.FromSeconds(10);
 
+    /// <summary>The budget of a cell with a sound above: analysing seconds of samples is real work in the browser.</summary>
+    public static readonly TimeSpan SoundLimit = TimeSpan.FromSeconds(60);
+
     private readonly Stopwatch _clock = Stopwatch.StartNew();
 
     public TimeSpan Limit { get; } = limit ?? DefaultLimit;

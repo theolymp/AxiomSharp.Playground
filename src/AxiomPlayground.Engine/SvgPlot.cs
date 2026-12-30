@@ -17,7 +17,7 @@ public static class SvgPlot
 
     public static string Render(IReadOnlyList<Curve> curves, double xMin, double xMax, int width = 640, int height = 380, int samples = 600,
         bool logX = false, (double Min, double Max)? yRange = null, double? yTickStep = null, string? title = null,
-        Action<StringBuilder, Func<double, double>, Func<double, double>>? overlay = null)
+        Action<StringBuilder, Func<double, double>, Func<double, double>>? overlay = null, bool logY = false, int right = 14)
     {
         if (!(xMax > xMin)) throw new ArgumentException("The plot range must have xMax > xMin.");
         var series = new List<List<(double X, double Y)>>();
@@ -50,8 +50,10 @@ public static class SvgPlot
             yMin = lo - pad; yMax = hi + pad;
         }
 
-        const int left = 48, right = 14, bottom = 30;
-        int top = title is null ? 14 : 24;
+        // a title "A over B" names the axes and is written there; any other title stands above the plot
+        var (yLabel, xLabel) = AxisLabels(title);
+        int left = yLabel is null ? 48 : 64, bottom = xLabel is null ? 30 : 46;
+        int top = title is null || yLabel is not null ? 14 : 24;
         double pw = width - left - right, ph = height - top - bottom;
         double SX(double x) => left + (x - xMin) / (xMax - xMin) * pw;
         double SY(double y) => top + (yMax - y) / (yMax - yMin) * ph;
@@ -70,16 +72,19 @@ public static class SvgPlot
         {
             double px = SX(t);
             sb.Append($"<line x1=\"{F(px)}\" y1=\"{top}\" x2=\"{F(px)}\" y2=\"{F(top + ph)}\" class=\"plot-grid\"/>");
-            sb.Append($"<text x=\"{F(px)}\" y=\"{F(top + ph + 18)}\" class=\"plot-tick\" text-anchor=\"middle\">{Label(logX ? Math.Pow(10, t) : t)}</text>");
+            // a label at the right edge ends there, or half of it would be cut off
+            var (tx, anchor) = px > width - 36 && right < 36 ? (width - 1.0, "end") : (px, "middle");
+            sb.Append($"<text x=\"{F(tx)}\" y=\"{F(top + ph + 18)}\" class=\"plot-tick\" text-anchor=\"{anchor}\">{Label(logX ? Math.Pow(10, t) : t)}</text>");
         }
         var yTicks = yTickStep is { } step
             ? Enumerable.Range((int)Math.Ceiling(yMin / step), Math.Max(0, (int)Math.Floor(yMax / step) - (int)Math.Ceiling(yMin / step) + 1)).Select(k => k * step).ToList()
+            : logY ? LogTicks(yMin, yMax)
             : Ticks(yMin, yMax, 6);
         foreach (double t in yTicks)
         {
             double py = SY(t);
             sb.Append($"<line x1=\"{left}\" y1=\"{F(py)}\" x2=\"{F(left + pw)}\" y2=\"{F(py)}\" class=\"plot-grid\"/>");
-            sb.Append($"<text x=\"{left - 6}\" y=\"{F(py + 4)}\" class=\"plot-tick\" text-anchor=\"end\">{Label(t)}</text>");
+            sb.Append($"<text x=\"{left - 6}\" y=\"{F(py + 4)}\" class=\"plot-tick\" text-anchor=\"end\">{Label(logY ? Math.Round(Math.Pow(10, t)) : t)}</text>");
         }
         if (!logX && xMin < 0 && xMax > 0) sb.Append($"<line x1=\"{F(SX(0))}\" y1=\"{top}\" x2=\"{F(SX(0))}\" y2=\"{F(top + ph)}\" class=\"plot-axis\"/>");
         if (yMin < 0 && yMax > 0) sb.Append($"<line x1=\"{left}\" y1=\"{F(SY(0))}\" x2=\"{F(left + pw)}\" y2=\"{F(SY(0))}\" class=\"plot-axis\"/>");
@@ -103,7 +108,13 @@ public static class SvgPlot
         }
         overlay?.Invoke(sb, SX, SY);
         sb.Append("</g>");
-        if (title is not null) sb.Append($"<text x=\"{F(left + pw - 6)}\" y=\"{top - 7}\" class=\"plot-title\" text-anchor=\"end\">{System.Net.WebUtility.HtmlEncode(title)}</text>");
+        if (yLabel is not null)
+        {
+            string at = F(top + ph / 2);
+            sb.Append($"<text x=\"14\" y=\"{at}\" transform=\"rotate(-90 14 {at})\" class=\"plot-title axis-label\" text-anchor=\"middle\">{System.Net.WebUtility.HtmlEncode(yLabel)}</text>");
+            sb.Append($"<text x=\"{F(left + pw / 2)}\" y=\"{F(top + ph + 38)}\" class=\"plot-title axis-label\" text-anchor=\"middle\">{System.Net.WebUtility.HtmlEncode(xLabel!)}</text>");
+        }
+        else if (title is not null) sb.Append($"<text x=\"{left}\" y=\"{top - 7}\" class=\"plot-title\">{System.Net.WebUtility.HtmlEncode(title)}</text>");
 
         // the legend sits below the axis, one row per curve, so that it never covers a curve
         if (curves.Count > 1)
@@ -117,6 +128,23 @@ public static class SvgPlot
             }
         sb.Append("</svg>");
         return sb.ToString();
+    }
+
+    /// <summary>The labels of the two axes in a title such as "gain (dB) over frequency (Hz)".</summary>
+    private static (string? Y, string? X) AxisLabels(string? title)
+    {
+        int over = title?.IndexOf(" over ", StringComparison.Ordinal) ?? -1;
+        return over > 0 ? (title![..over], title[(over + 6)..]) : (null, null);
+    }
+
+    // exponents of 1, 2 and 5 times a power of ten, for a logarithmic y axis
+    private static List<double> LogTicks(double min, double max)
+    {
+        var ticks = new List<double>();
+        for (double decade = Math.Floor(min); decade <= max; decade++)
+            foreach (double step in new[] { 1.0, 2, 5 })
+                if (decade + Math.Log10(step) is var t && t >= min && t <= max) ticks.Add(t);
+        return ticks;
     }
 
     /// <summary>"Nice" tick positions (1, 2, 5 times a power of ten) inside [min, max].</summary>

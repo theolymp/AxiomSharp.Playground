@@ -8,8 +8,11 @@ window.axiomWorker = (() => {
   let seq = 0;
   let crashes = 0; // workers lost without a Stop: the page then replays its cells
   const pending = new Map();
-  let wavFile = null; // the opened file, kept in the page so that a new worker gets it again
-  const maxFileBytes = 20 * 1024 * 1024;
+  // the files of the file cells by cell id, kept in the page so that a new worker gets them again
+  const files = new Map();
+  // the hint about publishing is for whoever builds the page, not for a visitor
+  const stopped = 'The engine stopped unexpectedly. Reload the page and try again.'
+    + (['localhost', '127.0.0.1'].includes(location.hostname) ? ' While developing: publish the playground first, a development server has no engine.' : '');
 
   const failAll = reason => {
     for (const request of pending.values()) request.reject(new Error(reason));
@@ -40,9 +43,9 @@ window.axiomWorker = (() => {
       event.preventDefault();
       stopWorker();
       crashes++;
-      failAll('The engine stopped unexpectedly. Its files may be missing: publish the playground first.');
+      failAll(stopped);
     };
-    if (wavFile) sendWav(wavFile).catch(() => {});
+    for (const [cell, file] of files) sendFile(cell, file).catch(() => {});
   };
 
   const post = message => new Promise((resolve, reject) => {
@@ -51,7 +54,7 @@ window.axiomWorker = (() => {
     worker.postMessage({ id, ...message });
   });
   // a copy goes to the worker, the page keeps the file
-  const sendWav = bytes => post({ wav: bytes });
+  const sendFile = (cell, file) => post({ file: { cell, ...file } });
 
   return {
     start,
@@ -60,22 +63,16 @@ window.axiomWorker = (() => {
       start();
       return post({ json });
     },
-    // reads the chosen file in the browser and hands the bytes to the worker; answers with the engine's WavInfo as JSON
-    async openWav(input) {
-      const file = input.files && input.files[0];
-      input.value = '';
-      if (!file) return null;
-      const failed = error => JSON.stringify({ seconds: 0, channels: 0, rate: '', cut: false, error, name: file.name });
-      if (file.size > maxFileBytes) return failed('The file is larger than 20 MB.');
-      try {
-        const bytes = await file.arrayBuffer();
-        start();
-        const info = JSON.parse(await sendWav(bytes));
-        if (!info.error) wavFile = bytes;
-        return JSON.stringify({ ...info, name: file.name });
-      } catch (e) {
-        return failed(String(e && e.message || e));
-      }
+    // hands a file to the file cell of this id; answers with the engine's OpenedFile as JSON
+    async openFile(cell, file) {
+      // a new worker is given the files it lacks first, so this one is remembered only afterwards
+      start();
+      const reply = await sendFile(cell, file);
+      if (!JSON.parse(reply).error) files.set(cell, file);
+      return reply;
+    },
+    forgetFile(cell) {
+      files.delete(cell);
     },
     // Stop: the run is lost with the worker; the next request starts a new one
     restart() {

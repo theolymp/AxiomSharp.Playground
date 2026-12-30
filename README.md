@@ -36,8 +36,16 @@ entirely client-side (Blazor WebAssembly, .NET 10): no server, so it can be host
   (on phones: the `i` button of a completion entry shows its documentation). Cells are answered by a small language
   service on Roslyn's semantic model in the engine worker; while a cell runs these requests are dropped, and variables
   of the cells above are known after those cells ran. The formula line is answered in the page from the command
-  catalogue. The editor is CodeMirror 6 (`wwwroot/js/editor.js` over the bundle in `wwwroot/lib/codemirror`); Monaco was
+  catalogue. A description is a card: the coloured signature (leaf through the overloads), the documentation of the
+  library with its formulas typeset, an example to insert or try in a new cell, a link to the documentation site, the value
+  of a variable of the cells above (with a small plot for a function of one variable) and "What can I do with this?", the
+  documented members grouped by purpose. Parts without a source are left out. The editor is CodeMirror 6 (`wwwroot/js/editor.js` over the bundle in `wwwroot/lib/codemirror`); Monaco was
   rejected as too large for the offline cache.
+* **Colours by meaning** - keywords, types, functions and methods, own variables, parameters, strings, numbers and
+  comments each have a colour in both themes. A small tokenizer colours while you type; after a short pause the engine's
+  classification (Roslyn) lies over it. A dotted underline marks the names with a hover card worth opening: documented
+  library members and variables of the cells above that have a value. The formula line marks the functions and commands it
+  knows; examples in cards use the same colours.
 * **Symbols** panel (below the formula line and the notebook cells): the predefined names and every top-level variable and
   local function the notebook cells define, with type, short value (typeset when it is an expression) and defining cell.
   Variables that hold an expression can be used by name in the formula line: after a cell `var f = x * x * Sin(x);`,
@@ -52,7 +60,10 @@ entirely client-side (Blazor WebAssembly, .NET 10): no server, so it can be host
   the worker's scope, so it works below any base path. `dotnet run` uses a development worker that caches nothing.
 * **Share link**: the current input (formula line or notebook cells) is stored in the URL fragment (`#s=...`).
   Opening such a link restores the state and runs a formula-line query. Notebook cells are never run automatically.
-* **Examples** tab: a gallery of ready-made inputs.
+* **Examples** tab: a gallery. It starts with a few examples worth seeing first; the topics follow, each from simple to
+  advanced, cut short until "Show all". Examples that draw or answer to controls have a picture of their real output, the
+  others are one line of text each. Search (also by function name), topics and tags filter them, and the gallery keeps its
+  place when you come back from an example. Order, tags and search are in `AxiomPlayground.Engine` (`ExampleIndex`).
 
 ## Sound, own files and sliders
 
@@ -60,11 +71,33 @@ entirely client-side (Blazor WebAssembly, .NET 10): no server, so it can be host
   `Compare(("before", a), ("after", b))` puts two below each other. The engine writes a 16-bit WAV with the library's writer:
   at most 10 s, 2 channels and 48 kHz (longer, wider or faster signals are cut or resampled and the card says so). Nothing is
   normalised, clipping samples are counted, nothing plays by itself and the player starts at volume 0.3.
-* **Your own WAV file**: "Open a WAV file" in the notebook reads the file in the browser (at most 20 MB, the first 60 s are
-  kept); cells use it as `wav`. It stays on the device: nothing is uploaded or stored, and share links do not contain it.
-* **`Analyze(wav)`**: peak, RMS, integrated loudness (from 0.4 s on), spectrum and spectrogram on one card.
+* **Files are cells**: "Add" in the notebook offers "Code" or "Sound or data"; a file can also be dropped on the notebook or
+  pasted. A file cell has a variable name of its own and shows length, rate, waveform and player, or the first rows of a
+  table. `audio` (and the older `wav`) is the sound of the nearest file cell above, `data` the table. A cell that uses one
+  without a file offers to add it. WAV and AIFF are read by the library at their own rate; other formats are decoded by the
+  browser, which may resample them. CSV and text files become a table with columns by name or number, read exactly
+  (decimal point or comma). Limits: 20 MB and the first 60 s for sound, 2 MB and 100000 rows for tables. Cells below a sound may run for 60 s instead of 10 s: analysing seconds of
+  samples takes a while in the browser (`Analyze` of the piano about 20 s on a desktop computer). Your files stay on
+  the device: nothing is uploaded or stored, and share links do not contain them.
+* **Supplied sounds**: piano, speech, bird, bell, percussion (public domain or CC0 recordings, loaded on demand, see
+  `src/AxiomPlayground.Web/wwwroot/sounds/CREDITS.txt`) and a computed tune; examples use them and share links keep them by
+  name.
+* **`Analyze(audio)`**: peak, RMS, integrated loudness (from 0.4 s on), spectrum and spectrogram on one card.
+  `SpectrogramPlot(audio)` draws the spectrogram as an image with axes and a colour bar.
 * **Sliders**: `SliderResponse(EqualizerBand.LowPass(f, q), (f, 1000, 50, 10000), (q, 0.7, 0.3, 8))` draws the magnitude of an
   analog equaliser band; the page redraws it from the coefficients of the library's transfer function.
+
+## Controls, live results and live sound
+
+* **Controls**: `Knob("cut-off", 20, 20000, 1000, unit: "Hz", log: true)`, `Slider(...)`, `Switch(...)` and `Choice(...)` in a
+  notebook cell. Drag a knob up and down, turn the wheel, use the arrow and page keys, double click for the start value, click
+  the number to type one. Share links keep the values.
+* **Live results**: `Live(controls, v => result)` computes any result again while a control moves; `v[control]` is a double,
+  `v.Exact(control)` the same value as an exact rational. Only the newest setting is computed.
+* **Live sound**: `Rack(source, controls, v => [stages])` loops a sound through filters, `Gain(dB)` and
+  `Delay(seconds, feedback, mix)`. The library designs the coefficients; an AudioWorklet runs them, crossfades every change and
+  limits at full scale. At most 24 second-order sections and two delays of up to 2 seconds. Sound starts only by a click. The
+  spectrum, level and waveform on screen are for the eye, not exact measurements.
 
 ## Plots and pictures
 
@@ -94,7 +127,7 @@ portraits, in results and in notebook cells; in the last two a tap or click (or 
 Vector fields, graphs, Karnaugh maps and expression trees are static SVG. Long formulas, code and results scroll inside
 their box.
 
-The Examples page has a search field, topic filters and preview pictures. The pictures are files in
+The pictures of the gallery are files in
 `wwwroot/thumbs`; after adding or changing a visual example, rewrite them with `WRITE_THUMBNAILS=1 dotnet test`.
 
 The page follows `prefers-color-scheme`. Pictures take their colours from CSS variables (series colours `--s0` to `--s5`);

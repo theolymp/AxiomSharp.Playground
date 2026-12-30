@@ -4,7 +4,7 @@ namespace AxiomPlayground.Engine;
 /// Completion, signature help and symbol information for the formula line, from <see cref="CommandCatalog"/>. Pure code
 /// without the compiler, so the page answers itself, also while the engine is busy.
 /// </summary>
-public static class FormulaAssist
+public static partial class FormulaAssist
 {
     private static readonly string[] Constants = ["pi", "e", "infinity"];
 
@@ -122,11 +122,11 @@ public static class FormulaAssist
         var (start, end) = WordAt(text, position);
         var word = text[start..end];
         if (CommandCatalog.Functions.FirstOrDefault(f => f.Name.Equals(word, StringComparison.OrdinalIgnoreCase)) is { } function)
-            return new SymbolDetails(function.Name, "function", function.Signature, new DocEntry(function.Description, Remarks: "Example: " + function.Example), 1, start, end);
+            return new SymbolDetails(function.Name, "function", function.Signature, new DocEntry(function.Description, Example: function.Example), 1, start, end);
         if (CommandAt(text) is var (command, keywordEnd) && position <= keywordEnd)
         {
             var doc = new DocEntry(command.Description, command.Parameters.Select(p => new DocItem(p.Label, p.Description)).ToList(),
-                Returns: command.Result, Remarks: "Example: " + command.Example);
+                Returns: command.Result, Example: command.Example);
             return new SymbolDetails(command.Name, "command", command.Syntax, doc, 1, text.Length - text.TrimStart().Length, keywordEnd);
         }
         return null;

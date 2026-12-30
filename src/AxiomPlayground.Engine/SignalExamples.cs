@@ -3,7 +3,7 @@ namespace AxiomPlayground.Engine;
 /// <summary>The gallery examples of the group "Signals and audio".</summary>
 internal static class SignalExamples
 {
-    private const string Group = "Signals and audio";
+    private const string Group = "Signals, sound and control";
 
     public static IReadOnlyList<Example> All { get; } =
     [
@@ -12,15 +12,14 @@ internal static class SignalExamples
             (int Note, string Name)[] notes = [(60, "C4"), (64, "E4"), (67, "G4")];
             var peaks = notes.Select(k => (Frequency: PitchScales.MidiFrequency(k.Note, 440, 20), k.Name)).ToArray();
             var tones = peaks.Select(p => (ToneGenerator.Sine(8192, 4096, p.Frequency), 0.3)).ToArray();
-            var chord = AudioBuffer<double>.Mix(tones)[0].ToArray();
+            var chord = AudioBuffer<double>.Mix(tones);
             foreach (var (f, name) in peaks) Console.WriteLine($"{name}: {f.ToDouble():F2} Hz");
-            SpectrumPlot(SpectralEstimation.Periodogram(chord, 8192, WindowType.Hann),
-                [.. peaks.Select(p => (p.Frequency.ToDouble(), p.Name))])
+            SpectrumPlot(chord, [.. peaks.Select(p => (p.Frequency.ToDouble(), p.Name))])
             """, Group, Drawn: true),
         new("Spectral leakage and windows", "A tone between two bins smears over the whole spectrum; Hann and Blackman windows keep the skirt down.", "nb",
             """
-            var tone = ToneGenerator.Sine(8192, 1024, 1004)[0].ToArray();   // 125.5 periods in the block
-            PowerSpectrum With(WindowType window) => SpectralEstimation.Periodogram(tone, 8192, window);
+            var tone = ToneGenerator.Sine(8192, 1024, 1004);   // 125.5 periods in the block
+            PowerSpectrum With(WindowType window) => SpectralEstimation.Periodogram(tone[0], 8192, window);
             SpectrumPlot(("rectangular", With(WindowType.Rectangular)), ("Hann", With(WindowType.Hann)),
                 ("Blackman", With(WindowType.Blackman)))
             """, Group, Drawn: true),
@@ -37,8 +36,8 @@ internal static class SignalExamples
             const int fine = 400_000;                                  // stands for continuous time
             double[] Sine(double f) => [.. Enumerable.Range(0, 801).Select(i => Math.Sin(2 * Math.PI * f * i / fine))];
             var high = Sine(7000);
-            var held = high.Select((_, i) => high[i / 50 * 50]).ToArray();    // 8000 samples a second, held
-            var low = Sine(1000).Select(v => -v).ToArray();
+            var held = high.Select((_, i) => high[i / 50 * 50]);    // 8000 samples a second, held
+            var low = Sine(1000).Select(v => -v);
             WaveformPlot(fine, ("7000 Hz", high), ("its samples, held", held), ("-1000 Hz", low))
             """, Group, Drawn: true),
         new("Low-pass in time and spectrum", "A Butterworth filter of order 6 removes a 2500 Hz disturbance from a 300 Hz tone.", "nb",
@@ -86,6 +85,46 @@ internal static class SignalExamples
             Console.WriteLine($"the sum is an all-pass, proven: {crossover.IsSumAllPass()}");
             ResponsePlot(48000, ("woofer", low), ("tweeter", high), ("sum", low + high))
             """, Group, Drawn: true),
+        new("Equaliser desk", "Three bands on noise: turn the knobs while it plays and hear and see the change at once.", "nb",
+            """
+            var noise = ToneGenerator.PinkNoise(48000, 4 * 48000, 1, 0.25);
+            var low = Knob("low", -15, 15, 0, unit: "dB");
+            var mid = Knob("mid", -15, 15, 9, unit: "dB");
+            var where = Knob("mid frequency", 100, 8000, 1000, unit: "Hz", log: true);
+            var high = Knob("high", -15, 15, -6, unit: "dB");
+            Rack(noise, [low, mid, where, high], v =>
+            [
+                EqualizerBand.LowShelf(200, v.Exact(low)),
+                EqualizerBand.Peaking(v.Exact(where), v.Exact(mid), 1),
+                EqualizerBand.HighShelf(5000, v.Exact(high)),
+            ])
+            """, Group, Drawn: true),
+        new("Filter sweep on a sawtooth", "A resonant low-pass over a sawtooth: the sound of a synthesiser, one knob for the edge and one for the peak.", "nb",
+            """
+            var saw = ToneGenerator.Sawtooth(48000, 2 * 48000, 110, 0.25);
+            var edge = Knob("cut-off", 80, 12000, 900, unit: "Hz", log: true);
+            var peak = Knob("resonance", 0.5, 12, 4, log: true);
+            var bright = Switch("24 dB per octave");
+            Rack(saw, [edge, peak, bright], v =>
+            {
+                var low = EqualizerBand.LowPass(v.Exact(edge), v.Exact(peak));
+                return v.On(bright) ? [low, EqualizerBand.LowPass(v.Exact(edge)), Gain(-9)] : [low, Gain(-9)];
+            })
+            """, Group, Drawn: true),
+        new("Comb filter and echo", "One delay: a few milliseconds colour the sound like a comb, some hundred make an echo.", "nb",
+            """
+            const int rate = 48000;
+            double[] notes = [330, 440, 550, 660];
+            var plucks = Enumerable.Range(0, 2 * rate).Select(i =>
+            {
+                var t = i % (rate / 2) / (double)rate;
+                return 0.4 * Math.Exp(-14 * t) * Math.Sin(2 * Math.PI * notes[i / (rate / 2)] * t);
+            }).ToArray();
+            var time = Knob("delay", 0.5, 500, 2, unit: "ms", log: true);
+            var again = Knob("feedback", 0, 0.9, 0.5);
+            var mix = Knob("mix", 0, 1, 0.5);
+            Rack(AudioBuffer<double>.Mono(rate, plucks), [time, again, mix], v => [Delay(v[time] / 1000, v[again], v[mix])])
+            """, Group, Drawn: true),
         new("Low-pass with sliders", "Move the cut-off frequency and the quality factor of an analog second-order low-pass; the curve follows.", "nb",
             """
             var f = Expression.Variable("f0");
@@ -118,12 +157,12 @@ internal static class SignalExamples
             """, Group, Drawn: true),
         new("Quantisation and dither", "A faint sine stored in 8 bits: rounding leaves harmonics, triangular dither turns them into noise.", "nb",
             """
-            var sine = ToneGenerator.Sine(8192, 8192, 512, 3.0 / 128)[0].ToArray();   // three steps high
+            var sine = ToneGenerator.Sine(8192, 8192, 512, 3.0 / 128);   // three steps high
             PowerSpectrum Stored(Dither? dither)
             {
-                var bytes = new byte[sine.Length];
-                var back = new double[sine.Length];
-                SampleConvert.ToUInt8<double>(sine, bytes, dither);
+                var bytes = new byte[sine.Frames];
+                var back = new double[sine.Frames];
+                SampleConvert.ToUInt8(sine[0], bytes, dither);
                 SampleConvert.FromUInt8<double>(bytes, back);
                 return SpectralEstimation.Periodogram(back, 8192, WindowType.Hann);
             }
@@ -154,8 +193,7 @@ internal static class SignalExamples
             """, Group, Drawn: true),
         new("Spectrogram of a sweep", "An exponential sweep from 100 Hz to 3500 Hz, seen over time and frequency at once.", "nb",
             """
-            var sweep = ToneGenerator.ExponentialSweep(8000, 16000, 100, 3500)[0].ToArray();
-            SpectrogramPlot(sweep, 8000)
+            SpectrogramPlot(ToneGenerator.ExponentialSweep(8000, 16000, 100, 3500))
             """, Group, Drawn: true),
         new("Room modes", "The resonances of a room of 5 m by 4 m by 2.5 m up to 120 Hz; the first one lies at 34.3 Hz.", "nb",
             """

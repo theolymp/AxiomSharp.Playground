@@ -413,7 +413,7 @@ public class EngineTests
     public void EveryExampleRunsWithoutError()
     {
         var runner = new NotebookRunner();
-        foreach (var ex in Examples.All)
+        foreach (var ex in Examples.All.Where(e => e.File is null))
         {
             if (ex.Mode == "ask") Assert.False(_engine.Run(ex.Text).IsError, $"{ex.Title}: {_engine.Run(ex.Text).Error}");
             else

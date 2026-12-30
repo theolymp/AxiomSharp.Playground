@@ -37,7 +37,16 @@ internal static class SliderPlots
             return 20 * Math.Log10(At(n, w).Magnitude / At(d, w).Magnitude);
         }
         const string title = "magnitude (dB) over frequency (Hz)";
-        var svg = SvgPlot.Render([new Curve(band.Shape.ToString(), Magnitude)], From, To, height: 300, samples: Columns, logX: true, title: title);
+        // the whole curve is drawn: the automatic range would cut off a narrow peak as if it were a pole
+        var heights = Enumerable.Range(0, Columns + 1).Select(i => Magnitude(From + (To - From) * i / Columns)).Where(double.IsFinite).ToArray();
+        (double, double)? range = null;
+        if (heights.Length > 0)
+        {
+            double low = Math.Max(heights.Min(), -80), high = heights.Max(), pad = Math.Max(1, (high - low) * 0.08);
+            range = (low - pad, Math.Max(high, low) + pad);
+        }
+        var svg = SvgPlot.Render([new Curve(band.Shape.ToString(), Magnitude)], From, To, height: 300, samples: Columns, logX: true,
+            yRange: range, title: title);
         var live = new LivePlot([], "f", From, To,
             [.. sliders.Select(q => new LiveParameter(q.Letter.Name, q.Value, q.Min, q.Max, q.Min > 0 && q.Max / q.Min >= 50))], "response")
         {

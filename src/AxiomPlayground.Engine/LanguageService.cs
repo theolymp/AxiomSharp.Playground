@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Runtime.CompilerServices;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
@@ -21,14 +22,24 @@ public sealed record SignatureItem(string Label, IReadOnlyList<ParameterHelp> Pa
 public sealed record SignatureHelp(IReadOnlyList<SignatureItem> Signatures, int ActiveSignature);
 
 /// <summary>What a name in the cell is: signature, documentation and the span of the name.</summary>
-public sealed record SymbolDetails(string Name, string Kind, string Signature, DocEntry? Doc, int Overloads, int From, int To);
+public sealed record SymbolDetails(string Name, string Kind, string Signature, DocEntry? Doc, int Overloads, int From, int To)
+{
+    /// <summary>The overloads to leaf through; the first one is the one at the cursor.</summary>
+    public IReadOnlyList<SymbolVariant>? Variants { get; init; }
+
+    /// <summary>The value of a variable of a cell above.</summary>
+    public SymbolValue? Value { get; init; }
+
+    /// <summary>True when "What can I do with this?" has something to list.</summary>
+    public bool HasMembers { get; init; }
+}
 
 /// <summary>
 /// Completion, signature help and symbol information for cell code, from Roslyn's semantic model over the same header,
 /// usings, helpers and inherited variables that <see cref="NotebookRunner"/> compiles. Variables of the cells above are
 /// known once those cells have run.
 /// </summary>
-public sealed class LanguageService(DocIndex docs)
+public sealed partial class LanguageService(DocIndex docs)
 {
     private sealed record Source(SemanticModel Model, SyntaxNode Root, int Start, int Length, int Position);
 
@@ -36,6 +47,17 @@ public sealed class LanguageService(DocIndex docs)
 
     /// <summary>Signatures of the symbols already shown; the full list has thousands of them.</summary>
     private static readonly ConditionalWeakTable<ISymbol, string> SignatureTexts = new();
+
+    // the members a gallery cell calls, found once per cell
+    private static readonly ConcurrentDictionary<string, HashSet<string>> Called = new(StringComparer.Ordinal);
+
+    private static bool Calls(string cell, string? id) => id is not null && Called.GetOrAdd(cell, static text =>
+    {
+        var s = Analyze(text, 0, null);
+        return s.Root.DescendantNodes().OfType<InvocationExpressionSyntax>()
+            .Select(call => s.Model.GetSymbolInfo(call).Symbol is { } member ? DocIndex.IdOf(member) : null)
+            .OfType<string>().ToHashSet(StringComparer.Ordinal);
+    }).Contains(id);
 
     private static Source Analyze(string code, int position, IEnumerable<CellResult?>? above)
     {
@@ -271,7 +293,34 @@ public sealed class LanguageService(DocIndex docs)
         if (symbol is IMethodSymbol { MethodKind: MethodKind.Constructor } constructor) symbol = constructor.ContainingType;
         if (symbol is null || symbol.Name.StartsWith("__", StringComparison.Ordinal)) return null;
         var doc = docs.Find(DocIndex.IdOf(symbol));
+        var variants = new[] { symbol }.Concat(group.Where(m => !SymbolEqualityComparer.Default.Equals(m, symbol)
+                && !SymbolEqualityComparer.Default.Equals(m, (symbol as IMethodSymbol)?.ConstructedFrom))).Take(SymbolCards.VariantLimit)
+            // only the overload shown first looks for an example in the gallery: that compiles cells
+            .Select((m, i) => SymbolCards.Variant(m, Format, docs.Find(DocIndex.IdOf(m)),
+                cell => i == 0 && Calls(cell, DocIndex.IdOf(m)))).ToList();
         return new SymbolDetails(symbol.Name, KindOf(symbol), Signature(symbol), doc, Math.Max(1, group.Count),
-            token.SpanStart - s.Start, token.Span.End - s.Start);
+            token.SpanStart - s.Start, token.Span.End - s.Start)
+        {
+            Variants = variants,
+            Value = symbol is IFieldSymbol or ILocalSymbol && IsFromCellAbove(symbol) ? SymbolCards.Value(symbol.Name, above) : null,
+            HasMembers = SymbolCards.ValueType(symbol) is { } type && SymbolCards.InLibrary(type),
+        };
+    }
+
+    // variables of the cells above are fields of the frame, so a local of this cell never gets their value
+    private static bool IsFromCellAbove(ISymbol symbol) => symbol is IFieldSymbol { ContainingType.Name: "__Cell" };
+
+    /// <summary>"What can I do with this?": the most useful members of the value or type at the cursor, in groups.</summary>
+    public IReadOnlyList<MemberGroup> Members(string code, int position, IEnumerable<CellResult?>? above = null)
+    {
+        var s = Analyze(code, position, above);
+        var token = s.Root.FindToken(Math.Min(s.Position, s.Start + s.Length));
+        if (!token.IsKind(SyntaxKind.IdentifierToken) && s.Position > s.Start) token = s.Root.FindToken(s.Position - 1);
+        if (!token.IsKind(SyntaxKind.IdentifierToken)) return [];
+        var symbol = s.Model.GetDeclaredSymbol(token.Parent!) ?? s.Model.GetSymbolInfo(token.Parent!).Symbol;
+        if (symbol is null || SymbolCards.ValueType(symbol) is not { } type) return [];
+        var found = s.Model.LookupSymbols(token.SpanStart, type, includeReducedExtensionMethods: true);
+        var receiver = symbol is INamedTypeSymbol ? null : symbol.Name;
+        return SymbolCards.Group(found, receiver, m => docs.Find(DocIndex.IdOf(m)));
     }
 }

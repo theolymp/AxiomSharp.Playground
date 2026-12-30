@@ -4,7 +4,7 @@ namespace AxiomPlayground.Engine;
 /// <param name="Mode"><c>ask</c> loads <paramref name="Text"/> into the formula line, <c>nb</c> adds it as a notebook cell.</param>
 /// <param name="Group">The topic, where title and text do not show it.</param>
 /// <param name="Drawn">A notebook cell whose value is a picture; it has a thumbnail.</param>
-public sealed record Example(string Title, string Description, string Mode, string Text, string? Group = null, bool Drawn = false);
+public sealed record Example(string Title, string Description, string Mode, string Text, string? Group = null, bool Drawn = false, string? File = null);
 
 public static class Examples
 {
@@ -19,7 +19,7 @@ public static class Examples
         new("A surface", "sin x cos y in three dimensions; drag to turn it.", "ask", "plot3d sin(x) cos(y)"),
         new("Level lines", "Contours of a saddle with two hills.", "ask", "contour x y e^(-(x^2 + y^2)/4) from -4 to 4"),
         new("A vector field", "Rotation with a pull towards the centre.", "ask", "vectorfield -y - x/3, x - y/3 from -3 to 3"),
-        new("Product with a sine", "A plain formula is simplified, evaluated and graphed.", "ask", "x^2 sin x"),
+        new("Product with a sine", "A plain formula is simplified, evaluated and graphed.", "ask", "x^2 sin x", Drawn: true),
         new("An integral by parts", "The antiderivative with the rule that produced each step.", "ask", "integrate x^2 sin x"),
         new("Derivative of a product", "Product rule, chain rule, then simplification.", "ask", "derivative of e^x cos x"),
         new("Quadratic equation", "Exact solutions with a numerical check.", "ask", "solve x^2 - 5x + 6 = 0"),
@@ -56,11 +56,11 @@ public static class Examples
         new("Infinite series", "The Basel problem: the sum of 1/n^2 is pi^2/6.", "ask", "sum 1/n^2 from n = 1 to infinity"),
         new("Series with factorials", "The sum of 2^n/n! is e^2.", "ask", "sum 2^n/n! from n = 0 to infinity"),
         new("Divergent series", "The harmonic series has no sum.", "ask", "sum 1/n from n = 1 to infinity"),
-        new("Initial value problem", "Leibniz notation with an initial value.", "ask", "dy/dx = y with y(0) = 1"),
+        new("Initial value problem", "Leibniz notation with an initial value.", "ask", "dy/dx = y with y(0) = 1", Drawn: true),
         new("Taylor series", "e^x around 0 up to x^5.", "ask", "taylor series of e^x at 0 to order 5"),
         new("Series of a composition", "Exact coefficients of e^(sin x); the x^3 term vanishes.", "ask", "taylor series of e^(sin x) at 0 to order 5"),
-        new("Damped oscillator", "A linear differential equation with initial values, solved exactly and graphed.", "ask", "y'' + 2y' + 5y = 0, y(0) = 1, y'(0) = 0"),
-        new("Forced oscillation", "Characteristic roots plus a particular solution for the driving term.", "ask", "y'' + 4y = sin t, y(0) = 0, y'(0) = 0"),
+        new("Damped oscillator", "A linear differential equation with initial values, solved exactly and graphed.", "ask", "y'' + 2y' + 5y = 0, y(0) = 1, y'(0) = 0", Drawn: true),
+        new("Forced oscillation", "Characteristic roots plus a particular solution for the driving term.", "ask", "y'' + 4y = sin t, y(0) = 0, y'(0) = 0", Drawn: true),
         new("Matrix", "Determinant, inverse, eigenvalues, rank and more at once.", "ask", "[[2, 1], [1, 2]]"),
         new("Determinant", "det of a 2x2 matrix: 1*4 - 2*3 = -2.", "ask", "det [[1, 2], [3, 4]]"),
         new("Eigenvalues", "The characteristic polynomial (2 - l)^2 - 1 has the roots 1 and 3.", "ask", "eigenvalues [[2, 1], [1, 2]]"),
@@ -78,7 +78,7 @@ public static class Examples
         new("Big exact numbers", "Large integers and fractions without rounding.", "ask", "2^100 / 3^20"),
         new("Build an expression in C#", "Operators on expressions, typeset result.", "nb",
             "var f = x * x * Sin(x);\nf.Differentiate(x)"),
-        new("Read plain math text", "P(\"...\") reads plain math text with the formula-line parser and returns the expression.", "nb",
+        new("Read plain math text", "The function P reads plain math text with the formula-line parser and returns the expression.", "nb",
             "var g = P(\"e^x cos x\");\ng.Integrate(x)"),
         new("Solve and print", "Console output appears below the cell.", "nb",
             "var r = new EquationSolver().Solve(x * x * x - 6 * x * x + 11 * x - 6, x);\nforeach (var s in r.Solutions) Console.WriteLine($\"x = {s}\");\nr"),
@@ -101,7 +101,7 @@ public static class Examples
         new("Denesting a radical", "sqrt(5 + 2 sqrt 6) simplifies to sqrt 3 + sqrt 2.", "ask", "simplify sqrt(5 + 2 sqrt(6))"),
         new("First-order ODE with an integrating factor", "y' + y = x gives x - 1 + C e^(-x).", "ask", "y' + y = x"),
         new("Separable ODE", "y' = x y gives C e^(x^2/2).", "ask", "y' = x y"),
-        new("A boundary value problem", "y'' = y with y(0) = 0 and y(1) = 1 gives sinh x / sinh 1.", "ask", "y'' - y = 0, y(0) = 0, y(1) = 1"),
+        new("A boundary value problem", "y'' = y with y(0) = 0 and y(1) = 1 gives sinh x / sinh 1.", "ask", "y'' - y = 0, y(0) = 0, y(1) = 1", Drawn: true),
         new("An antiderivative with one logarithm", "1/(x sqrt(x^3 + 1)) integrates to a single logarithm.", "ask", "integrate 1/(x sqrt(x^3 + 1))"),
         new("Symbolic eigenvalues", "A tridiagonal matrix with a parameter: the eigenvalues are a and a ± sqrt 2.", "nb",
             "var a = Expression.Variable(\"a\");\nvar m = new Matrix(new Expression[,] { { a, 1, 0 }, { 1, a, 1 }, { 0, 1, a } });\nDecompositions.Eigenvalues(m).Eigenvalues"),
@@ -126,21 +126,45 @@ public static class Examples
         new("Gluing sets: a pushout", "Two finite sets glued along a shared point, from category theory.", "nb",
             "// namespaces outside the default imports are written in full\nvar C = AxiomSharp.AlgebraicStructures.CategoryTheory.SetObject.Finite(\"C\", \"C\", new[] { \"joint\" });\nvar A = AxiomSharp.AlgebraicStructures.CategoryTheory.SetObject.Finite(\"A\", \"A\", new[] { \"a1\", \"a2\", \"a3\" });\nvar B = AxiomSharp.AlgebraicStructures.CategoryTheory.SetObject.Finite(\"B\", \"B\", new[] { \"b1\", \"b2\" });\nvar f = new AxiomSharp.AlgebraicStructures.CategoryTheory.SetMorphism(\"f\", C, A, c => \"a3\");\nvar g = new AxiomSharp.AlgebraicStructures.CategoryTheory.SetMorphism(\"g\", C, B, c => \"b1\");\nvar p = AxiomSharp.AlgebraicStructures.CategoryTheory.SetConstructions.Pushout(f, g);\nConsole.WriteLine($\"3 + 2 - 1 = {p.PushoutObject.Elements.Count} elements\");\nstring.Join(\", \", p.PushoutObject.Elements)"),
         new("Karnaugh map", "The minimal sum of products of a four-variable function, drawn with its groups; Typst and LaTeX source to copy.", "nb",
-            "var map = KarnaughMap.From([0, 1, 2, 5, 8, 9, 10], variables: [\"a\", \"b\", \"c\", \"d\"]);\nConsole.WriteLine($\"DNF: {map.MinimalDnf}\");\nConsole.WriteLine($\"CNF: {map.MinimalCnf}\");\nmap"),
+            "var map = KarnaughMap.From([0, 1, 2, 5, 8, 9, 10], variables: [\"a\", \"b\", \"c\", \"d\"]);\nConsole.WriteLine($\"DNF: {map.MinimalDnf}\");\nConsole.WriteLine($\"CNF: {map.MinimalCnf}\");\nmap", Drawn: true),
         new("Exact LQR Riccati solution", "The optimal regulator of the double integrator: P and the gain contain sqrt 3 exactly.", "nb",
             "var model = new StateSpace(\n    new Matrix(new Expression[,] { { 0, 1 }, { 0, 0 } }),\n    new Matrix(new Expression[,] { { 0 }, { 1 } }),\n    new Matrix(new Expression[,] { { 1, 0 } }));\nvar weights = new Matrix(new Expression[,] { { 1, 0 }, { 0, 1 } });\nvar lqr = Lqr.TwoByTwo(model, weights, 1);\nlqr"),
         new("Elliptic band-pass filter", "1 dB ripple from 0.2 to 0.3 cycles per sample, 40 dB attenuation below 0.15 and above 0.35.", "nb",
             "var filter = EllipticFilter.BandPassAt(1, 40, 0.2, 0.3, 0.15, 0.35);\nforeach (var f in new[] { 0.1, 0.15, 0.2, 0.25, 0.3, 0.35, 0.4 })\n{\n    var db = 20 * Math.Log10(filter.ResponseAt(2 * Math.PI * f).Magnitude);\n    Console.WriteLine(FormattableString.Invariant($\"f = {f:F2}: {db:F2} dB\"));\n}\n$\"order {filter.Order}, stable: {filter.IsStable}\""),
         new("Bode plot", "Magnitude and phase of a resonant second-order system, with the exact corner frequencies setting the range.", "nb",
-            "var s = Expression.Variable(\"s\");\nvar g = TransferFunction.From(10 / (s * s + s + 10), s);\nBodePlot(g)"),
+            "var s = Expression.Variable(\"s\");\nvar g = TransferFunction.From(10 / (s * s + s + 10), s);\nBodePlot(g)", Drawn: true),
         new("Step response", "The exact inverse Laplace transform of G(s)/s, drawn over time.", "nb",
-            "var s = Expression.Variable(\"s\");\nvar g = TransferFunction.From(10 / (s * s + 2 * s + 10), s);\nStepPlot(g, 6)"),
+            "var s = Expression.Variable(\"s\");\nvar g = TransferFunction.From(10 / (s * s + 2 * s + 10), s);\nStepPlot(g, 6)", Drawn: true),
+        new("Loop gain and stability", "Turn the gain of a closed loop and watch the step response until it starts to oscillate and grow.", "nb",
+            """
+            var gain = Knob("gain", 0.5, 40, 4, log: true);
+            var s = Expression.Variable("s");
+            var plant = TransferFunction.From(1 / (s * (s + 2) * (s + 3)), s);
+            Live(gain, v =>
+            {
+                var loop = (TransferFunction.Gain(v.Exact(gain)) * plant).Feedback();
+                Console.WriteLine(loop.IsStable ? "stable (the limit is a gain of 30)" : "unstable (the limit is a gain of 30)");
+                return StepPlot(loop.Tustin(new Rational(1, 50)), 8);   // sampled 50 times a second
+            })
+            """, Drawn: true),
+        new("Taylor degree", "One knob adds terms to the Taylor polynomial of the sine: each one buys a longer stretch of agreement.", "nb",
+            """
+            var degree = Knob("degree", 1, 15, 5, step: 1);
+            Live(degree, v =>
+            {
+                var polynomial = Sin(x).Taylor(x, 0, v.Whole(degree));
+                Console.WriteLine(polynomial);
+                var value = Numeric(polynomial, x);
+                double Near(double t) => Math.Abs(value(t)) < 2.5 ? value(t) : double.NaN;
+                return LinePlot("sine and its Taylor polynomial", -8, 8, ("sin x", Math.Sin), ("polynomial", Near));
+            })
+            """, Drawn: true),
         new("Slope field", "y' = x - y with numerical solution curves through three points.", "nb",
-            "SlopeField(x - y, [(0, 1), (0, -1), (-1, -1)])"),
+            "SlopeField(x - y, [(0, 1), (0, -1), (-1, -1)])", Drawn: true),
         new("Phase portrait", "A damped pendulum, x' = y and y' = -sin x - y/4, with two trajectories.", "nb",
-            "PhasePlot(y, -Sin(x) - y / 4, [(-3, 2.5), (3, -2)], -5, 5, -3, 3)"),
+            "PhasePlot(y, -Sin(x) - y / 4, [(-3, 2.5), (3, -2)], -5, 5, -3, 3)", Drawn: true),
         new("Minimum spanning tree", "A weighted graph drawn with the tree of Kruskal's algorithm highlighted.", "nb",
-            "var g = Graph<string>.Undirected(\n    (\"A\", \"B\", 4), (\"A\", \"C\", 1), (\"C\", \"B\", 2), (\"B\", \"D\", 5),\n    (\"C\", \"D\", 8), (\"C\", \"E\", 10), (\"D\", \"E\", 2), (\"D\", \"F\", 6), (\"E\", \"F\", 3));\nvar tree = GraphAlgorithms.KruskalMST(g);\nConsole.WriteLine($\"total weight {tree.Aggregate(Rational.Zero, (sum, e) => sum + e.Weight)}\");\nGraphPlot(g, tree)"),
+            "var g = Graph<string>.Undirected(\n    (\"A\", \"B\", 4), (\"A\", \"C\", 1), (\"C\", \"B\", 2), (\"B\", \"D\", 5),\n    (\"C\", \"D\", 8), (\"C\", \"E\", 10), (\"D\", \"E\", 2), (\"D\", \"F\", 6), (\"E\", \"F\", 3));\nvar tree = GraphAlgorithms.KruskalMST(g);\nConsole.WriteLine($\"total weight {tree.Aggregate(Rational.Zero, (sum, e) => sum + e.Weight)}\");\nGraphPlot(g, tree)", Drawn: true),
         new("Exact singular values", "The singular value decomposition of a rational matrix: 3 sqrt 5 and sqrt 5, without rounding.", "nb",
             "Matrix<Rational> a = [[3, 0], [4, 5]];\nvar (u, sigma, v) = a.SVD()!;\nConsole.WriteLine($\"U = {u}\");\nConsole.WriteLine($\"V = {v}\");\nsigma"),
         new("Poisson equation in a disk", "Value problem with source 4 in the unit disk and boundary values sin θ: u = r^2 - 1 + r sin θ.", "nb",
@@ -179,14 +203,28 @@ public static class Examples
             "var queue = Queues.MMc(arrivalRate: 5, serviceRate: 2, servers: 3);\nConsole.WriteLine($\"nobody there: {queue.EmptyProbability}\");\nqueue.MeanInQueue"),
         new("Entropy and Huffman code", "For the probabilities 1/2, 1/4, 1/4 the Huffman code reaches the entropy of 3/2 bits exactly.", "nb",
             "Rational[] p = [new(1, 2), new(1, 4), new(1, 4)];\nConsole.WriteLine($\"entropy: {InformationMeasures.Entropy(p).Evaluate(EvaluationContext.Empty)} bits\");\nInformationMeasures.HuffmanCode(p).ExpectedLength"),
+        new("Equaliser on a piano recording", "Raise or lower 3 kHz on a real recording and see the spectrogram change with what you hear.", "nb",
+            "// one band of an equaliser around 3 kHz, on the piano above\nvar gain = Knob(\"3 kHz\", -18, 18, 12, unit: \"dB\");\nLive(gain, v =>\n{\n    var band = EqualizerBand.Peaking(3000, v.Exact(gain), 1).Digital(audio.SampleRate, 30);\n    var changed = AudioBuffer<double>.Mono(audio.SampleRate, band.Apply(audio[0]));\n    return SpectrogramPlot(changed) with { Clips = Listen(changed).Clips };\n})", "Signals, sound and control", Drawn: true, File: "piano"),
+        new("Remove a hum from the piano", "The cell adds 50 Hz mains hum to the recording; a notch filter takes it out again.", "nb",
+            "// hum: a 50 Hz tone added to every sample\nvar hum = ToneGenerator.Sine(audio.SampleRate, audio.Frames, 50, 0.1);\nvar noisy = new double[audio.Frames];\nfor (int i = 0; i < noisy.Length; i++) noisy[i] = audio[0][i] + hum[0][i];\n// the notch removes a narrow band around 50 Hz and leaves the rest\nvar cleaned = EqualizerBand.Notch(50, 5).Digital(audio.SampleRate, 30).Apply(noisy);\nvar before = AudioBuffer<double>.Mono(audio.SampleRate, noisy);\nvar after = AudioBuffer<double>.Mono(audio.SampleRate, cleaned);\n// the hum is the spike at 50 Hz; listen to both\nSpectrumPlot((\"with hum\", before), (\"notched at 50 Hz\", after)) with { Clips = Compare((\"with hum\", before), (\"notched at 50 Hz\", after)).Clips }", "Signals, sound and control", Drawn: true, File: "piano"),
+        new("A voice through a telephone", "Keep only the band a telephone carries, switch it off and on, and hear what gets lost.", "nb",
+            "// a telephone line carries about 300 Hz to 3400 Hz\nvar low = Knob(\"from\", 50, 1000, 300, unit: \"Hz\", log: true);\nvar high = Knob(\"to\", 1500, 8000, 3400, unit: \"Hz\", log: true);\nvar line = Switch(\"telephone\", true);\nRack(audio, [low, high, line], v => v[line] > 0\n    ? [EqualizerBand.HighPass(v.Exact(low)), EqualizerBand.HighPass(v.Exact(low)), EqualizerBand.LowPass(v.Exact(high)), EqualizerBand.LowPass(v.Exact(high))]\n    : [])", "Signals, sound and control", Drawn: true, File: "voice"),
+        new("A bird an octave lower", "The same samples at half the rate: every frequency halves and the call takes twice as long.", "nb",
+            "// no resampling: only the rate that goes with the samples is halved\nvar lower = AudioBuffer<double>.FromInterleaved(audio.SampleRate / 2, ChannelLayout.Mono, audio[0]);\nSpectrogramPlot(lower) with { Clips = Compare((\"as recorded\", audio), (\"an octave lower\", lower)).Clips }", "Signals, sound and control", Drawn: true, File: "bird"),
+        new("Why a bell has no clear pitch", "The strongest partials of a struck bell are not whole multiples of the lowest one.", "nb",
+            "var spectrum = SpectralEstimation.Periodogram(audio[0], audio.SampleRate.ToDouble(), WindowType.Hann);\nvar (f, p) = (spectrum.Frequency, spectrum.Power);\n// the highest points that stand out from everything within 30 Hz\nint reach = (int)(30 / (f[1] - f[0]));\nvar peaks = Enumerable.Range(reach, p.Length - 2 * reach)\n    .Where(i => p[i] == p[(i - reach)..(i + reach + 1)].Max())\n    .OrderByDescending(i => p[i]).Take(5).Order().ToList();\nforeach (var i in peaks)\n    Console.WriteLine($\"{f[i],6:0} Hz = {f[i] / f[peaks[0]],5:0.00} times the lowest, {10 * Math.Log10(p[i] / p.Max()),4:0} dB\");\n// a string gives 1, 2, 3, ...; here the ear finds no common fundamental to hold on to\nSpectrumPlot(audio, [.. peaks.Select(i => (f[i], $\"{f[i]:0} Hz\"))])", "Signals, sound and control", Drawn: true, File: "bell"),
+        new("Find the strokes of a drum loop", "Every stroke is a sudden rise of level and a vertical line in the spectrogram.", "nb",
+            "// the energy of every hundredth of a second\nint hop = (int)audio.SampleRate.ToDouble() / 100;\nvar level = new double[audio.Frames / hop];\nfor (int k = 0; k < level.Length; k++)\n{\n    foreach (var s in audio[0].Slice(k * hop, hop)) level[k] += s * s / hop;\n}\n// a stroke: three times the level just before, not too quiet, and 0.1 s after the last one\nvar strokes = new List<double>();\nfor (int k = 1; k < level.Length; k++)\n    if (level[k] > 3 * level[k - 1] && level[k] > level.Max() / 30 && (strokes.Count == 0 || k / 100.0 - strokes[^1] >= 0.1))\n        strokes.Add(k / 100.0);\nConsole.WriteLine($\"{strokes.Count} strokes, at (s): {string.Join(\" \", strokes.Select(t => t.ToString(\"0.00\")))}\");\nSpectrogramPlot(audio, window: 256)", "Signals, sound and control", Drawn: true, File: "drum"),
+        new("The harmonics of a computed tune", "Eight notes made of three sine tones each: in the spectrogram every note is three lines.", "nb",
+            "// the tune above is computed from sine tones, so it needs no download\nSpectrogramPlot(audio, window: 2048)", "Signals, sound and control", Drawn: true, File: "tones"),
         new("Add two sound levels", "Two independent sources of 60 dB each give 63 dB, not 120 dB.", "nb",
-            "Levels.SumUncorrelated(60, 60).ToDouble()", "Signals and audio"),
+            "Levels.SumUncorrelated(60, 60).ToDouble()", "Signals, sound and control"),
         new("Loudness of a sine in LUFS", "One second of a 997 Hz sine at a tenth of full scale, measured with K-weighting and gating.", "nb",
-            "double[] tone = [.. Enumerable.Range(0, 48000).Select(n => 0.1 * Math.Sin(2 * Math.PI * 997 * n / 48000))];\nvar report = LoudnessMeter.Measure(tone, 48000);\nConsole.WriteLine($\"gain to -23 LUFS: {report.GainTo(-23):F2} dB\");\nreport.Integrated", "Signals and audio"),
+            "double[] tone = [.. Enumerable.Range(0, 48000).Select(n => 0.1 * Math.Sin(2 * Math.PI * 997 * n / 48000))];\nvar report = LoudnessMeter.Measure(tone, 48000);\nConsole.WriteLine($\"gain to -23 LUFS: {report.GainTo(-23):F2} dB\");\nreport.Integrated", "Signals, sound and control"),
         new("Total harmonic distortion", "The cubic characteristic x + x^3 turns a sine into a sine with a third harmonic: THD is exactly 1/7.", "nb",
-            "Distortion.OfPolynomialShaper([0, 1, 0, 1], 1).ThdRelativeToFundamental.Simplify()", "Signals and audio"),
+            "Distortion.OfPolynomialShaper([0, 1, 0, 1], 1).ThdRelativeToFundamental.Simplify()", "Signals, sound and control"),
         new("Dynamic range of 16 bits", "The signal-to-noise ratio of a full-scale sine after rounding to 16 bits, in dB.", "nb",
-            "Quantizer.SineSnr(16).ToDouble()", "Signals and audio"),
+            "Quantizer.SineSnr(16).ToDouble()", "Signals, sound and control"),
         new("Repair a transmission error", "The Hamming code [7, 4] finds and corrects one flipped bit.", "nb",
             "var code = LinearCode<int>.Hamming(new FiniteField(2), 3);\nvar received = code.Encode([1, 0, 1, 1]).ToArray();\nConsole.WriteLine($\"sent:     {string.Join(\" \", received)}\");\nreceived[2] ^= 1;\nConsole.WriteLine($\"received: {string.Join(\" \", received)}\");\nConsole.WriteLine($\"minimum distance: {code.MinimumDistance()}\");\nstring.Join(\" \", code.SyndromeDecode(received).Codeword)"),
         new("Nash equilibria", "Battle of the sexes: two pure equilibria and a mixed one, all exact.", "nb",

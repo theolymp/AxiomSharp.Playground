@@ -46,3 +46,9 @@ window.axiomAudio = {
     URL.revokeObjectURL(url);
   },
 };
+
+// the gallery keeps its place while an example is open
+window.axiomScroll = {
+  get: () => window.scrollY,
+  set: (y) => requestAnimationFrame(() => window.scrollTo({ top: y, behavior: "instant" })),
+};

@@ -12,7 +12,7 @@ public sealed record StepView(int Depth, string Description, string? Latex);
 /// lines of text above the drawing.
 /// </summary>
 public sealed record Picture(string Svg, string? Typst = null, string? Latex = null, LivePlot? Live = null,
-    IReadOnlyList<AudioClip>? Clips = null, IReadOnlyList<string>? Notes = null);
+    IReadOnlyList<AudioClip>? Clips = null, IReadOnlyList<string>? Notes = null, PanelView? Panel = null);
 
 /// <summary>A sound to play: its waveform, a WAV file in base64 and what the card has to say about it.</summary>
 public sealed record AudioClip(string Label, string Svg, string Wav, IReadOnlyList<string> Notes);

@@ -8,10 +8,14 @@ namespace AxiomPlayground.Tests;
 
 public class SoundTests
 {
+    // a sound is given to the cell the way the page does it, through a file cell above
     private static CellResult Run(string code, AudioBuffer<double>? wav = null)
     {
-        var result = new NotebookRunner { Wav = wav }.Run(code);
-        return result;
+        if (wav is null) return new NotebookRunner().Run(code);
+        var session = new PlaygroundSession();
+        Assert.Null(session.OpenFile("f", "t.wav", Wav.ToBytes(wav, SampleFormat.Float32)).Error);
+        session.RunCellAsync("f", "#sound take file:t.wav", ["f", "c"]).Wait();
+        return session.RunCellAsync("c", code, ["f", "c"]).Result;
     }
 
     private static Picture Card(string code, AudioBuffer<double>? wav = null)
@@ -92,46 +96,6 @@ public class SoundTests
     }
 
     [Fact]
-    public void WavWithoutAFileSaysThatOneIsNeeded()
-    {
-        var message = Assert.Single(Run("Listen(wav)").Errors);
-        Assert.StartsWith("This cell uses wav: open a WAV file", message);
-    }
-
-    [Fact]
-    public void AnOpenedFileIsWavInTheCells()
-    {
-        var session = new PlaygroundSession();
-        var info = session.OpenWav(File(4000));
-        Assert.Null(info.Error);
-        Assert.Equal((0.5, 1, "8000", false), (info.Seconds, info.Channels, info.Rate, info.Cut));
-        var result = session.RunCellAsync("1", "wav.Frames", ["1"]).Result;
-        Assert.Equal("4000", result.Text);
-    }
-
-    [Fact]
-    public void AnOpenedFileKeepsSixtySecondsAndHasALimit()
-    {
-        var (audio, info) = Sound.Open(File(61 * 8000));
-        Assert.True(info.Cut);
-        Assert.Equal(60 * 8000, audio!.Frames);
-        Assert.Contains("20 MB", Sound.Open(new byte[Sound.MaxFileBytes + 1]).Info.Error);
-    }
-
-    [Theory]
-    [InlineData(new byte[0])]
-    [InlineData(new byte[] { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13 })]
-    public void ABrokenFileGivesTheMessageOfTheLibrary(byte[] bytes)
-    {
-        var (audio, info) = Sound.Open(bytes);
-        Assert.Null(audio);
-        Assert.False(string.IsNullOrWhiteSpace(info.Error));
-        Assert.DoesNotContain("   at ", info.Error);
-        var library = Record.Exception(() => Wav.Read<double>(bytes.AsSpan()));
-        if (library is not null) Assert.Equal(library.Message, info.Error);
-    }
-
-    [Fact]
     public void AnalyzeMeasuresLevelsAndDrawsSpectrumAndSpectrogram()
     {
         // a sine of amplitude 1/2: peak -6.02 dBFS, RMS 3.01 dB below that
@@ -165,7 +129,7 @@ public class SoundTests
     [InlineData("SpectrumPlot((\"one\", SpectralEstimation.Periodogram(new double[] { 1 }, 8000)))", "too short")]
     [InlineData("WaveformPlot(8000, (\"none\", new double[0]))", "empty")]
     [InlineData("SpectrogramPlot(new double[0], 8000)", "one window")]
-    [InlineData("SpectrogramPlot(new double[100], 8000)", "one window")]
+    [InlineData("SpectrogramPlot(new double[6], 8000)", "one window")]
     [InlineData("WaveformPlot(8000, (\"nan\", new double[] { 1, double.NaN }))", "NaN or infinite")]
     [InlineData("SpectrogramPlot(Enumerable.Repeat(double.PositiveInfinity, 512).ToArray(), 8000)", "NaN or infinite")]
     [InlineData("SpectrumPlot((\"inf\", SpectralEstimation.Periodogram(new double[] { 1, double.PositiveInfinity, 0, 0 }, 8000)))", "NaN or infinite")]

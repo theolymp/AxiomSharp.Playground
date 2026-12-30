@@ -145,7 +145,8 @@ public class NotebookRunnerTests
     [Fact]
     public void EveryNotebookExampleRunsInAnyOrderInOneNotebook()
     {
-        var cells = Examples.All.Where(e => e.Mode == "nb").ToList();
+        // examples with a file run with it in FileTests
+        var cells = Examples.All.Where(e => e.Mode == "nb" && e.File is null).ToList();
         foreach (var order in new[] { cells, Enumerable.Reverse(cells).ToList() })
         {
             var above = new List<CellResult>();

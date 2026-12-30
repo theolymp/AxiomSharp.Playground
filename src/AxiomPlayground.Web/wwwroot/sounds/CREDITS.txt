@@ -1,0 +1,34 @@
+The supplied sounds of the playground. Every recording is in the public domain or dedicated to it with CC0; the licence
+was read on the source page on 2026-12-30. All files are cut from the source, mixed to one channel, stored as 16-bit
+PCM, faded at the edges and given another level; nothing else was changed.
+
+piano.wav
+  J. S. Bach, Goldberg Variations BWV 988, Aria (composition: public domain). Piano: Kimiko Ishizaka,
+  The Open Goldberg Variations, 2012.
+  Licence of the recording: CC0 1.0
+  Source: https://commons.wikimedia.org/wiki/File:Kimiko_Ishizaka_-_01_-_Aria.ogg
+  Cut: from 1.7 s, 9.5 s; 44100 Hz.
+
+voice.wav
+  Abraham Lincoln, Gettysburg Address, 1863 (text: public domain), read by Michael Scherer for LibriVox.
+  Licence of the recording: public domain ("All LibriVox recordings have been released into the public domain.")
+  Source: https://commons.wikimedia.org/wiki/File:LibriVox_-_Everrett_Copy_of_the_Gettysburg_Address_-_Michael_Scherer.ogg
+  Cut: from 22.9 s, 10.9 s; 22050 Hz.
+
+bird.wav
+  Call of a guira cuckoo (Guira guira), recorded by Tiago Lubiana, 2021.
+  Licence of the recording: CC0 1.0
+  Source: https://commons.wikimedia.org/wiki/File:Guira_guira_340477.wav
+  Cut: the whole recording, 6.1 s; 48000 Hz.
+
+bell.wav
+  A bell of 15 cm struck once, recorded by stephan for pdsounds.org, 2008.
+  Licence of the recording: public domain (dedicated by the author)
+  Source: https://commons.wikimedia.org/wiki/File:Striking_a_bell_15cm_large.ogg
+  Cut: from 15.4 s, 5.5 s; 44100 Hz.
+
+drum.wav
+  Bongos playing a cumbia loop, recorded by MarleneAyni, 2010.
+  Licence of the recording: CC0 1.0
+  Source: https://commons.wikimedia.org/wiki/File:Bongo_sound.wav
+  Cut: the whole loop, 4.8 s; 44100 Hz.

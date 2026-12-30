@@ -1,61 +1,136 @@
+@inject IJSRuntime Js
+
 <div class="finder">
     <input class="search" type="search" aria-label="Search the examples" placeholder="Search the examples, for example eigenvalues or bode"
-           @bind="_search" @bind:event="oninput" />
-    <div class="chips" role="group" aria-label="Topics">
-        <button class="@Chip(null)" aria-pressed="@Pressed(null)" @onclick="() => _topic = null">All</button>
+           value="@State.Search" @oninput="e => State.Search = e.Value?.ToString() ?? string.Empty" />
+    <div class="chips" role="group" aria-label="Kinds of examples">
+        @foreach (var tag in ExampleIndex.TagNames)
+        {
+            <button type="button" class="@Chip(State.Tag == tag)" aria-pressed="@Pressed(State.Tag == tag)" @onclick="() => State.Tag = State.Tag == tag ? null : tag">@tag</button>
+        }
+    </div>
+    <div class="chips topics" role="group" aria-label="Topics">
+        <button type="button" class="@Chip(State.Topic is null)" aria-pressed="@Pressed(State.Topic is null)" @onclick="() => State.Topic = null">All topics</button>
         @foreach (var topic in ExampleIndex.Topics)
         {
-            <button class="@Chip(topic)" aria-pressed="@Pressed(topic)" @onclick="() => _topic = _topic == topic ? null : topic">@topic</button>
+            <button type="button" class="@Chip(State.Topic == topic.Name)" aria-pressed="@Pressed(State.Topic == topic.Name)" @onclick="() => State.Topic = State.Topic == topic.Name ? null : topic.Name">@topic.Name</button>
         }
     </div>
 </div>
 
 @{
-    var found = Examples.All.Where(e => ExampleIndex.Matches(e, _search, _topic)).ToList();
-    var pictures = found.Where(ExampleIndex.HasPicture).ToList();
-    var others = found.Where(e => !ExampleIndex.HasPicture(e)).ToList();
+    var sections = ExampleIndex.Sections(Examples.All, State);
+    var found = sections.Sum(s => s.Total);
 }
 
-<p class="hint" role="status">@found.Count of @Examples.All.Count examples</p>
+@if (!State.Filtered)
+{
+    <section class="showcase" aria-labelledby="start-here">
+        <h2 id="start-here">Start here</h2>
+        <div class="showcase-grid">
+            @foreach (var title in ExampleIndex.Featured)
+            {
+                var ex = Examples.All.First(e => e.Title == title);
+                <button type="button" class="feature" @key="ex" @onclick="() => Open(ex)">
+                    @if (ExampleIndex.FeaturedFormula(ex) is { } formula)
+                    {
+                        <span class="shot formula"><MathView Latex="@formula" Display="true" /></span>
+                    }
+                    else
+                    {
+                        <span class="shot"><img src="thumbs/@ExampleIndex.Thumbnail(ex)" alt="" width="320" height="200" /></span>
+                    }
+                    <span class="title">@ex.Title @Marks(ex)</span>
+                    <span class="summary">@ex.Description</span>
+                </button>
+            }
+        </div>
+    </section>
+}
+else
+{
+    <p class="hint" role="status">@found of @Examples.All.Count examples</p>
+}
 
-@if (found.Count == 0)
+@if (found == 0)
 {
-    <p>No example matches. Try a shorter word, or choose All.</p>
+    <p>No example matches. Try a shorter word, or choose <button type="button" class="link" @onclick="Reset">all examples</button>.</p>
 }
-@if (pictures.Count > 0)
+
+@foreach (var part in sections)
 {
-    <div class="gallery pictures">
-        @foreach (var ex in pictures)
+    <section class="topic" @key="part.Topic.Name">
+        <h2>@part.Topic.Name</h2>
+        <p class="lead">@part.Topic.Sentence</p>
+        @if (part.Pictures.Count > 0)
         {
-            <button type="button" class="example picture-card" @key="ex" @onclick="() => OnOpen.InvokeAsync(ex)">
-                <img src="thumbs/@ExampleIndex.Thumbnail(ex)" alt="" loading="lazy" width="320" height="200" />
-                <span class="title">@ex.Title</span>
-                <code>@(ex.Mode == "ask" ? ex.Text : ex.Description)</code>
-            </button>
+            <div class="pictures">
+                @foreach (var ex in part.Pictures)
+                {
+                    <button type="button" class="picture-card" @key="ex" @onclick="() => Open(ex)">
+                        <img src="thumbs/@ExampleIndex.Thumbnail(ex)" alt="" loading="lazy" width="320" height="200" />
+                        <span class="title">@ex.Title @Marks(ex)</span>
+                        <span class="summary">@ex.Description</span>
+                    </button>
+                }
+            </div>
         }
-    </div>
-}
-@if (others.Count > 0)
-{
-    <div class="gallery">
-        @foreach (var ex in others)
+        @if (part.Texts.Count > 0)
         {
-            <article class="example" @key="ex">
-                <h3>@ex.Title</h3>
-                <p>@ex.Description</p>
-                <pre>@ex.Text</pre>
-                <button class="btn small primary" @onclick="() => OnOpen.InvokeAsync(ex)">@(ex.Mode == "ask" ? "Run it" : "Open in notebook")</button>
-            </article>
+            <ul class="texts">
+                @foreach (var ex in part.Texts)
+                {
+                    <li @key="ex">
+                        <button type="button" class="text-card" @onclick="() => Open(ex)">
+                            <span class="title">@ex.Title @Marks(ex)</span>
+                            <span class="summary">@ex.Description</span>
+                        </button>
+                    </li>
+                }
+            </ul>
         }
-    </div>
+        @if (part.Hidden > 0)
+        {
+            <button type="button" class="btn small" @onclick="() => State.Expanded.Add(part.Topic.Name)">Show all @part.Total</button>
+        }
+        else if (!State.Filtered && State.Expanded.Contains(part.Topic.Name))
+        {
+            <button type="button" class="btn small" @onclick="() => State.Expanded.Remove(part.Topic.Name)">Show fewer</button>
+        }
+    </section>
 }
 
 @code {
     [Parameter] public EventCallback<Example> OnOpen { get; set; }
 
-    private string _search = "";
-    private string? _topic;
+    [Parameter, EditorRequired] public GalleryState State { get; set; } = default!;
 
-    private string Chip(string? topic) => _topic == topic ? "chip active" : "chip";
-    private string Pressed(string? topic) => _topic == topic ? "true" : "false";
+    private static string Chip(bool on) => on ? "chip active" : "chip";
+    private static string Pressed(bool on) => on ? "true" : "false";
+
+    private static RenderFragment Marks(Example ex) => builder =>
+    {
+        var tags = ExampleIndex.Tags(ex);
+        foreach (var tag in (string[])["interactive", "sound"])
+        {
+            if (!tags.Contains(tag)) continue;
+            builder.OpenElement(0, "span");
+            builder.AddAttribute(1, "class", "mark " + tag);
+            builder.AddContent(2, tag);
+            builder.CloseElement();
+        }
+    };
+
+    private void Reset() => (State.Search, State.Topic, State.Tag) = ("", null, null);
+
+    private async Task Open(Example ex)
+    {
+        State.Scroll = await Js.InvokeAsync<double>("axiomScroll.get");
+        await OnOpen.InvokeAsync(ex);
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender && State.Scroll > 0) await Js.InvokeVoidAsync("axiomScroll.set", State.Scroll);
+    }
 }

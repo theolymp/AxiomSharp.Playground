@@ -65,21 +65,41 @@
     }
     else if (_mode == "nb")
     {
+        <div class="notebook">
         @for (int i = 0; i < _cells.Count; i++)
         {
             int index = i;
-            <NotebookCell @key="_ids[index]" Index="index + 1" Assistant="(kind, code, position) => AssistCellAsync(_ids[index], kind, code, position)" Source="@_cells[index]" SourceChanged="s => _cells[index] = s"
-                          Result="@_results[index]" Busy="@(_runningCell == index)" OnStop="Stop"
-                          OnRun="() => RunCellAsync(index)" OnRemove="() => RemoveCell(index)" />
+            var id = _ids[index];
+            @if (FileCell.Parse(_cells[index]) is { } file)
+            {
+                <FileCellView @key="id" Index="index + 1" Cell="file" Result="@_results[index]" Loading="@_loading.Contains(id)" Problem="@_fileErrors.GetValueOrDefault(id)"
+                              OnRemove="() => RemoveCell(IndexOf(id))" OnRetry="() => LoadAsync(id)" OnRename="name => RenameAsync(id, name)"
+                              OnReplace="chosen => ReplaceAsync(id, chosen)" OnTry="TryInNewCellAsync" />
+            }
+            else
+            {
+                <NotebookCell @key="id" Id="@id" Index="index + 1" Assistant="(kind, code, position) => AssistCellAsync(id, kind, code, position)" Source="@_cells[index]" SourceChanged="s => EditCell(IndexOf(id), s)"
+                              Result="@_results[index]" Busy="@(_runningCell == index)" OnStop="Stop"
+                              OnSample="key => SampleForAsync(id, key)" OnFiles="files => FilesForAsync(id, files)"
+                              OnTry="TryInNewCellAsync" OnRun="() => RunCellAsync(IndexOf(id))" OnRemove="() => RemoveCell(IndexOf(id))" />
+            }
         }
+        </div>
         <div class="nb-actions">
-            <button class="btn" @onclick="AddCell">Add cell</button>
-            <label class="btn file">
-                Open a WAV file
-                <input type="file" accept=".wav,audio/wav" @ref="_file" @onchange="OpenWavAsync" />
-            </label>
-            <span class="hint">Cells use it as <code>wav</code>. The file is read in your browser and stays on your device: nothing is uploaded or stored, and share links do not contain it.</span>
-            <p class="hint wav-state" role="status">@WavState</p>
+            <div class="add">
+                <button class="btn" type="button" aria-expanded="@(_menu is not null ? "true" : "false")" @onclick='() => _menu = _menu is null ? "kinds" : null'>Add</button>
+                @if (_menu is not null)
+                {
+                    <div class="menu">
+                        <button class="btn small" type="button" @onclick="AddCell">Code</button>
+                        <button class="btn small" type="button" aria-expanded="@(_menu == "files" ? "true" : "false")" @onclick='() => _menu = "files"'>Sound or data</button>
+                        @if (_menu == "files")
+                        {
+                            <SourcePicker OnSample="key => AddSampleAsync(_cells.Count, key)" OnFiles="files => AddFilesAsync(_cells.Count, files)" />
+                        }
+                    </div>
+                }
+            </div>
             <span class="hint">Shift+Enter (or Ctrl+Enter) runs a cell, Tab and Shift+Tab indent, Esc then Tab leaves the editor. Ctrl+Space completes; hover, Shift+click or Explain describes a name (names of the cells above are known after they ran). Cells see the variables and functions of the cells above (as of their last run; re-run the cells below after a change). Cells are C# bodies: the last expression is the result. <code>x</code>, <code>y</code>, <code>z</code>, <code>t</code>, <code>n</code> and short function names such as <code>Sin(x)</code> are predefined.</span>
         </div>
         @if (Client.Restoring) { <p class="hint" role="status">Restoring the cells that ran before the Stop ...</p> }
@@ -87,7 +107,7 @@
     }
     else
     {
-        <Gallery OnOpen="OpenExampleAsync" />
+        <Gallery OnOpen="OpenExampleAsync" State="_gallery" />
     }
 </main>
 
@@ -98,6 +118,8 @@
 
 @code {
     private string _mode = "ask";
+    // kept while an example is open, so the way back finds the same place
+    private readonly GalleryState _gallery = new();
     private string _query = "";
     private QueryResult? _result;
     private string? _resultKind;
@@ -109,27 +131,113 @@
     private readonly List<string> _cells = [];
     private readonly List<CellResult?> _results = [];
     private SymbolTable _symbols = new();
-    private ElementReference _file;
-    private WavFile? _wav;
-    private string? _wavError;
+    private DotNetObjectReference<Home>? _self;
+    // the Add menu: closed, its two kinds, or the list of sounds
+    private string? _menu;
+    // file cells by id: being read, or what went wrong, and the chosen file they were read from
+    private readonly HashSet<string> _loading = [];
+    private readonly Dictionary<string, string> _fileErrors = [];
+    private readonly Dictionary<string, string> _tokens = [];
 
-    private sealed record WavFile(double Seconds, int Channels, string Rate, bool Cut, string? Error, string Name);
+    private int IndexOf(string id) => _ids.IndexOf(id);
 
-    // a cell that uses wav without declaring it
-    private bool NeedsWav => _cells.Any(c => Regex.IsMatch(c, @"\bwav\b") && !Regex.IsMatch(c, @"\bvar\s+wav\b"));
-
-    private string WavState => _wavError
-        ?? (_wav is { } w
-            ? $"{w.Name}: {w.Seconds.ToString("0.##", CultureInfo.InvariantCulture)} s, {w.Channels} channel(s), {w.Rate} Hz{(w.Cut ? " (cut to the first 60 s)" : "")}. Run the cells to use it."
-            : NeedsWav ? "This notebook uses wav: open a WAV file to run it." : "");
-
-    private async Task OpenWavAsync()
+    private void Insert(int index, string source)
     {
-        var reply = await Js.InvokeAsync<string?>("axiomWorker.openWav", _file);
-        if (reply is null) return;
-        var info = JsonSerializer.Deserialize<WavFile>(reply, JsonSerializerOptions.Web)!;
-        if (info.Error is null) (_wav, _wavError) = (info, null);
-        else _wavError = $"{info.Name}: {info.Error}";
+        _ids.Insert(index, Guid.NewGuid().ToString("N"));
+        _cells.Insert(index, source);
+        _results.Insert(index, null);
+    }
+
+    // names already used by file cells, and the names that mean "the nearest one"
+    private List<string> TakenNames(string? except = null) =>
+        ["audio", "wav", "data", .. Enumerable.Range(0, _cells.Count).Where(i => _ids[i] != except).Select(i => FileCell.Parse(_cells[i])?.Name).OfType<string>()];
+
+    private static bool IsTable(string fileName) => Regex.IsMatch(fileName, @"\.(csv|txt|tsv|dat)$", RegexOptions.IgnoreCase);
+
+    private async Task<string> AddSampleAsync(int index, string key)
+    {
+        _menu = null;
+        Insert(index, new FileCell(false, FileCell.NameFor(key, TakenNames()), true, key).ToString());
+        var id = _ids[index];
+        await LoadAsync(id);
+        return id;
+    }
+
+    private async Task AddFilesAsync(int index, FileRef[] files)
+    {
+        _menu = null;
+        var added = new List<string>();
+        foreach (var file in files.Take(8))
+        {
+            Insert(index, new FileCell(IsTable(file.Name), FileCell.NameFor(file.Name, TakenNames()), false, file.Name).ToString());
+            _tokens[_ids[index]] = file.Token;
+            added.Add(_ids[index++]);
+        }
+        foreach (var id in added) await LoadAsync(id);
+    }
+
+    [JSInvokable]
+    public async Task AddDroppedFiles(int index, FileRef[] files)
+    {
+        _mode = "nb";
+        await AddFilesAsync(Math.Clamp(index, 0, _cells.Count), files);
+        StateHasChanged();
+    }
+
+    // a file for a cell that needs one goes above it, and the cell runs again
+    private async Task SampleForAsync(string id, string key)
+    {
+        await AddSampleAsync(IndexOf(id), key);
+        await RunCellAsync(IndexOf(id));
+    }
+
+    private async Task FilesForAsync(string id, FileRef[] files)
+    {
+        await AddFilesAsync(IndexOf(id), files);
+        await RunCellAsync(IndexOf(id));
+    }
+
+    private async Task ReplaceAsync(string id, FileRef file)
+    {
+        int index = IndexOf(id);
+        if (index < 0 || FileCell.Parse(_cells[index]) is not { } old) return;
+        _cells[index] = (old with { IsData = IsTable(file.Name), IsSample = false, From = file.Name }).ToString();
+        _tokens[id] = file.Token;
+        await LoadAsync(id);
+    }
+
+    private async Task RenameAsync(string id, string name)
+    {
+        int index = IndexOf(id);
+        if (index < 0 || FileCell.Parse(_cells[index]) is not { } old) return;
+        name = name.Trim();
+        if (!FileCell.IsValidName(name)) _fileErrors[id] = $"\"{name}\" cannot be the name of a variable.";
+        else if (name != old.Name && TakenNames(id).Contains(name)) _fileErrors[id] = $"The name {name} is taken.";
+        else
+        {
+            _fileErrors.Remove(id);
+            _cells[index] = (old with { Name = name }).ToString();
+            await RunCellAsync(index);
+        }
+    }
+
+    // hands the file of a file cell to the engine and shows it
+    private async Task LoadAsync(string id)
+    {
+        int index = IndexOf(id);
+        if (index < 0 || FileCell.Parse(_cells[index]) is not { } file) return;
+        _fileErrors.Remove(id);
+        _loading.Add(id);
+        StateHasChanged();
+        var sample = file.IsSample ? SampleSound.Find(file.From) : null;
+        string? reply = null;
+        if (file.IsSample && sample is null) _fileErrors[id] = $"There is no supplied sound \"{file.From}\".";
+        else if (sample?.File is { } path) reply = await Js.InvokeAsync<string>("axiomFiles.openSample", id, "sounds/" + path, path);
+        else if (_tokens.TryGetValue(id, out var token)) reply = await Js.InvokeAsync<string>("axiomFiles.open", id, token);
+        if (reply is not null && JsonSerializer.Deserialize<OpenedFile>(reply, JsonSerializerOptions.Web)?.Error is { } error) _fileErrors[id] = error;
+        _loading.Remove(id);
+        if (IndexOf(id) >= 0) await RunCellAsync(IndexOf(id));
+        StateHasChanged();
     }
 
     protected override async Task OnInitializedAsync()
@@ -144,21 +252,32 @@
         if (state.Cells.Count > 0)
         {
             _ids.Clear(); _cells.Clear(); _results.Clear();
-            foreach (var c in state.Cells) NewCell(c);
+            for (int i = 0; i < state.Cells.Count; i++)
+            {
+                NewCell(state.Cells[i]);
+                if (i < state.Controls?.Count) Client.SetControls(_ids[i], state.Controls[i]);
+            }
         }
         if (_mode == "ask" && !string.IsNullOrWhiteSpace(_query)) await RunQueryAsync();
+        // supplied sounds of a link are fetched again; a user's own file is asked for by its cell
+        foreach (var id in _ids.ToList())
+            if (FileCell.Parse(_cells[IndexOf(id)]) is { IsSample: true }) await LoadAsync(id);
     }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
         // the engine starts in the background, so the first run does not wait for the runtime
-        if (firstRender) await Client.StartAsync();
+        if (!firstRender) return;
+        _self = DotNetObjectReference.Create(this);
+        await Js.InvokeVoidAsync("axiomFiles.watch", _self);
+        await Client.StartAsync();
     }
 
     public void Dispose()
     {
         Client.Changed -= OnClientChanged;
         Client.CellRestored -= OnCellRestored;
+        _self?.Dispose();
     }
 
     private void OnClientChanged() => InvokeAsync(StateHasChanged);
@@ -191,6 +310,7 @@
             "complete" => new AssistDto(Completion: FormulaAssist.Complete(text, position)),
             "signature" => new AssistDto(Signatures: FormulaAssist.Signatures(text, position)),
             "info" => new AssistDto(Info: FormulaAssist.Describe(text, position)),
+            "colors" => new AssistDto(Colors: FormulaAssist.Colors(text)),
             _ => null,
         };
         return Task.FromResult(reply is null ? null : JsonSerializer.Serialize(reply, DocIndex.Json));
@@ -209,6 +329,7 @@
 
     private async Task RunCellAsync(int index)
     {
+        if (index < 0) return;
         string id = _ids[index];
         _runningCell = index;
         StateHasChanged();
@@ -232,11 +353,34 @@
         _results.Add(null);
     }
 
-    private void AddCell() => NewCell("");
+    private void AddCell()
+    {
+        _menu = null;
+        NewCell("");
+    }
+
+    private async Task TryInNewCellAsync(string code)
+    {
+        NewCell(code);
+        StateHasChanged();
+        await RunCellAsync(_cells.Count - 1);
+    }
+
+    // edited code starts its controls where the code says, not where they were left
+    private void EditCell(int index, string source)
+    {
+        if (_cells[index] != source) Client.SetControls(_ids[index], null);
+        _cells[index] = source;
+    }
 
     private void RemoveCell(int index)
     {
-        Client.Forget(_ids[index]);
+        if (index < 0) return;
+        var id = _ids[index];
+        Client.Forget(id);
+        _fileErrors.Remove(id);
+        _tokens.Remove(id);
+        _ = Js.InvokeVoidAsync("axiomWorker.forgetFile", id);
         _ids.RemoveAt(index);
         _cells.RemoveAt(index);
         _results.RemoveAt(index);
@@ -254,16 +398,24 @@
         }
         else
         {
+            _mode = "nb";
             if (_cells.Count == 1 && string.IsNullOrWhiteSpace(_cells[0])) { _cells[0] = ex.Text; }
             else NewCell(ex.Text);
-            _mode = "nb";
+            // an example with a file brings its cell along and runs
+            if (ex.File is { } key)
+            {
+                var code = _ids[^1];
+                await SampleForAsync(code, key);
+            }
         }
     }
 
     private async Task ShareAsync()
     {
-        var nonEmpty = _cells.Where(c => !string.IsNullOrWhiteSpace(c)).ToList();
-        var state = new ShareState(_mode == "nb" ? "nb" : "ask", _query, nonEmpty);
+        var nonEmpty = Enumerable.Range(0, _cells.Count).Where(i => !string.IsNullOrWhiteSpace(_cells[i])).ToList();
+        var controls = nonEmpty.Select(i => Client.ControlsOf(_ids[i])).ToList();
+        var state = new ShareState(_mode == "nb" ? "nb" : "ask", _query, nonEmpty.Select(i => _cells[i]).ToList(),
+            controls.Any(c => c is not null) ? controls : null);
         string fragment = ShareLink.ToFragment(state);
         string url = Navigation.Uri.Split('#')[0] + "#" + fragment;
         await Js.InvokeVoidAsync("axiomShare.copy", url);

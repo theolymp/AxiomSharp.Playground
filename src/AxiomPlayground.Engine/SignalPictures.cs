@@ -7,7 +7,11 @@ namespace AxiomPlayground.Engine;
 /// <summary>Pictures of signals and filters, drawn with <see cref="SvgPlot"/> and reduced to the pixel width.</summary>
 internal static class SignalPictures
 {
-    private const int Columns = 560, TimeCells = 100, FrequencyCells = 40, Shades = 8;
+    private const int Columns = 560;
+    private const double Range = 60;
+
+    /// <summary>Size of the image of a spectrogram; smaller for the thumbnails of the gallery.</summary>
+    internal static readonly AsyncLocal<(int Columns, int Rows)?> SpectrogramSize = new();
 
     public static void RequireFinite(ReadOnlySpan<double> x)
     {
@@ -83,46 +87,107 @@ internal static class SignalPictures
             yRange: (-1.1 * peak, 1.1 * peak), title: "amplitude over time (s)"));
     }
 
-    public static Picture Spectrogram(double[] x, double sampleRate, int window)
+    /// <summary>
+    /// The window for a signal of <paramref name="length"/> samples: the power of two nearest to 32 ms, at most a quarter
+    /// of the signal, and between 64 and 4096 samples.
+    /// </summary>
+    internal static int SpectrogramWindow(int length, double sampleRate)
     {
-        if (window < 8 || x.Length < window) throw new PlainMessageException("The signal must be at least one window long.");
+        int window = 1 << Math.Clamp((int)Math.Round(Math.Log2(Math.Max(1, 0.032 * sampleRate))), 6, 12);
+        while (window > 64 && window > length / 4) window /= 2;
+        return Math.Max(8, Math.Min(window, length));
+    }
+
+    /// <summary>
+    /// Level over time and frequency as an image: overlapping Hann windows, padded with zeros to at least twice their
+    /// length, one column per pixel; 60 dB below the strongest value and a colour bar.
+    /// </summary>
+    public static Picture Spectrogram(ReadOnlySpan<double> x, double sampleRate, int window = 0, bool logFrequency = false)
+    {
         if (!(sampleRate > 0) || !double.IsFinite(sampleRate)) throw new PlainMessageException("The sample rate must be a positive number.");
+        if (window == 0) window = SpectrogramWindow(x.Length, sampleRate);
+        if (window < 8 || x.Length < window) throw new PlainMessageException("The signal must be at least one window long.");
+        if (window > 1 << 16) throw new PlainMessageException("A window of at most 65536 samples can be drawn.");
         RequireFinite(x);
-        int columns = Math.Min(TimeCells, x.Length - window + 1), rows = Math.Min(FrequencyCells, window / 2);
-        var cells = new double[columns, rows];
-        double max = double.Epsilon;
+
+        var (columns, rows) = SpectrogramSize.Value ?? (720, 300);
+        columns = Math.Min(columns, x.Length);
+        int size = (int)System.Numerics.BitOperations.RoundUpToPowerOf2((uint)Math.Max(2 * window, 1024));
+        size = Math.Max(Math.Min(size, 8192), (int)System.Numerics.BitOperations.RoundUpToPowerOf2((uint)window));
+        var hann = new double[window];
+        for (int i = 0; i < window; i++) hann[i] = 0.5 - 0.5 * Math.Cos(2 * Math.PI * i / window);
+
+        double duration = x.Length / sampleRate, nyquist = sampleRate / 2, resolution = sampleRate / size;
+        double lowest = Math.Max(20, sampleRate / window);
+        logFrequency &= lowest < nyquist / 2;
+        double bottom = logFrequency ? Math.Log10(lowest) : 0, top = logFrequency ? Math.Log10(nyquist) : nyquist;
+        double Hertz(double row) => logFrequency ? Math.Pow(10, top - (top - bottom) * row / rows) : top - top * row / rows;
+
+        // a column of a long signal looks at up to three windows of its stretch and keeps the strongest values
+        double stretch = (double)x.Length / columns;
+        int looks = Math.Clamp((int)(stretch / window) + 1, 1, 3);
+        var power = new double[columns * rows];
+        var bins = new double[size / 2 + 1];
+        var block = new double[size];
+        double max = 0;
         for (int c = 0; c < columns; c++)
         {
             NotebookHelpers.CheckBudget();
-            int start = (int)((long)c * (x.Length - window) / Math.Max(1, columns - 1));
-            var power = SpectralEstimation.Periodogram(x.AsSpan(start, window), sampleRate, WindowType.Hann).Power;
-            for (int i = 0; i < power.Length; i++)
+            Array.Clear(bins);
+            for (int look = 0; look < looks; look++)
             {
-                int r = Math.Min(rows - 1, i * rows / power.Length);
-                cells[c, r] = Math.Max(cells[c, r], power[i]);
-                max = Math.Max(max, power[i]);
+                // the window sits on the middle of its stretch; beyond the ends of the signal there are zeros
+                int start = (int)Math.Floor((c + (look + 0.5) / looks) * stretch) - window / 2;
+                Array.Clear(block);
+                for (int i = Math.Max(0, -start); i < window && start + i < x.Length; i++) block[i] = x[start + i] * hann[i];
+                var transform = Fft.Transform(block);
+                for (int k = 0; k < bins.Length; k++)
+                    bins[k] = Math.Max(bins[k], transform[k].Real * transform[k].Real + transform[k].Imaginary * transform[k].Imaginary);
+            }
+            for (int r = 0; r < rows; r++)
+            {
+                // the strongest bin of the pixel; where bins are farther apart than pixels, the value between them
+                double from = Hertz(r + 1) / resolution, to = Hertz(r) / resolution, value = -1;
+                for (int k = (int)Math.Ceiling(from); k <= to && k < bins.Length; k++) value = Math.Max(value, bins[k]);
+                if (value < 0)
+                {
+                    double middle = Math.Clamp((from + to) / 2, 0, bins.Length - 1);
+                    int k = Math.Min((int)middle, bins.Length - 2);
+                    value = bins[k] + (middle - k) * (bins[k + 1] - bins[k]);
+                }
+                power[r * columns + c] = value;
+                max = Math.Max(max, value);
             }
         }
 
-        double duration = x.Length / sampleRate, nyquist = sampleRate / 2;
-        return new(SvgPlot.Render([], 0, duration, height: 320, yRange: (0, nyquist), title: "frequency (Hz) over time (s), 60 dB",
-            overlay: (svg, sx, sy) =>
-            {
-                // one path per shade keeps the drawing small
-                var paths = Enumerable.Range(0, Shades).Select(_ => new StringBuilder()).ToArray();
-                double width = sx(duration / columns) - sx(0), height = sy(0) - sy(nyquist / rows);
-                for (int c = 0; c < columns; c++)
-                    for (int r = 0; r < rows; r++)
-                    {
-                        double level = 1 + 10 * Math.Log10(cells[c, r] / max) / 60;
-                        if (!(level > 0)) continue;
-                        int shade = Math.Min(Shades - 1, (int)(level * Shades));
-                        paths[shade].Append($"M{F(sx(duration * c / columns))} {F(sy(nyquist * (r + 1) / rows))}h{F(width)}v{F(height)}h-{F(width)}z");
-                    }
-                for (int s = 0; s < Shades; s++)
-                    if (paths[s].Length > 0)
-                        svg.Append($"<path d=\"{paths[s]}\" style=\"fill:{SvgPlot.Colors[0]}\" fill-opacity=\"{F((s + 1.0) / Shades)}\"/>");
-            }));
+        var pixels = new byte[columns * rows];
+        for (int i = 0; i < pixels.Length; i++)
+        {
+            double level = max > 0 ? 1 + 10 * Math.Log10(power[i] / max) / Range : 0;
+            pixels[i] = level > 0 ? (byte)Math.Round(255 * Math.Min(1, level)) : (byte)0;
+        }
+        var data = Png.Compress(pixels, columns, rows);
+        var bar = Png.Compress([.. Enumerable.Range(0, 256).Select(i => (byte)(255 - i))], 1, 256);
+
+        string svg = SvgPlot.Render([], 0, duration, width: 760, height: 360, yRange: (bottom, top), logY: logFrequency,
+            title: "frequency (Hz) over time (s)", right: 70,
+            overlay: (sb, sx, sy) => Images(sb, data, columns, rows, sx(0), sy(top), sx(duration) - sx(0), sy(bottom) - sy(top)));
+        var scale = new StringBuilder();
+        double barTop = 26, barHeight = 280;
+        Images(scale, bar, 1, 256, 706, barTop, 12, barHeight);
+        scale.Append($"<rect x=\"706\" y=\"{F(barTop)}\" width=\"12\" height=\"{F(barHeight)}\" fill=\"none\" class=\"plot-grid\"/>");
+        scale.Append("<text x=\"712\" y=\"16\" class=\"plot-tick\" text-anchor=\"middle\">dB</text>");
+        for (int db = 0; db <= Range; db += 20)
+            scale.Append($"<text x=\"723\" y=\"{F(barTop + barHeight * db / Range + 4)}\" class=\"plot-tick\">{(db == 0 ? "0" : "−" + db.ToString(CultureInfo.InvariantCulture))}</text>");
+        int end = svg.LastIndexOf("</svg>", StringComparison.Ordinal);
+        return new(svg[..end].Replace("class=\"plot-svg\"", "class=\"plot-svg plot-wide spectrogram\"") + scale + "</svg>");
+    }
+
+    // the same pixels with the palette of each theme; the stylesheet shows one of the two
+    private static void Images(StringBuilder sb, byte[] data, int columns, int rows, double x, double y, double width, double height)
+    {
+        foreach (var (theme, palette) in new[] { ("light", ColorScale.Light), ("dark", ColorScale.Dark) })
+            sb.Append($"<image class=\"spectro-{theme}\" x=\"{F(x)}\" y=\"{F(y)}\" width=\"{F(width)}\" height=\"{F(height)}\" preserveAspectRatio=\"none\" href=\"{Png.DataUri(data, columns, rows, palette)}\"/>");
     }
 
     public static Picture PoleZero(DigitalFilter filter)
@@ -174,6 +239,28 @@ internal static class SignalPictures
         var drawn = curves.Select(c => new Curve(c.Label, log ? x => c.Function(Math.Pow(10, x)) : c.Function)).ToList();
         return new(SvgPlot.Render(drawn, log ? Math.Log10(from) : from, log ? Math.Log10(to) : to, height: 300,
             samples: Columns, logX: log, title: title));
+    }
+
+    public static Picture Points(string title, IReadOnlyList<(string Label, (double X, double Y)[] Points)> series)
+    {
+        var all = series.SelectMany(s => s.Points).ToList();
+        if (all.Count == 0) throw new PlainMessageException("There is nothing to draw.");
+        var (left, right) = (all.Min(p => p.X), all.Max(p => p.X));
+        var (low, high) = (all.Min(p => p.Y), all.Max(p => p.Y));
+        double wide = right > left ? 0.03 * (right - left) : 1, tall = high > low ? 0.08 * (high - low) : 1;
+        var legend = series.Select(s => new Curve(s.Label, _ => double.NaN)).ToList();
+        return new(SvgPlot.Render(legend, left - wide, right + wide, height: 300, samples: 1, yRange: (low - tall, high + tall), title: title,
+            overlay: (svg, sx, sy) =>
+            {
+                for (int k = 0; k < series.Count; k++)
+                {
+                    // a long column shows every point that adds a pixel
+                    var d = new StringBuilder();
+                    foreach (var (x, y) in series[k].Points.Select(p => (Math.Round(sx(p.X)), Math.Round(sy(p.Y)))).Distinct())
+                        d.Append($"M{F(x)} {F(y)}h0");
+                    svg.Append($"<path d=\"{d}\" style=\"stroke:{SvgPlot.Colors[k % SvgPlot.Colors.Length]}\" stroke-width=\"5\" stroke-linecap=\"round\"/>");
+                }
+            }));
     }
 
     public static Picture Stems(string title, IReadOnlyList<(string Label, (double X, double Y)[] Points)> series)

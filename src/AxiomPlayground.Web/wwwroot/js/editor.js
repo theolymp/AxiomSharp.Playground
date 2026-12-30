@@ -4,12 +4,13 @@
 // Keys: Ctrl+Space completes, Enter or Tab accepts, Esc closes, Esc then Tab leaves the editor, Shift+Enter runs.
 window.axiomEditor = (() => {
   const editors = new WeakMap();
+  let preloaded = false; // the documentation is asked for once, when an editor first gets the focus
 
   function build(host, dotnet, options) {
     const { EditorState, EditorView, StateField, StateEffect, Prec, keymap, showTooltip, hoverTooltip, drawSelection, placeholder,
       history, historyKeymap, defaultKeymap, indentMore, indentLess, insertNewlineAndIndent, StreamLanguage, syntaxHighlighting,
       HighlightStyle, bracketMatching, indentUnit, indentOnInput, csharp, tags, autocompletion, completionKeymap, completionStatus,
-      acceptCompletion, closeCompletion, startCompletion, setSelectedCompletion } = CM;
+      acceptCompletion, closeCompletion, startCompletion, setSelectedCompletion, Compartment, Decoration } = CM;
     const formula = options.formula;
 
     const ask = async (kind, text, position) => {
@@ -51,8 +52,29 @@ window.axiomEditor = (() => {
       items('Type parameters', doc.typeParameters);
       if (doc.returns) into.append(node('h4', null, 'Returns'), paragraph(null, doc.returns));
       items('Exceptions', doc.exceptions);
-      if (doc.remarks) into.append(node('h4', null, 'Remarks'), paragraph('doc-remarks', doc.remarks));
+      if (doc.remarks) {
+        const more = node('details');
+        more.append(node('summary', null, 'More'), paragraph('doc-remarks', doc.remarks));
+        into.append(more);
+      }
       return into;
+    }
+
+    // library code shown in a card, in the colours of the editor
+    function coloured(code) {
+      const pre = node('pre', 'example-code', code);
+      ask('colors', code, 1).then(reply => {
+        if (!reply?.colors) return;
+        let at = 0;
+        pre.textContent = '';
+        for (const s of reply.colors) {
+          if (!s.class || s.from < at) continue;
+          pre.append(code.slice(at, s.from), node('span', 'tk-' + s.class, code.slice(s.from, s.to)));
+          at = s.to;
+        }
+        pre.append(code.slice(at));
+      });
+      return pre;
     }
 
     // ---- completion ----
@@ -83,8 +105,10 @@ window.axiomEditor = (() => {
       if (item.detail) box.append(node('code', 'signature', item.detail));
       let doc = null;
       if (item.docId) doc = (await ask('doc', item.docId, 0))?.doc;
-      if (doc) documentation(doc, box);
-      else if (item.summary) box.append(paragraph('doc-summary', item.summary));
+      if (doc) {
+        documentation(doc, box);
+        if (doc.example) box.append(node('h4', null, 'Example'), coloured(doc.example));
+      } else if (item.summary) box.append(paragraph('doc-summary', item.summary));
       return box.childNodes.length ? box : null;
     }
 
@@ -163,19 +187,131 @@ window.axiomEditor = (() => {
 
     // ---- symbol information: hover, shift-click and the button below the editor ----
     const setInfo = StateEffect.define();
-    const infoDom = info => {
-      const box = node('div', 'assist-info');
-      box.setAttribute('role', 'status');
-      box.append(node('code', 'signature', info.signature));
-      if (info.overloads > 1) box.append(node('span', 'overloads', ` +${info.overloads - 1} overloads`));
-      documentation(info.doc, box);
-      return box;
+    const action = (label, run, cls = 'card-button') => {
+      const button = node('button', cls, label);
+      button.type = 'button';
+      button.addEventListener('click', e => { e.preventDefault(); run(button); });
+      return button;
     };
+    const signatureLine = (parts, text) => {
+      const code = node('code', 'signature');
+      if (!parts) code.textContent = text;
+      else for (const part of parts) code.append(part.style ? node('span', part.style, part.text) : document.createTextNode(part.text));
+      return code;
+    };
+    // code goes on a line of its own below the line it was asked for; the formula line takes it as its new text
+    function insert(code, position) {
+      const at = formula ? { from: 0, to: view.state.doc.length } : { from: view.state.doc.lineAt(Math.min(position, view.state.doc.length)).to };
+      const text = formula ? code : '\n' + code;
+      view.dispatch({ changes: { ...at, insert: text }, selection: { anchor: at.from + text.length }, scrollIntoView: true });
+      view.focus();
+    }
+    function tryIt(code) {
+      if (!formula) { dotnet.invokeMethodAsync('TryExample', code); return; }
+      insert(code, 0);
+      run();
+    }
+    function value(info) {
+      const box = node('div', 'card-value');
+      box.append(node('h4', null, 'Value of the cells above'));
+      const shown = node('div', 'card-math');
+      if (info.value.latex) {
+        try { katex.render(info.value.latex, shown, { throwOnError: false, displayMode: true }); }
+        catch { shown.textContent = info.value.text; }
+      } else shown.textContent = info.value.text;
+      box.append(shown);
+      if (info.value.plot) {
+        // as an image: markup from a value never becomes part of the page
+        const plot = node('img', 'card-plot');
+        plot.alt = `Plot of ${info.name} from -5 to 5`;
+        plot.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(info.value.plot);
+        box.append(plot);
+      }
+      return box;
+    }
+    async function members(info, button, box, position) {
+      button.disabled = true;
+      const reply = await ask('members', view.state.doc.toString(), position);
+      const groups = reply?.members;
+      if (!groups?.length) { button.textContent = 'Nothing documented to list'; return; }
+      button.remove();
+      for (const group of groups) {
+        const list = node('dl', 'card-members');
+        for (const item of group.items) {
+          const name = node('dt');
+          name.append(action(item.name, () => insert(item.insert, position), 'card-member'));
+          list.append(name, rich(node('dd'), item.summary));
+        }
+        box.append(node('h4', null, group.title), list);
+      }
+    }
+    function infoDom(info, position) {
+      const box = node('div', 'assist-info assist-card');
+      box.setAttribute('role', 'status');
+      const variants = info.variants?.length ? info.variants : [{ doc: info.doc, example: info.doc?.example }];
+      let shown = 0;
+      const body = node('div');
+      const draw = () => {
+        const variant = variants[shown];
+        body.replaceChildren(signatureLine(variant.parts, info.signature));
+        if (variants.length > 1) {
+          const pager = node('div', 'card-pager');
+          const step = by => () => { shown = (shown + by + variants.length) % variants.length; draw(); };
+          const previous = action('‹', step(-1)), next = action('›', step(1));
+          previous.setAttribute('aria-label', 'Previous overload');
+          next.setAttribute('aria-label', 'Next overload');
+          const count = Math.max(info.overloads, variants.length);
+          pager.append(previous, node('span', 'overloads', `overload ${shown + 1} of ${count}`), next);
+          body.append(pager);
+        }
+        if (shown === 0 && info.value) body.append(value(info));
+        documentation(variant.doc, body);
+        if (variant.example) {
+          const actions = node('div', 'card-actions');
+          actions.append(action('Insert', () => insert(variant.example, position)), action('Try it', () => tryIt(variant.example)));
+          body.append(node('h4', null, 'Example'), coloured(variant.example), actions);
+        }
+        if (variant.url) {
+          const link = node('a', 'card-link', 'Documentation page');
+          link.href = variant.url;
+          link.target = '_blank';
+          link.rel = 'noreferrer';
+          body.append(link);
+        }
+      };
+      draw();
+      box.append(body);
+      if (info.hasMembers) {
+        const list = node('div');
+        list.append(action('What can I do with this?', button => members(info, button, list, position), 'card-button wide'));
+        box.append(list);
+      }
+      return box;
+    }
+    let cache = { doc: null, replies: new Map() };
     async function infoAt(position) {
       const doc = view.state.doc;
-      const reply = await ask('info', doc.toString(), position);
-      const info = view.state.doc === doc ? reply?.info : null;
-      return info && { pos: info.from, end: info.to, above: false, create: () => ({ dom: infoDom(info) }) };
+      if (cache.doc !== doc) cache = { doc, replies: new Map() };
+      const key = view.state.wordAt(position)?.from ?? position;
+      let info = cache.replies.get(key);
+      if (info === undefined) {
+        info = (await ask('info', doc.toString(), position))?.info;
+        if (view.state.doc !== doc) return null;
+        if (info) cache.replies.set(key, info); // an empty answer may only mean the engine was busy
+      }
+      if (!info) return null;
+      // the card keeps off the line with the cursor, but not at the price of lying over the page header
+      const above = view.state.doc.lineAt(view.state.selection.main.head).number > view.state.doc.lineAt(info.from).number
+        && roomAbove(info.from);
+      return { pos: info.from, end: info.to, above, create: () => ({ dom: infoDom(info, position) }) };
+    }
+    // whether the largest card fits between the page header and the word, or there is even less room below it
+    function roomAbove(position) {
+      const word = view.coordsAtPos(position);
+      if (!word) return true;
+      const header = document.querySelector('header.top')?.getBoundingClientRect().bottom ?? 0;
+      const over = word.top - Math.max(0, header);
+      return over >= Math.min(384, innerHeight / 2) || over > innerHeight - word.bottom;
     }
     const infoField = StateField.define({
       create: () => null,
@@ -191,12 +327,43 @@ window.axiomEditor = (() => {
       view.dispatch({ effects: setInfo.of(tooltip || nothing) });
     }
 
+    // ---- colours by meaning ----
+    // The tokenizer colours as you type; the engine's answer, asked for after a pause, lies over it. Its marks move with
+    // the text until the next answer, so nothing flickers.
+    const setColours = StateEffect.define();
+    const colourField = StateField.define({
+      create: () => Decoration.none,
+      update(value, tr) {
+        for (const effect of tr.effects) if (effect.is(setColours)) return effect.value;
+        return tr.docChanged ? value.map(tr.changes) : value;
+      },
+      provide: field => EditorView.decorations.from(field),
+    });
+    let colouring = 0;
+    function recolour(delay, tries = 20) {
+      clearTimeout(colouring);
+      colouring = setTimeout(async () => {
+        if (!editors.has(host)) return;
+        const doc = view.state.doc;
+        const spans = (await ask('colors', doc.toString(), 0))?.colors;
+        if (view.state.doc !== doc || !editors.has(host)) return;
+        if (!spans) { if (tries > 0) recolour(1500, tries - 1); return; } // the engine was busy
+        const marks = spans.filter(s => s.to > s.from && s.to <= doc.length).map(s => Decoration.mark({
+          class: [s.class && 'sem tk-' + s.class, s.card && 'tk-card'].filter(Boolean).join(' '),
+        }).range(s.from, s.to));
+        view.dispatch({ effects: setColours.of(Decoration.set(marks, true)) });
+      }, delay);
+    }
+
     const run = () => { dotnet.invokeMethodAsync('RunFromEditor'); return true; };
     const escape = () => {
       clearTimeout(timer);
       wanted = false;
-      const open = view.state.field(signatureField) || view.state.field(infoField);
+      const hovering = !!view.dom.querySelector('.assist-card');
+      const open = view.state.field(signatureField) || view.state.field(infoField) || hovering;
       if (open) view.dispatch({ effects: [setSignature.of(null), setInfo.of(null)] });
+      // a new hover extension starts closed
+      if (hovering) view.dispatch({ effects: hover.reconfigure(hovers()) });
       return closeCompletion(view) || !!open;
     };
 
@@ -204,6 +371,9 @@ window.axiomEditor = (() => {
       { tag: tags.keyword, class: 'tk-k' }, { tag: [tags.typeName, tags.className], class: 'tk-t' },
       { tag: tags.string, class: 'tk-s' }, { tag: tags.number, class: 'tk-n' }, { tag: tags.comment, class: 'tk-c' },
     ]);
+
+    const hover = new Compartment();
+    const hovers = () => hoverTooltip((_, position) => infoAt(position), { hoverTime: 250 });
 
     const extensions = [
       Prec.highest(keymap.of([
@@ -219,10 +389,12 @@ window.axiomEditor = (() => {
       Prec.high(keymap.of(completionKeymap)),
       signatureField,
       infoField,
-      hoverTooltip((_, position) => infoAt(position), { hoverTime: 500 }),
+      colourField,
+      hover.of(hovers()),
       EditorView.updateListener.of(update => {
         if (update.docChanged && !options.silent) dotnet.invokeMethodAsync('Changed', update.state.doc.toString());
         refreshSignature(update);
+        if (update.docChanged) recolour(300);
       }),
       EditorView.domEventHandlers({
         mousedown(event) {
@@ -232,6 +404,21 @@ window.axiomEditor = (() => {
           event.preventDefault();
           explain(position);
           return true;
+        },
+        focus() {
+          recolour(0); // cells above may have run since
+          if (formula || preloaded) return false;
+          preloaded = true;
+          ask('doc', '', 0);
+          return false;
+        },
+        // a tap on a word describes it, as hovering does with a mouse
+        pointerup(event) {
+          if (event.pointerType !== 'touch') return false;
+          const position = view.posAtCoords({ x: event.clientX, y: event.clientY });
+          const word = position === null ? null : view.state.wordAt(position);
+          if (word) setTimeout(() => editors.has(host) && explain(position), 350);
+          return false;
         },
         blur() { clearTimeout(timer); wanted = false; setTimeout(() => editors.has(host) && view.dispatch({ effects: setSignature.of(null) })); },
       }),
@@ -258,7 +445,12 @@ window.axiomEditor = (() => {
     }
 
     const view = new EditorView({ parent: host, state: EditorState.create({ doc: options.value, extensions }) });
-    return { view, options, explain: () => explain(view.state.selection.main.head) };
+    recolour(200);
+    // Escape also closes a card that was opened by hovering while the editor has no focus
+    const onKey = e => { if (e.key === 'Escape' && !view.hasFocus && view.dom.querySelector('.assist-card')) escape(); };
+    document.addEventListener('keydown', onKey);
+
+    return { view, options, dispose: () => document.removeEventListener('keydown', onKey), explain: () => explain(view.state.selection.main.head) };
   }
 
   return {
@@ -280,6 +472,7 @@ window.axiomEditor = (() => {
       editor.explain();
     },
     destroy(host) {
+      editors.get(host)?.dispose();
       editors.get(host)?.view.destroy();
       editors.delete(host);
     },

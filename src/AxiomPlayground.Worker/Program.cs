@@ -25,9 +25,10 @@ public static partial class EngineHost
     [JSExport]
     public static bool Warm(int step) => WarmUp.Run(step);
 
-    /// <summary>Opens a WAV file for the cells; the reply is a <see cref="WavInfo"/> as JSON.</summary>
+    /// <summary>Gives a file cell its content; the reply is an <see cref="OpenedFile"/> as JSON.</summary>
     [JSExport]
-    public static string OpenWav(byte[] bytes) => JsonSerializer.Serialize(Session.OpenWav(bytes), PlaygroundProtocol.Json);
+    public static string OpenFile(string id, string name, byte[] bytes, bool decoded) =>
+        JsonSerializer.Serialize(Session.OpenFile(id, name, bytes, decoded), PlaygroundProtocol.Json);
 
     [JSExport]
     public static void AddDocs(string json) => Session.AddDocs(json);

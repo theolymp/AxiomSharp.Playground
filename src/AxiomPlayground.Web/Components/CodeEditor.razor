@@ -11,6 +11,9 @@
     [Parameter] public EventCallback<string> ValueChanged { get; set; }
     [Parameter] public EventCallback OnRun { get; set; }
 
+    /// <summary>"Try it" on the example of a card: run this code in a new cell.</summary>
+    [Parameter] public EventCallback<string> OnTry { get; set; }
+
     /// <summary>A single line for the formula line, otherwise a C# cell.</summary>
     [Parameter] public bool Formula { get; set; }
 
@@ -50,6 +53,8 @@
     }
 
     [JSInvokable] public Task RunFromEditor() => OnRun.InvokeAsync();
+
+    [JSInvokable] public Task TryExample(string code) => OnTry.InvokeAsync(code);
 
     [JSInvokable]
     public Task<string?> Assist(string kind, string text, int position) =>

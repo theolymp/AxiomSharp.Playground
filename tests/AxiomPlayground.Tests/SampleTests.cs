@@ -11,7 +11,7 @@ public class SampleTests
     [MemberData(nameof(Cells))]
     public void EveryNotebookSampleRuns(string title)
     {
-        var result = new NotebookRunner().Run(Examples.All.Single(e => e.Title == title).Text);
+        var result = ExampleRun.Of(Examples.All.Single(e => e.Title == title));
         Assert.Empty(result.Errors);
     }
 

@@ -13,7 +13,7 @@ public sealed record DocItem(string Name, string Text);
 
 /// <summary>The documentation of one symbol as plain text; formulas stay LaTeX between dollar signs.</summary>
 public sealed record DocEntry(string? Summary = null, IReadOnlyList<DocItem>? Parameters = null, IReadOnlyList<DocItem>? TypeParameters = null,
-    string? Returns = null, IReadOnlyList<DocItem>? Exceptions = null, string? Remarks = null);
+    string? Returns = null, IReadOnlyList<DocItem>? Exceptions = null, string? Remarks = null, string? Example = null);
 
 /// <summary>Documentation by documentation comment id, loaded from the JSON files that <see cref="DocBuilder"/> writes.</summary>
 public sealed class DocIndex
@@ -165,7 +165,19 @@ public static partial class DocBuilder
             return items.Count > 0 ? items : null;
         }
         return new DocEntry(Text(member.Element("summary")), Items("param", "name"), Items("typeparam", "name"),
-            Text(member.Element("returns") ?? member.Element("value")), Items("exception", "cref"), Text(member.Element("remarks")));
+            Text(member.Element("returns") ?? member.Element("value")), Items("exception", "cref"), Text(member.Element("remarks")),
+            Code(member.Element("example")));
+    }
+
+    // the code of an example, with its indentation removed; an example without code is left out
+    private static string? Code(XElement? example)
+    {
+        if (example?.Descendants("code").FirstOrDefault()?.Value is not { } code) return null;
+        var lines = code.Replace("\r", "", StringComparison.Ordinal).Split('\n').SkipWhile(string.IsNullOrWhiteSpace).Reverse()
+            .SkipWhile(string.IsNullOrWhiteSpace).Reverse().ToList();
+        if (lines.Count == 0) return null;
+        int indent = lines.Where(l => !string.IsNullOrWhiteSpace(l)).Min(l => l.Length - l.TrimStart().Length);
+        return string.Join("\n", lines.Select(l => l.Length >= indent ? l[indent..] : l));
     }
 
     private static string? Text(XElement? element)
