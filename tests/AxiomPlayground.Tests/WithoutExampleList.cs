@@ -5,7 +5,7 @@ internal static class WithoutExampleList
 {
     public static readonly string[] Modules =
     [
-        "AdvancedFunctions", "Formulas", "FunctionalAnalysis", "NumericalAnalysis", "Realtime",
-        "Visualization",
+        // real-time control starts its own thread, which the browser does not offer
+        "Realtime",
     ];
 }

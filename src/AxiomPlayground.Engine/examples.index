@@ -647,6 +647,106 @@ tags: poisson equation, partial differential equation, disk
 library: Core.Expressions.Expression, Calculus.BoundaryValueProblems
 expect: math "ot \sin \theta = r^{2} + r \cdot \sin \theta - 1"
 mode: nb
+@ mathematics/field-equations
+# Equations in space and time
+Heat and waves computed step by step on a grid.
+## A plucked string
+After half a period the string hangs on the other side.
+level: advanced
+kinds: plot
+tags: wave equation, finite differences, string
+library: NumericalAnalysis.WaveEquations, Core.Expressions.Expression, Calculus.EndCondition
+expect: plot "after half a period"
+mode: nb
+## Heat that leaks away
+A warm bar cools towards zero, faster where the material conducts better.
+level: advanced
+kinds: plot
+tags: heat equation, parabolic, finite differences
+library: NumericalAnalysis.ParabolicEquations, Core.Expressions.Expression, Calculus.EndCondition
+expect: plot "temperature along the bar"
+mode: nb
+@ mathematics/operators
+# Norms and operators
+Lengths of vectors and linear maps on spaces.
+## Three ways to measure a vector
+The sum of the sizes, the largest size and the usual length of the same vector.
+level: first
+tags: norm, vector length, maximum norm
+library: Core.NumberSystems.Rational, FunctionalAnalysis.EuclideanNorm
+expect: console "sum norm 19"
+mode: nb
+## Inner product and right angles
+The inner product of two vectors is zero exactly when they are perpendicular.
+level: further
+tags: inner product, orthogonal, hilbert space
+library: FunctionalAnalysis.FiniteRealHilbertSpace, Core.NumberSystems.Rational, FunctionalAnalysis.InnerProduct-1
+expect: text "0"
+mode: nb
+## The second derivative as an operator
+An operator takes a function and gives a function.
+level: further
+tags: differential operator, derivative
+library: FunctionalAnalysis.DifferentialOperator
+expect: text "6 * x"
+mode: nb
+## Area under a curve, and the constant
+The definite integral is an exact number, the indefinite one carries a free constant.
+level: first
+tags: integral, area, constant of integration
+library: Formulas.Calculus.CalculusExtensions, Core.Expressions.Expression, Calculus.DefiniteIntegral
+expect: text "9"
+mode: nb
+@ mathematics/pictures
+# Formulas as markup
+The same expression as LaTeX, MathML and a web page.
+## One formula, three notations
+A fraction written for TeX, for browsers and for Typst.
+level: further
+tags: latex, mathml, typst, export
+library: Core.Expressions.Expression, Visualization.ExpressionRenderer
+expect: console "<mfrac>"
+mode: nb
+@ mathematics/special-functions
+# Special functions
+Gamma, zeta, Bessel and their relatives, written with typed members.
+## Gamma at one half
+The factorial of minus one half is the square root of pi, to as many digits as wanted.
+level: first
+tags: gamma function, pi, digits
+library: AdvancedFunctions.RationalSpecialFunctions, Calculus.SpecialFunctions+Gamma
+expect: text "1.772453850905516"
+mode: nb
+## A sum that knows pi
+The squares of the reciprocals add up to pi squared over six.
+level: first
+tags: zeta, basel problem, series
+library: AdvancedFunctions.RationalSpecialFunctions
+expect: console "B1 = -1/2"
+mode: nb
+## Derivatives of known functions
+Gamma, error function and Bessel function are differentiated like any other function.
+level: further
+tags: derivative, gamma, erf, bessel
+library: Core.Expressions.Fn, Calculus.SpecialFunctions+Gamma
+expect: console "digamma"
+mode: nb
+## Ripples of a drum
+Bessel functions oscillate and fade, and their zeros are the tones of a round drum.
+level: further
+kinds: interactive plot
+tags: bessel, plot, drum, order
+library: AdvancedFunctions.SpecialFunctions
+expect: panel "order"
+mode: nb
+## Polynomials that are orthogonal
+The Legendre polynomials wiggle more with each degree and stay between -1 and 1.
+level: further
+kinds: interactive plot
+tags: legendre, orthogonal polynomials, plot
+library: AdvancedFunctions.SpecialFunctions
+expect: panel "degree"
+mode: nb
 @ signals/spectra
 # Signals and spectra
 Sampling, windows, spectra and transforms.
