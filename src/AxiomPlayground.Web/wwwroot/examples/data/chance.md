@@ -27,8 +27,8 @@ var trials = Knob("trials", 1, 40, 12, step: 1);
 var percent = Knob("success", 5, 95, 30, unit: "%", step: 5);
 Live([trials, percent], v =>
 {
-    var law = new BinomialDistribution(v.Whole(trials), v.Exact(percent) / 100);
-    Console.WriteLine($"expected {v.Whole(trials) * v.Exact(percent) / 100} successes");
+    var law = new BinomialDistribution(v.Whole(trials), v.Exact(percent));
+    Console.WriteLine($"expected {v.Whole(trials) * v.Exact(percent)} successes");
     return StemPlot("probability of k successes", ("p", Enumerable.Range(0, v.Whole(trials) + 1).Select(k => ((double)k, law.ProbabilityMass(k).ToDouble())).ToArray()));
 })
 ```

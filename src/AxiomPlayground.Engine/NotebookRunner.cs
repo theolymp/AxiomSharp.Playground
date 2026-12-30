@@ -582,11 +582,17 @@ public sealed class NotebookRunner
             // "only ... can be used as a statement" (CS0201) next to the error that kept the line from being a value says nothing new
             lastErrors = failures
                 .Where(d => d.Id != "CS0201" || !failures.Any(other => other.Id != "CS0201" && Line(other) == Line(d)))
-                .Select(d => $"line {d.Location.GetLineSpan().StartLinePosition.Line - preludeLines}: {d.GetMessage()} ({d.Id}){SoundHint(d)}")
+                .Select(d => $"line {d.Location.GetLineSpan().StartLinePosition.Line - preludeLines}: {d.GetMessage()} ({d.Id}){SoundHint(d)}{ControlHint(d)}")
                 .Distinct().ToList();
         }
         return (null, lastErrors, inPrelude);
     }
+
+    /// <summary>A control used where its value is meant.</summary>
+    private static string ControlHint(Diagnostic error)
+        => error.Id is "CS0019" or "CS0023" or "CS0029" or "CS1503" && error.GetMessage().Contains(nameof(PanelControl), StringComparison.Ordinal)
+            ? ". A control has a value only inside the cell function: write v[time] * 2, not time * 2."
+            : "";
 
     /// <summary>An unknown name that is a supplied recording: where to load it.</summary>
     private static string SoundHint(Diagnostic error)

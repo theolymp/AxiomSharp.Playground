@@ -107,7 +107,8 @@ entirely client-side (Blazor WebAssembly, .NET 10): no server, so it can be host
   `src/AxiomPlayground.Web/wwwroot/sounds/CREDITS.txt`) and a computed tune; examples use them and share links keep them by
   name.
 * **`Analyze(audio)`**: peak, RMS, integrated loudness (from 0.4 s on), spectrum and spectrogram on one card.
-  `SpectrogramPlot(audio)` draws the spectrogram as an image with axes and a colour bar.
+  `SpectrogramPlot(x, rate)` draws the spectrogram of any evenly sampled signal, a function of time, a `Sequence` or a sound as an
+  image with axes and a colour bar; `unit: "day"` labels the axes for samples a day.
 * **Sliders**: `SliderResponse(EqualizerBand.LowPass(f, q), (f, 1000, 50, 10000), (q, 0.7, 0.3, 8))` draws the magnitude of an
   analog equaliser band; the page redraws it from the coefficients of the library's transfer function.
 
@@ -117,8 +118,10 @@ entirely client-side (Blazor WebAssembly, .NET 10): no server, so it can be host
   notebook cell. Drag a knob up and down, turn the wheel, use the arrow and page keys, double click for the start value, click
   the number to type one. Share links keep the values.
 * **Running cells** show "Computing..." and the seconds where the result stands; an old result stays, dimmed.
-* **Live results**: `Live(controls, v => result)` computes any result again while a control moves; `v[control]` is a double,
-  `v.Exact(control)` the same value as an exact rational. Only the newest setting is computed.
+* **Live results**: `Live(controls, v => result)` computes any result again while a control moves; `v[control]` is a double in
+  the base unit (a knob with `unit: "ms"` that shows 300 gives 0.3, `"kHz"` gives hertz, `"%"` a fraction, `"deg"` radians),
+  `v.Exact(control)` the same value as an exact rational, `v.Quantity(control)` the value with its unit and
+  `v.Shown(control)` the number on the knob. Labels such as `dB` are left alone. Only the newest setting is computed.
 * **Live sound**: `Rack(source, controls, v => [stages])` loops a sound through filters, `Gain(dB)` and
   `Delay(seconds, feedback, mix)`. The library designs the coefficients; an AudioWorklet runs them, crossfades every change and
   limits at full scale. At most 24 second-order sections and two delays of up to 2 seconds. Sound starts only by a click. A response curve

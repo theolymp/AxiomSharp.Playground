@@ -91,6 +91,21 @@ public static partial class NotebookHelpers
     public static Picture SpectrumPlot(PowerSpectrum spectrum, params (double Frequency, string Name)[] peaks)
         => SignalPictures.Spectrum([("spectrum", spectrum)], peaks);
 
+    /// <summary>The spectrum of any evenly sampled signal: <c>SpectrumPlot(x, 100)</c> for 100 samples a second, <c>unit: "day"</c>
+    /// for samples a day.</summary>
+    public static Picture SpectrumPlot(IEnumerable<double> x, double sampleRate, string unit = "s", params (double Frequency, string Name)[] peaks)
+    {
+        ArgumentNullException.ThrowIfNull(x);
+        return SignalPictures.Spectrum([("spectrum", SpectrumOf(x as double[] ?? [.. x], sampleRate))], peaks, unit);
+    }
+
+    /// <summary>The spectrum of an exact sequence.</summary>
+    public static Picture SpectrumPlot(Sequence x, double sampleRate = 1, string unit = "s", params (double Frequency, string Name)[] peaks)
+    {
+        ArgumentNullException.ThrowIfNull(x);
+        return SignalPictures.Spectrum([("spectrum", SpectrumOf(x.ToDoubles(), sampleRate))], peaks, unit);
+    }
+
     /// <summary>The spectrum of a sound, mixed to one channel: <c>SpectrumPlot(audio)</c>.</summary>
     public static Picture SpectrumPlot(AudioBuffer<double> audio, params (double Frequency, string Name)[] peaks)
         => SignalPictures.Spectrum([("spectrum", SpectrumOf(audio, -1))], peaks);
@@ -106,6 +121,13 @@ public static partial class NotebookHelpers
     /// <summary>Sampled signals over time in seconds.</summary>
     public static Picture WaveformPlot(double sampleRate, params (string Label, IEnumerable<double> Samples)[] signals)
         => SignalPictures.Waveform(sampleRate, [.. signals.Select(s => (s.Label, s.Samples.ToArray()))]);
+
+    /// <summary>One sampled signal over time: <c>WaveformPlot(x, 100)</c> for 100 samples a second.</summary>
+    public static Picture WaveformPlot(IEnumerable<double> x, double sampleRate, string unit = "s")
+    {
+        ArgumentNullException.ThrowIfNull(x);
+        return SignalPictures.Waveform(sampleRate, [("signal", x as double[] ?? [.. x])], unit);
+    }
 
     /// <summary>A sound over time: all channels, or the one given, counted from 0. <c>WaveformPlot(audio)</c></summary>
     public static Picture WaveformPlot(AudioBuffer<double> audio, int channel = -1)
@@ -126,22 +148,55 @@ public static partial class NotebookHelpers
     }
 
     /// <summary>
-    /// Level over time and frequency of a sound, mixed to one channel: <c>SpectrogramPlot(audio)</c>. The Hann window is
-    /// chosen from length and rate unless <paramref name="window"/> gives its number of samples; 60 dB of range.
-    /// The linear axis ends earlier than half the rate when everything that sounds lies below a quarter of it.
+    /// Level over time and frequency of any evenly sampled signal: vibration, temperature, a measured series or a sound.
+    /// <c>SpectrogramPlot(x, 100)</c> takes 100 samples a second; with <c>unit: "day"</c> the rate counts samples a day and
+    /// the axes read days. The Hann window is chosen from length and rate unless <paramref name="window"/> gives its number
+    /// of samples; 60 dB of range. The linear axis ends early when nothing happens above a quarter of it.
     /// </summary>
+    public static Picture SpectrogramPlot(IEnumerable<double> x, double sampleRate, int window = 0, bool logFrequency = false, string unit = "s")
+    {
+        ArgumentNullException.ThrowIfNull(x);
+        return SignalPictures.Spectrogram(x as double[] ?? [.. x], sampleRate, window, logFrequency, unit);
+    }
+
+    /// <summary>Level over time and frequency of an exact sequence.</summary>
+    public static Picture SpectrogramPlot(Sequence x, double sampleRate = 1, int window = 0, bool logFrequency = false, string unit = "s")
+    {
+        ArgumentNullException.ThrowIfNull(x);
+        return SignalPictures.Spectrogram(x.ToDoubles(), sampleRate, window, logFrequency, unit);
+    }
+
+    /// <summary>Level over time and frequency of a function of time, sampled from 0 to <paramref name="until"/>:
+    /// <c>SpectrogramPlot(t => Math.Sin(t * t), 20, 50)</c>.</summary>
+    public static Picture SpectrogramPlot(Func<double, double> f, double until, double sampleRate, int window = 0,
+        bool logFrequency = false, string unit = "s")
+    {
+        ArgumentNullException.ThrowIfNull(f);
+        return SignalPictures.Spectrogram(Sample(f, until, sampleRate), sampleRate, window, logFrequency, unit);
+    }
+
+    /// <summary>Level over time and frequency of a sound, mixed to one channel: <c>SpectrogramPlot(audio)</c>.</summary>
     public static Picture SpectrogramPlot(AudioBuffer<double> audio, int window = 0, int channel = -1, bool logFrequency = false)
     {
         ArgumentNullException.ThrowIfNull(audio);
         return SignalPictures.Spectrogram(Samples(audio, channel), audio.SampleRate.ToDouble(), window, logFrequency);
     }
 
-    /// <summary>Level over time and frequency of samples taken <paramref name="sampleRate"/> times a second.</summary>
-    public static Picture SpectrogramPlot(IEnumerable<double> x, double sampleRate, int window = 0, bool logFrequency = false)
+    private static double[] Sample(Func<double, double> f, double until, double sampleRate)
     {
-        ArgumentNullException.ThrowIfNull(x);
-        return SignalPictures.Spectrogram(x as double[] ?? [.. x], sampleRate, window, logFrequency);
+        double count = Math.Round(until * sampleRate);
+        if (!(sampleRate > 0) || !(count >= 1)) throw new PlainMessageException("The length and the sample rate must be positive numbers.");
+        if (count > MaxSampled) throw new PlainMessageException($"That is {count:0} samples; at most {MaxSampled} are drawn.");
+        var x = new double[(int)count];
+        for (int i = 0; i < x.Length; i++)
+        {
+            if (i % 4096 == 0) CheckBudget();
+            x[i] = f(i / sampleRate);
+        }
+        return x;
     }
+
+    private const int MaxSampled = 1 << 22;
 
     // one channel as an array, or the mean of all for a negative channel
     private static double[] Samples(AudioBuffer<double> audio, int channel)
@@ -161,11 +216,16 @@ public static partial class NotebookHelpers
 
     private static PowerSpectrum SpectrumOf(AudioBuffer<double> audio, int channel)
     {
-        var x = Samples(audio, channel);
+        ArgumentNullException.ThrowIfNull(audio);
+        return SpectrumOf(Samples(audio, channel), audio.SampleRate.ToDouble());
+    }
+
+    private static PowerSpectrum SpectrumOf(double[] x, double rate)
+    {
+        if (!(rate > 0) || !double.IsFinite(rate)) throw new PlainMessageException("The sample rate must be a positive number.");
         SignalPictures.RequireFinite(x);
         if (x.Length < 4) throw new PlainMessageException("The signal is too short for a spectrum.");
         CheckBudget();
-        double rate = audio.SampleRate.ToDouble();
         // a short sound as a whole, a long one as the average over overlapping segments
         return x.Length <= 16384
             ? SpectralEstimation.Periodogram(x, rate, WindowType.Hann)

@@ -78,15 +78,17 @@ public class CatalogueTests
     public void TheLibraryLineNamesTheTypesOfTheCode()
     {
         var types = LibraryTypes().GroupBy(t => t.Name.Split('`')[0], StringComparer.Ordinal)
-            .ToDictionary(g => g.Key, g => Name(g.OrderBy(t => t.IsGenericType).First()), StringComparer.Ordinal);
+            .ToDictionary(g => g.Key, g => g.OrderBy(t => t.IsGenericType).Select(Name).ToArray(), StringComparer.Ordinal);
         var all = LibraryTypes().Select(Name).ToHashSet(StringComparer.Ordinal);
         Assert.All(Examples.All, e =>
         {
             Assert.All(e.Library, type => Assert.True(all.Contains(type), $"{e.Title}: {type}"));
             if (e.Mode != "nb") return;
             var code = Regex.Replace(Regex.Replace(e.Text, "\"(?:[^\"\\\\]|\\\\.)*\"", "\"\""), "//.*", "");
-            var named = Regex.Matches(code, @"\b[A-Z]\w+").Select(m => types.GetValueOrDefault(m.Value)).OfType<string>().Distinct();
-            Assert.True(named.ToHashSet().IsSubsetOf(e.Library), $"{e.Title}: {string.Join(", ", named.Except(e.Library))}");
+            var named = Regex.Matches(code, @"\b[A-Z]\w+").Select(m => types.GetValueOrDefault(m.Value)).OfType<string[]>().Distinct();
+            // two modules may use the same simple name: one of them has to be listed
+            var missing = named.Where(names => !names.Any(e.Library.Contains)).Select(names => names[0]);
+            Assert.True(!missing.Any(), $"{e.Title}: {string.Join(", ", missing)}");
         });
     }
 

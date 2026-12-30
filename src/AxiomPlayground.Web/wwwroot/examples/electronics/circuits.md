@@ -96,16 +96,16 @@ library: Circuits.Circuit, Circuits.VoltageSource, Circuits.Resistor, Circuits.C
 expect: panel "R, C"
 
 ```csharp
-var kiloOhm = Knob("R", 1, 100, 10, unit: "kohm", log: true, step: 1);
-var nanoFarad = Knob("C", 1, 1000, 100, unit: "nF", log: true, step: 1);
-Live([kiloOhm, nanoFarad], v =>
+var resistance = Knob("R", 1, 100, 10, unit: "kohm", log: true, step: 1);
+var capacitance = Knob("C", 1, 1000, 100, unit: "nF", log: true, step: 1);
+Live([resistance, capacitance], v =>
 {
     Circuit lowPass =
     [
-        new VoltageSource("U", "in", "0", 1), new Resistor("R", "in", "out", v.Exact(kiloOhm) * 1000),
-        new Capacitor("C", "out", "0", v.Exact(nanoFarad) / 1_000_000_000),
+        new VoltageSource("U", "in", "0", 1), new Resistor("R", "in", "out", v.Exact(resistance)),
+        new Capacitor("C", "out", "0", v.Exact(capacitance)),
     ];
-    Console.WriteLine($"corner at {1000000 / (2 * Math.PI * v[kiloOhm] * v[nanoFarad]):F0} Hz");
+    Console.WriteLine($"corner at {1 / (2 * Math.PI * v[resistance] * v[capacitance]):F0} Hz");
     return BodePlot(lowPass.TransferFunction("U", "out"), 10, 1000000);
 })
 ```

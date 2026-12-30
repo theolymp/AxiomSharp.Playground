@@ -62,6 +62,32 @@ SpectrumPlot(("rectangular", With(WindowType.Rectangular)), ("Hann", With(Window
     ("Blackman", With(WindowType.Blackman)))
 ```
 
+## Two years of temperature
+Hourly values with a yearly and a daily rhythm: in the spectrum both are peaks, on an axis that counts cycles a day.
+level: first
+kinds: plot
+tags: temperature, periodic, spectrum, measured data
+expect: plot "frequency (1/day)"
+
+```csharp
+double temperature(double day) => 10 - 8 * Math.Cos(2 * Math.PI * day / 365.25) - 4 * Math.Cos(2 * Math.PI * day);
+var hourly = Enumerable.Range(0, 730 * 24).Select(h => temperature(h / 24.0));
+SpectrumPlot(hourly, 24, "day", (1, "daily"))
+```
+
+## A machine that starts up
+The vibration follows the speed of the shaft up to 25 turns a second, and its second harmonic shows an unbalanced coupling.
+level: further
+kinds: plot
+tags: vibration, order analysis, spectrogram, chirp
+expect: plot "frequency (Hz)"
+
+```csharp
+// the speed grows for 20 s, so the angle grows with the square of the time
+double angle(double t) => 2 * Math.PI * 25 * t * t / 40;
+SpectrogramPlot(t => Math.Sin(angle(t)) + 0.3 * Math.Sin(2 * angle(t)), until: 20, sampleRate: 200)
+```
+
 ## Spectrogram of a sweep
 An exponential sweep from 100 Hz to 3500 Hz, seen over time and frequency at once.
 level: further

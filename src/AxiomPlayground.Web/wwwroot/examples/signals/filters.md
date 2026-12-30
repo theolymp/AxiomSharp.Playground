@@ -62,7 +62,7 @@ var plucks = Enumerable.Range(0, 2 * rate).Select(i =>
 var time = Knob("delay", 0.5, 500, 2, unit: "ms", log: true);
 var again = Knob("feedback", 0, 0.9, 0.5);
 var mix = Knob("mix", 0, 1, 0.5);
-Rack(AudioBuffer<double>.Mono(rate, plucks), [time, again, mix], v => [Delay(v[time] / 1000, v[again], v[mix])])
+Rack(AudioBuffer<double>.Mono(rate, plucks), [time, again, mix], v => [Delay(v[time], v[again], v[mix])])
 ```
 
 ## Low-pass with sliders

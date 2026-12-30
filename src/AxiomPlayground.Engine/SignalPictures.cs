@@ -19,7 +19,13 @@ internal static class SignalPictures
             if (!double.IsFinite(v)) throw new PlainMessageException("The signal holds NaN or infinite samples and cannot be drawn or measured.");
     }
 
-    public static Picture Spectrum(IReadOnlyList<(string Label, PowerSpectrum Spectrum)> spectra, IReadOnlyList<(double Frequency, string Name)> peaks)
+    // sound starts at 20 Hz; a signal sampled more slowly shows all its frequencies
+    private static double Floor(double highest) => highest >= 2000 ? 20 : 0;
+
+    private static string PerUnit(string unit) => unit == "s" ? "Hz" : $"1/{unit}";
+
+    public static Picture Spectrum(IReadOnlyList<(string Label, PowerSpectrum Spectrum)> spectra, IReadOnlyList<(double Frequency, string Name)> peaks,
+        string unit = "s")
     {
         if (spectra.Count == 0 || spectra.Any(s => s.Spectrum.Frequency.Length < 2))
             throw new PlainMessageException("The signal is too short for a spectrum.");
@@ -31,7 +37,7 @@ internal static class SignalPictures
         double max = spectra.Max(s => s.Spectrum.Power.Max());
         if (!(max > 0)) max = 1; // silence: every bin lies at the floor
         double hi = spectra.Max(s => s.Spectrum.Frequency[^1]);
-        double lo = Math.Min(hi / 10, Math.Max(20, spectra.Min(s => s.Spectrum.Frequency[1])));
+        double lo = Math.Min(hi / 10, Math.Max(Floor(hi), spectra.Min(s => s.Spectrum.Frequency[1])));
         double a = Math.Log10(lo), b = Math.Log10(hi), half = (b - a) / Columns / 2;
         double Db(double power) => Math.Max(-120, 10 * Math.Log10(power / max));
 
@@ -51,7 +57,7 @@ internal static class SignalPictures
 
         var curves = spectra.Select(Columnwise).ToList();
         return new(SvgPlot.Render(curves, a, b, height: 300, samples: Columns, logX: true, yRange: (-120, 12),
-            yTickStep: 20, title: "dB over frequency (Hz)",
+            yTickStep: 20, title: $"dB over frequency ({PerUnit(unit)})",
             overlay: (svg, sx, sy) =>
             {
                 foreach (var (frequency, name) in peaks)
@@ -59,7 +65,7 @@ internal static class SignalPictures
             }));
     }
 
-    public static Picture Waveform(double sampleRate, IReadOnlyList<(string Label, double[] Samples)> signals)
+    public static Picture Waveform(double sampleRate, IReadOnlyList<(string Label, double[] Samples)> signals, string unit = "s")
     {
         if (!(sampleRate > 0) || !double.IsFinite(sampleRate)) throw new PlainMessageException("The sample rate must be a positive number.");
         if (signals.Count == 0 || signals.Any(s => s.Samples.Length == 0)) throw new PlainMessageException("The signal is empty; there is nothing to draw.");
@@ -84,7 +90,7 @@ internal static class SignalPictures
         });
 
         return new(SvgPlot.Render(signals.Select(Sampled).ToList(), 0, end, height: 260, samples: steps,
-            yRange: (-1.1 * peak, 1.1 * peak), title: "amplitude over time (s)"));
+            yRange: (-1.1 * peak, 1.1 * peak), title: $"amplitude over time ({unit})"));
     }
 
     /// <summary>
@@ -102,11 +108,11 @@ internal static class SignalPictures
     /// Level over time and frequency as an image: overlapping Hann windows, padded with zeros to at least twice their
     /// length, one column per pixel; 60 dB below the strongest value and a colour bar.
     /// </summary>
-    public static Picture Spectrogram(ReadOnlySpan<double> x, double sampleRate, int window = 0, bool logFrequency = false)
-        => Spectrogram(x, sampleRate, window, logFrequency, 0);
+    public static Picture Spectrogram(ReadOnlySpan<double> x, double sampleRate, int window = 0, bool logFrequency = false, string unit = "s")
+        => Spectrogram(x, sampleRate, window, logFrequency, unit, 0);
 
     // upTo: the highest frequency of the axis; 0 draws up to half the sample rate, or less when all that sounds is far below
-    private static Picture Spectrogram(ReadOnlySpan<double> x, double sampleRate, int window, bool logFrequency, double upTo)
+    private static Picture Spectrogram(ReadOnlySpan<double> x, double sampleRate, int window, bool logFrequency, string unit, double upTo)
     {
         if (!(sampleRate > 0) || !double.IsFinite(sampleRate)) throw new PlainMessageException("The sample rate must be a positive number.");
         if (window == 0) window = SpectrogramWindow(x.Length, sampleRate);
@@ -122,7 +128,7 @@ internal static class SignalPictures
         for (int i = 0; i < window; i++) hann[i] = 0.5 - 0.5 * Math.Cos(2 * Math.PI * i / window);
 
         double duration = x.Length / sampleRate, nyquist = sampleRate / 2, resolution = sampleRate / size;
-        double lowest = Math.Max(20, sampleRate / window);
+        double lowest = Math.Max(Floor(nyquist), sampleRate / window);
         logFrequency &= lowest < nyquist / 2;
         double highest = upTo > 0 ? upTo : nyquist;
         double bottom = logFrequency ? Math.Log10(lowest) : 0, top = logFrequency ? Math.Log10(highest) : highest;
@@ -189,13 +195,13 @@ internal static class SignalPictures
             // the first pixel that shows anything lies in the highest row
             int sounding = Array.FindIndex(pixels, p => p > 0);
             double reach = sounding < 0 ? nyquist : Hertz(sounding / columns);
-            if (reach < nyquist / 4) return Spectrogram(x, sampleRate, window, false, 1.5 * reach);
+            if (reach < nyquist / 4) return Spectrogram(x, sampleRate, window, false, unit, 1.5 * reach);
         }
         var data = Png.Compress(pixels, columns, rows);
         var bar = Png.Compress([.. Enumerable.Range(0, 256).Select(i => (byte)(255 - i))], 1, 256);
 
         string svg = SvgPlot.Render([], 0, duration, width: 760, height: 360, yRange: (bottom, top), logY: logFrequency,
-            title: "frequency (Hz) over time (s)", right: 70,
+            title: $"frequency ({PerUnit(unit)}) over time ({unit})", right: 70,
             overlay: (sb, sx, sy) => Images(sb, data, columns, rows, sx(0), sy(top), sx(duration) - sx(0), sy(bottom) - sy(top)));
         var scale = new StringBuilder();
         double barTop = 26, barHeight = 280;

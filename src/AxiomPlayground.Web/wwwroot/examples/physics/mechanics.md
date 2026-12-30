@@ -51,7 +51,7 @@ var speed = Knob("speed", 5, 40, 20, unit: "m/s", step: 1);
 var angle = Knob("angle", 5, 85, 45, unit: "deg", step: 5);
 Live([speed, angle], v =>
 {
-    var (vx, vy) = (v[speed] * Math.Cos(v[angle] * Math.PI / 180), v[speed] * Math.Sin(v[angle] * Math.PI / 180));
+    var (vx, vy) = (v[speed] * Math.Cos(v[angle]), v[speed] * Math.Sin(v[angle]));
     var range = 2 * vx * vy / 9.80665;
     Console.WriteLine($"flight {2 * vy / 9.80665:F2} s, range {range:F1} m");
     return LinePlot("height (m) over distance (m)", 0, range, ("path", d => d * vy / vx - 9.80665 * d * d / (2 * vx * vx)));

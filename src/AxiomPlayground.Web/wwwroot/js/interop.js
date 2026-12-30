@@ -20,6 +20,12 @@ window.axiomShare = {
   },
 };
 
+window.axiomPage = {
+  reload(ownCells) {
+    if (!ownCells || confirm("Reload the page? The cells of the notebook are lost. Share gives you a link that keeps them.")) location.reload();
+  },
+};
+
 window.axiomClipboard = {
   async copy(text) {
     try {

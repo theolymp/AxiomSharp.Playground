@@ -10,10 +10,10 @@
 @using System.Globalization
 
 <header class="top">
-    <div class="brand">
+    <a class="brand" href="" title="Reload the page" @onclick="ReloadAsync" @onclick:preventDefault>
         <img class="mark" src="@Address.Of("icon.svg")" alt="" />
         <h1>Axiom Playground</h1>
-    </div>
+    </a>
     <nav class="tabs" role="tablist">
         <button role="tab" class="@Tab("ask")" aria-selected="@Selected("ask")" @onclick='() => Switch("ask")'>Ask</button>
         <button role="tab" class="@Tab("nb")" aria-selected="@Selected("nb")" @onclick='() => Switch("nb")'>Notebook</button>
@@ -652,6 +652,10 @@
         if (_mode != "gallery" && _catalogueAddress) LeaveCatalogue();
         StateHasChanged();
     }
+
+    // a reload forgets the cells, so own cells are asked for first
+    private async Task ReloadAsync()
+        => await Js.InvokeVoidAsync("axiomPage.reload", !IsStarter && _cells.Any(cell => !string.IsNullOrWhiteSpace(cell)));
 
     private async Task ShareAsync()
     {

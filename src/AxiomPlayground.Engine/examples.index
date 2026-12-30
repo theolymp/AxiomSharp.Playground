@@ -781,6 +781,20 @@ tags: window, leakage, fourier transform
 library: Audio.ToneGenerator, SignalProcessing.PowerSpectrum, SignalProcessing.WindowType, SignalProcessing.SpectralEstimation
 expect: plot "frequency (Hz)"
 mode: nb
+## Two years of temperature
+Hourly values with a yearly and a daily rhythm: in the spectrum both are peaks, on an axis that counts cycles a day.
+level: first
+kinds: plot
+tags: temperature, periodic, spectrum, measured data
+expect: plot "frequency (1/day)"
+mode: nb
+## A machine that starts up
+The vibration follows the speed of the shaft up to 25 turns a second, and its second harmonic shows an unbalanced coupling.
+level: further
+kinds: plot
+tags: vibration, order analysis, spectrogram, chirp
+expect: plot "frequency (Hz)"
+mode: nb
 ## Spectrogram of a sweep
 An exponential sweep from 100 Hz to 3500 Hz, seen over time and frequency at once.
 level: further

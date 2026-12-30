@@ -1,5 +1,6 @@
 using System.Globalization;
 using AxiomSharp.Core.NumberSystems;
+using AxiomSharp.Units.Core;
 
 namespace AxiomPlayground.Engine;
 
@@ -19,6 +20,25 @@ public sealed record PanelControl(string Kind, string Name, double Value, double
         double step = Log ? Math.Pow(10, Math.Floor(Math.Log10(Math.Abs(value))) - 2) : Step;
         return Math.Clamp(Math.Round((double)Math.Round((decimal)(value / step)) * step, 10), Min, Max);
     }
+
+    // null for no unit and for labels that are no unit of measurement, such as dB
+    internal PhysicalUnit? KnownUnit => PhysicalUnit.TryParse(Unit, out var unit) ? unit : null;
+
+    // the decimal the control shows
+    internal Rational Decimal
+    {
+        get
+        {
+            const long scale = 1_000_000_000;
+            return new Rational((System.Numerics.BigInteger)Math.Round((decimal)Value * scale), scale);
+        }
+    }
+
+    internal double BaseValue => KnownUnit is not { } unit || (unit.Factor == Rational.One && unit.PiPower == 0 && !unit.IsAffine)
+        ? Value
+        : unit.PiPower == 0
+            ? (Decimal * unit.Factor + unit.Offset).ToDouble()
+            : Value * unit.Factor.ToDouble() * Math.Pow(Math.PI, unit.PiPower);
 
     /// <summary>The control with another value.</summary>
     public PanelControl At(double value) => this with { Value = Snap(value) };
@@ -44,21 +64,38 @@ public sealed class ControlValues
 
     private PanelControl Find(string name) => _cell.Named(name);
 
-    /// <summary>The value of a control as a number: <c>v[gain]</c>.</summary>
-    public double this[PanelControl control] => Find(control).Value;
+    /// <summary>
+    /// The value of a control as a number in the base unit: <c>v[time]</c> of a knob that shows 300 ms is 0.3, 2 kHz are
+    /// 2000, 30 % are 0.3 and 45 deg are π/4. Without a unit, or with a label such as dB, it is the number the control shows.
+    /// </summary>
+    public double this[PanelControl control] => Find(control).BaseValue;
 
-    /// <summary>The value of the control with this name.</summary>
-    public double this[string name] => Find(name).Value;
+    /// <summary>The value of the control with this name, in the base unit.</summary>
+    public double this[string name] => Find(name).BaseValue;
 
-    /// <summary>The value as an exact fraction of the decimal the control shows.</summary>
+    /// <summary>The number the control shows, in the unit it shows: 300 for 300 ms.</summary>
+    public double Shown(PanelControl control) => Find(control).Value;
+
+    /// <summary>The value in the base unit as an exact fraction: 3/10 for 300 ms.</summary>
     public Rational Exact(PanelControl control)
     {
-        var value = (decimal)Find(control).Value;
-        const long scale = 1_000_000_000;
-        return new Rational((System.Numerics.BigInteger)Math.Round(value * scale), scale);
+        var found = Find(control);
+        if (found.KnownUnit is not { } unit) return found.Decimal;
+        if (unit.PiPower != 0)
+            throw new PlainMessageException($"{found.Unit} contains π in the base unit, so {found.Name} has no exact fraction: read v[...] or v.Quantity(...).");
+        return found.Decimal * unit.Factor + unit.Offset;
     }
 
-    /// <summary>The value rounded to a whole number.</summary>
+    /// <summary>The value with its unit, for calculations that keep the units: <c>v.Quantity(time).In("s")</c>.</summary>
+    public Quantity Quantity(PanelControl control)
+    {
+        var found = Find(control);
+        return found.KnownUnit is { } unit
+            ? new Quantity(found.Decimal, unit)
+            : throw new PlainMessageException($"{found.Name} has no unit that can be converted: give it one, for example unit: \"ms\".");
+    }
+
+    /// <summary>The number the control shows, rounded to a whole number.</summary>
     public int Whole(PanelControl control) => (int)Math.Round(Find(control).Value);
 
     /// <summary>Whether a switch is on.</summary>

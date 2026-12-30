@@ -13,10 +13,10 @@ expect: panel "object"
 var distance = Knob("object", 12, 100, 30, unit: "cm", step: 1);
 Live(distance, v =>
 {
-    var image = PhysicsFormulas.Optics.ThinLens.Solve("d_i", ("f", 10), ("d_o", v.Exact(distance)));
-    Console.WriteLine($"image at {image} cm, magnification {image / v.Exact(distance)}");
+    var image = PhysicsFormulas.Optics.ThinLens.Solve("d_i", ("f", 10), ("d_o", v.Exact(distance) * 100));
+    Console.WriteLine($"image at {image} cm, magnification {image / v.Exact(distance) / 100}");
     return LinePlot("image distance (cm) over object distance (cm), focal length 10 cm", 12, 100,
-        ("image", o => 10 * o / (o - 10)), ("chosen", _ => 10 * v[distance] / (v[distance] - 10)));
+        ("image", o => 10 * o / (o - 10)), ("chosen", _ => 10 * v.Shown(distance) / (v.Shown(distance) - 10)));
 })
 ```
 
