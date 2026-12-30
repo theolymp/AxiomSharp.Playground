@@ -9,7 +9,7 @@ public static class CommandSearch
     /// <summary>The examples, the keywords of the formula line and its functions, from the lists the pages already show.</summary>
     public static IReadOnlyList<SearchEntry> Library { get; } =
     [
-        .. Examples.All.Select(e => new SearchEntry("Example", e.Title, e.Title, e.Description, e.Group ?? "")),
+        .. Examples.All.Select(e => new SearchEntry("Example", e.Title, e.Title, e.Description, ExampleIndex.TopicOf(e).Name + " " + string.Join(" ", e.Subjects))),
         .. CommandCatalog.All.Select(c => new SearchEntry("Ask", c.Example, c.Syntax, c.Description, c.Name + " " + string.Join(" ", c.Keywords))),
         .. CommandCatalog.Functions.Select(f => new SearchEntry("Function", f.Example, f.Signature, f.Description, f.Name)),
     ];

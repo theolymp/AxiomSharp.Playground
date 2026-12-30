@@ -97,7 +97,7 @@ public class GalleryTests
     [Fact]
     public void EveryExampleThatDrawsHasAPicture()
     {
-        var missing = Examples.All.Where(e => !ExampleIndex.HasPicture(e) && Draws(e)).Select(e => e.Title).ToList();
+        var missing = Examples.All.Where(e => e.Kinds.Contains("plot") != Draws(e) && !e.Kinds.Contains("interactive")).Select(e => e.Title).ToList();
         Assert.True(missing.Count == 0, string.Join("; ", missing));
     }
 
@@ -106,72 +106,13 @@ public class GalleryTests
         : new QueryEngine().Run(e.Text).Pods.Any(p => p.Kind == PodKind.Plot);
 
     [Fact]
-    public void EveryExampleHasOnePlaceInTheOrder()
+    public void TheFeaturedExamplesShowAPictureOrAFormula()
     {
-        var listed = ExampleIndex.Topics.SelectMany(t => t.Titles).ToList();
-        Assert.Equal(listed.Count, listed.Distinct().Count());
-        Assert.Equal(Examples.All.Select(e => e.Title).Order(StringComparer.Ordinal), listed.Order(StringComparer.Ordinal));
-        Assert.All(ExampleIndex.Topics, t => Assert.EndsWith(".", t.Sentence));
-        Assert.DoesNotContain(ExampleIndex.Topics, t => t.Titles.Count < 4);
         Assert.Equal(6, ExampleIndex.Featured.Count);
-        // a featured card shows a picture or a formula, never an empty tile
         Assert.All(ExampleIndex.Featured, title =>
         {
             var e = Examples.All.Single(x => x.Title == title);
             Assert.True(ExampleIndex.HasPicture(e) != (ExampleIndex.FeaturedFormula(e) is not null), title);
         });
-    }
-
-    [Theory]
-    [InlineData("Loop gain and stability", "plot interactive")]
-    [InlineData("Equaliser desk", "plot interactive sound")]
-    [InlineData("A surface", "plot interactive")]
-    [InlineData("Plot over a range", "plot")]
-    [InlineData("An integral by parts", "steps exact")]
-    [InlineData("Exact harmonic number", "exact code")]
-    public void TagsSayWhatAnExampleIsLike(string title, string expected)
-    {
-        var tags = ExampleIndex.Tags(Examples.All.Single(e => e.Title == title));
-        foreach (var tag in expected.Split(' ')) Assert.Contains(tag, tags);
-        Assert.Equal(expected.Contains("interactive"), tags.Contains("interactive"));
-        Assert.Equal(expected.Contains("sound"), tags.Contains("sound"));
-    }
-
-    [Fact]
-    public void OnlyDrawingAndInteractiveExamplesHaveAPicture()
-    {
-        Assert.All(Examples.All, e => Assert.Equal(ExampleIndex.Tags(e).Intersect(["plot", "interactive"]).Any(), ExampleIndex.HasPicture(e)));
-        Assert.False(ExampleIndex.HasPicture(Examples.All.Single(e => e.Title == "An integral by parts")));
-    }
-
-    [Fact]
-    public void SectionsAreCutShortUntilOpenedOrFiltered()
-    {
-        var state = new GalleryState();
-        var all = ExampleIndex.Sections(Examples.All, state);
-        Assert.Equal(ExampleIndex.Topics, all.Select(s => s.Topic));
-        Assert.All(all, s => Assert.True(s.Pictures.Count <= ExampleIndex.PicturesShown && s.Texts.Count <= ExampleIndex.TextsShown));
-        Assert.Equal(Examples.All.Count, all.Sum(s => s.Total));
-        // from simple to advanced: the order of the topic, not of the source files
-        Assert.Equal("Exact arithmetic", all.Single(s => s.Topic.Name == "Algebra and equations").Texts[0].Title);
-
-        state.Expanded.Add("Calculus");
-        var calculus = ExampleIndex.Sections(Examples.All, state).Single(s => s.Topic.Name == "Calculus");
-        Assert.Equal(0, calculus.Hidden);
-
-        state.Search = "BODE resonant";
-        var found = ExampleIndex.Sections(Examples.All, state);
-        Assert.Contains(found.SelectMany(s => s.Pictures), e => e.Title == "Bode diagram");
-        Assert.All(found, s => Assert.Equal(0, s.Hidden));
-
-        state.Search = "zzzz";
-        Assert.Empty(ExampleIndex.Sections(Examples.All, state));
-    }
-
-    [Fact]
-    public void SearchFindsFunctionNamesAndTags()
-    {
-        Assert.Contains(Examples.All, e => ExampleIndex.Matches(e, "SpectrumPlot"));
-        Assert.All(Examples.All.Where(e => ExampleIndex.Matches(e, "", tag: "sound")), e => Assert.Contains("sound", ExampleIndex.Tags(e)));
     }
 }

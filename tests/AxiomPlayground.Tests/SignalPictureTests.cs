@@ -5,7 +5,7 @@ namespace AxiomPlayground.Tests;
 
 public class SignalPictureTests
 {
-    private static List<Example> Group() => [.. Examples.All.Where(e => e.Group == "Signals, sound and control")];
+    private static List<Example> Group() => [.. Examples.All.Where(e => e.Topic is "signals/spectra" or "signals/filters" or "signals/levels" or "signals/sound-files" or "control/systems" or "control/optimal" or "physics/acoustics")];
 
     [Fact]
     public void EveryDrawnExampleGivesASmallPicture()
@@ -14,7 +14,7 @@ public class SignalPictureTests
         {
             var result = ExampleRun.Of(example);
             Assert.True(result.Errors.Count == 0, $"{example.Title}: {string.Join("; ", result.Errors)}");
-            Assert.Equal(example.Drawn, result.Picture is not null);
+            Assert.Equal(example.Kinds.Contains("plot") || example.Kinds.Contains("interactive"), result.Picture is not null);
             if (result.Picture is not { } picture) continue;
             // the images of a spectrogram are its pixels; everything that is drawn as lines stays small
             var drawn = System.Text.RegularExpressions.Regex.Replace(picture.Svg, "href=\"data:[^\"]*\"", "");

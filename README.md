@@ -82,10 +82,16 @@ entirely client-side (Blazor WebAssembly, .NET 10): no server, so it can be host
   the worker's scope, so it works below any base path. `dotnet run` uses a development worker that caches nothing.
 * **Share link**: the current input (formula line or notebook cells) is stored in the URL fragment (`#s=...`).
   Opening such a link restores the state and runs a formula-line query. Notebook cells are never run automatically.
-* **Examples** tab: a gallery. It starts with a few examples worth seeing first; the topics follow, each from simple to
-  advanced, cut short until "Show all". Examples that draw or answer to controls have a picture of their real output, the
-  others are one line of text each. Search (also by function name), topics and tags filter them, and the gallery keeps its
-  place when you come back from an example. Order, tags and search are in `AxiomPlayground.Engine` (`ExampleIndex`).
+* **Examples** tab: a catalogue of areas and topics. The overview shows the areas and a few examples worth seeing first; a
+  topic lists its examples from simple to advanced. Every example has a page with its code, "Open", related examples and
+  the documentation of the types it uses. The search looks in titles, sentences, tags, code and type names, knows synonyms
+  and abbreviations, forgives a typing error and marks what matched; kind and level filters carry counts. Every place has
+  its own address, so back and forward work.
+* **Writing an example**: one entry in `src/AxiomPlayground.Web/wwwroot/examples/<area>/<topic>.md` (`## Title`, a
+  sentence, `level:`, `kinds:`, `tags:`, `library:`, `expect:` and the code in an `ask` or `csharp` fence). The heads are
+  collected in `src/AxiomPlayground.Engine/examples.index`, which loads with the page; rewrite it with
+  `WRITE_EXAMPLE_INDEX=1 dotnet test`. The code of a topic is fetched when it is needed. A new topic is a line
+  `@ area/topic` in the index, in the order shown, before the rewrite. The tests run every example and check its `expect:` line.
 
 ## Sound, own files and sliders
 
@@ -152,7 +158,7 @@ portraits, in results and in notebook cells; in the last two a tap or click (or 
 Vector fields, graphs, Karnaugh maps and expression trees are static SVG. Long formulas, code and results scroll inside
 their box.
 
-The pictures of the gallery are files in
+The pictures of the catalogue are files in
 `wwwroot/thumbs`; after adding or changing a visual example, rewrite them with `WRITE_THUMBNAILS=1 dotnet test`.
 
 The page follows `prefers-color-scheme`. Pictures take their colours from CSS variables (series colours `--s0` to `--s5`);
@@ -209,7 +215,7 @@ rebuild, if the secret `AXIOMSHARP_DISPATCH_TOKEN` is set.
   information for cell code from Roslyn's semantic model, over the same usings, helpers and inherited variables as a run),
   `Documentation`, `CommandCatalog` (every command of the formula line with syntax, parameters, result and example) with
   `FormulaAssist` (the same three features for the formula line, without the compiler), `ExprTree`, `SymbolTable`,
-  `ShareLink`, `Examples`.
+  `ShareLink`, `Catalogue` (the examples, their addresses and the search).
 * `src/AxiomPlayground.Web` - the Blazor WebAssembly UI. KaTeX 0.16 is vendored under `wwwroot/lib/katex` (MIT),
   CodeMirror 6 under `wwwroot/lib/codemirror` (MIT, the licence file names every bundled package and version).
   The abbreviations (`wwwroot/lib/abbreviations`: list and lookup) are copies of the files in `docs/template/public` of

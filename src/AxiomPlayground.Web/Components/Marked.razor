@@ -1,0 +1,9 @@
+@foreach (var part in Search?.Mark(Text) ?? [new TextPart(Text, false)])
+{
+    if (part.Marked) { <mark>@part.Text</mark> } else { @part.Text }
+}
+@code {
+    [Parameter, EditorRequired] public string Text { get; set; } = "";
+
+    [Parameter] public ExampleSearch? Search { get; set; }
+}

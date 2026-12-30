@@ -280,6 +280,11 @@ window.axiomEditor = (() => {
           link.rel = 'noreferrer';
           body.append(link);
         }
+        if (variant.more) {
+          const link = node('a', 'card-link', 'More examples with this function');
+          link.href = variant.more;
+          body.append(link);
+        }
       };
       draw();
       box.append(body);

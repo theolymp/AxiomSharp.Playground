@@ -1,0 +1,1398 @@
+@ mathematics/plots
+# Plots and graphs
+Draw functions, surfaces, level lines and fields.
+## Plot over a range
+Ranges accept expressions such as 2pi.
+level: first
+kinds: plot
+tags: function graph
+expect: plot "−0.5"
+mode: ask
+## Several curves
+Separate curves with commas.
+level: first
+kinds: plot
+tags: function graph, compare
+expect: plot "−0.5"
+mode: ask
+## Product with a sine
+A plain formula is simplified, evaluated and graphed.
+level: first
+kinds: plot
+tags: function graph, trigonometry
+expect: plot "−10"
+mode: ask
+## Damped oscillation
+An envelope and the oscillation it bounds.
+level: first
+kinds: plot
+tags: function graph, oscillation, decay
+expect: plot "−0.8"
+mode: ask
+## A surface
+sin x cos y in three dimensions; drag to turn it.
+level: further
+kinds: interactive plot
+tags: surface, three dimensions
+expect: plot "x, y: -6.283 to 6.283, z: -0.985 to 0.985"
+mode: ask
+## Level lines
+Contours of a saddle with two hills.
+level: further
+kinds: plot
+tags: contour, two variables
+expect: plot "-4"
+mode: ask
+## A vector field
+Rotation with a pull towards the centre.
+level: further
+kinds: plot
+tags: field, arrows
+expect: plot "-3"
+mode: ask
+@ mathematics/algebra
+# Algebra and equations
+Exact arithmetic, polynomials, radicals and equations.
+## Exact arithmetic
+Rational numbers stay exact.
+level: first
+tags: fractions, rational numbers
+expect: math "\approx 0.7833333333"
+mode: ask
+## Big exact numbers
+Large integers and fractions without rounding.
+level: first
+tags: big integers, powers
+expect: math "\approx 3.635586416 \times 10^{20}"
+mode: ask
+## Quadratic equation
+Exact solutions with a numerical check.
+level: first
+kinds: steps
+tags: equation, roots, polynomial
+expect: text "Quadratic formula (exact)"
+mode: ask
+## Linear system
+Two equations, two unknowns: x = 2, y = 1.
+level: first
+kinds: steps
+tags: equations, system, unknowns
+expect: text "Gaussian elimination"
+mode: ask
+## Factor a polynomial
+Factorisation over the rationals.
+level: first
+tags: factorisation, polynomial
+expect: math "right) \left(x + 1\right) \left(x^{2} + 1\right)"
+mode: ask
+## Expand a power
+Binomial expansion.
+level: first
+tags: binomial, polynomial
+expect: math "x^{5} + 5 x^{4} + 10 x^{3} + 10 x^{2} + 5 x + 1"
+mode: ask
+## A trigonometric identity
+cos^4 x - sin^4 x collapses to a double angle.
+level: further
+kinds: steps
+tags: trigonometry, identity, simplify
+expect: math "- \left(\sin x\right)^{4} = \cos\left(2 x\right)"
+mode: ask
+## Triple angle
+sin 3x as a polynomial in sin x and cos x.
+level: further
+tags: trigonometry, identity
+expect: math "ight)^{2} \cdot \sin x - \left(\sin x\right)^{3}"
+mode: ask
+## Irrational roots
+Square roots stay exact.
+level: first
+kinds: steps
+tags: equation, square root
+expect: text "Quadratic formula (exact)"
+mode: ask
+## Cubic with three roots
+Exact roots found from rational candidates.
+level: further
+kinds: steps
+tags: equation, cubic, roots
+expect: text "Cubic formula (exact)"
+mode: ask
+## Denesting a radical
+sqrt(5 + 2 sqrt 6) simplifies to sqrt 3 + sqrt 2.
+level: advanced
+kinds: steps
+tags: radicals, simplify
+expect: math "\approx 3.14626437"
+mode: ask
+## Power to multiple angles
+sin^4 x as a sum of cosines of multiple angles.
+level: further
+tags: trigonometry, power reduction
+expect: math "c{1}{8} \cdot \cos\left(4 x\right) + \frac{3}{8}"
+mode: ask
+## Build an expression in C#
+Operators on expressions, typeset result.
+level: first
+tags: expression, csharp
+expect: math "2 \cdot x \cdot \sin x + x^{2} \cdot \cos x"
+mode: nb
+## Read plain math text
+The function P reads plain math text with the formula-line parser and returns the expression.
+level: first
+tags: parse, text input
+expect: math "\frac{1}{2} \cdot e^{x} \cdot \left(\cos x + \sin x\right)"
+mode: nb
+## Solve and print
+Console output appears below the cell.
+level: first
+tags: equation, csharp
+library: Core.Solving.EquationSolver
+expect: math "1,\quad 3,\quad 2"
+mode: nb
+## Units in an equation
+Solve v t = s for t with v and s in different units; the unit of t follows.
+level: further
+tags: units, quantities, equation
+library: Core.Expressions.SymbolScope, Core.Solving.Solver
+expect: math "1800\,\text{s}"
+mode: nb
+## LaTeX, Typst and MathML
+One expression in three notations.
+level: first
+tags: export, typesetting
+expect: math "\frac{\sqrt{x + 1}}{2 x} + \sin\left(x^{2}\right)"
+mode: nb
+## Cyclotomic factors
+x^12 - 1 splits into six irreducible factors.
+level: further
+tags: factorisation, polynomial
+expect: math "2} + x + 1\right) \left(x^{4} - x^{2} + 1\right)"
+mode: ask
+## Sophie Germain identity
+x^4 + 4 has no rational roots but still splits over the rationals.
+level: further
+tags: factorisation, identity
+expect: math "2} - 2 x + 2\right) \left(x^{2} + 2 x + 2\right)"
+mode: ask
+## A cubic with trigonometric roots
+x^3 - 3x + 1 has three real roots, 2 cos(2 pi/9) and its companions.
+level: advanced
+kinds: steps
+tags: equation, cubic, trigonometry
+expect: text "Cubic formula (exact)"
+mode: ask
+## Certified roots
+All real roots of e^x = 3x, with a proof that there are no others; ln x = x has none.
+level: advanced
+kinds: proof
+tags: roots, numerical, interval
+library: Core.Solving.CertifiedRoots
+expect: text "{≈ 0.6190612867359451, ≈ 1.5121345516578424}"
+mode: nb
+@ mathematics/calculus
+# Calculus
+Derivatives, integrals, limits, series and sums, with worked steps.
+## Derivative of a product
+Product rule, chain rule, then simplification.
+level: first
+kinds: steps
+tags: derivative, product rule
+expect: math "right) = \cos x \cdot e^{x} - e^{x} \cdot \sin x"
+mode: ask
+## Chain rule twice
+A nested composition.
+level: further
+kinds: steps
+tags: derivative, chain rule
+expect: math "os\left(e^{x^{2}}\right) \cdot e^{x^{2}} \cdot x"
+mode: ask
+## A definite integral
+Bounds with exact constants.
+level: first
+kinds: steps
+tags: integral, area
+expect: math "\int_{0}^{\pi} \sin x\,dx = 2"
+mode: ask
+## An integral by parts
+The antiderivative with the rule that produced each step.
+level: further
+kinds: steps
+tags: integral, integration by parts
+expect: math "2 \cdot \left(x \cdot \sin x + \cos x\right) + C"
+mode: ask
+## A famous limit
+sin x / x tends to 1 at 0.
+level: first
+kinds: steps
+tags: limit
+expect: text "L'Hôpital's rule"
+mode: ask
+## Taylor degree
+One knob adds terms to the Taylor polynomial of the sine: each one buys a longer stretch of agreement.
+level: first
+kinds: interactive plot
+tags: taylor, series, approximation
+expect: plot "sine and its Taylor polynomial"
+mode: nb
+## Taylor series
+e^x around 0 up to x^5.
+level: first
+kinds: steps
+tags: taylor, series
+expect: math "frac{1}{120} \cdot x^{5} + O\left((x)^{6}\right)"
+mode: ask
+## Series of a composition
+Exact coefficients of e^(sin x); the x^3 term vanishes.
+level: further
+kinds: steps
+tags: taylor, series, composition
+expect: math "\frac{1}{15} \cdot x^{5} + O\left((x)^{6}\right)"
+mode: ask
+## Finite sum
+The first ten squares, added exactly.
+level: first
+tags: sum
+expect: text "Added exactly, term by term (10 terms)."
+mode: ask
+## Sum up to n
+A closed form, checked against the terms.
+level: further
+tags: sum, closed form
+expect: text "hm, binomial identities or creative telescoping."
+mode: ask
+## A finite product
+Multiplied exactly, factor by factor.
+level: further
+tags: product, closed form
+expect: text "Multiplied exactly, factor by factor (9 factors)."
+mode: ask
+## Infinite series
+The Basel problem: the sum of 1/n^2 is pi^2/6.
+level: further
+tags: series, infinite sum
+expect: text "Absolutely convergent (limit comparison with a p-series)."
+mode: ask
+## Series with factorials
+The sum of 2^n/n! is e^2.
+level: further
+tags: series, factorial
+expect: text "Absolutely convergent (ratio test)."
+mode: ask
+## Divergent series
+The harmonic series has no sum.
+level: further
+tags: series, convergence
+expect: text "The series diverges (limit comparison with a p-series)."
+mode: ask
+## Limit at infinity
+The compound-interest limit gives e.
+level: further
+kinds: steps
+tags: limit, infinity
+expect: text "algebra of limits"
+mode: ask
+## Limit from one side
+1/x grows without bound from the right of 0.
+level: first
+kinds: steps
+tags: limit, one-sided
+expect: text "pole of a rational function"
+mode: ask
+## Limit by repeated l'Hôpital
+Three rounds of l'Hôpital's rule, shown step by step.
+level: further
+kinds: steps
+tags: limit, hopital
+expect: text "L'Hôpital's rule"
+mode: ask
+## Worked steps in C#
+Steps.Capture records the derivation.
+level: first
+kinds: steps
+tags: derivative, steps, csharp
+library: Core.Expressions.Steps
+expect: math "3 \cdot x^{2} \cdot \sin x + x^{3} \cdot \cos x"
+mode: nb
+## Partial fractions
+A rational function split into logarithms and an arctangent.
+level: further
+kinds: steps
+tags: integral, partial fractions
+expect: math "\arctan\left(\frac{2 x - 1}{\sqrt{3}}\right) + C"
+mode: ask
+## An integral over a box
+Exact iterated integral, with a quasi-Monte Carlo check.
+level: further
+kinds: steps
+tags: integral, multiple integral
+expect: text "at randomly shifted Halton points (fixed seed)."
+mode: ask
+## The Gaussian integral
+An improper integral with an exact value.
+level: advanced
+kinds: steps
+tags: integral, improper, gauss
+expect: math "\approx 1.772453851"
+mode: ask
+## A famous series value
+The area under 1/(1 + x^2) over the whole line is pi.
+level: further
+kinds: steps
+tags: integral, improper
+expect: math "\approx 3.141592654"
+mode: ask
+## Factorials as integrals
+The integral of x^3 e^(-x) over the half-line is 3! = 6.
+level: advanced
+kinds: steps
+tags: integral, improper, gamma function
+expect: math "\int_{0}^{\infty} x^{3} \cdot e^{-x}\,dx = 6"
+mode: ask
+## Dirichlet integral
+sin x / x over the half-line, with an exact value.
+level: advanced
+kinds: steps
+tags: integral, improper
+expect: math "\approx 1.570796327"
+mode: ask
+## A logarithm over the half-line
+The integral of ln x / (1 + x^2) from 0 to infinity vanishes.
+level: advanced
+kinds: steps
+tags: integral, improper, logarithm
+expect: math "\int_{0}^{\infty} \frac{\ln x}{1 + x^{2}}\,dx = 0"
+mode: ask
+## A binomial sum
+The sum of k binom(n,k) has a closed form.
+level: further
+tags: sum, binomial
+expect: text "hm, binomial identities or creative telescoping."
+mode: ask
+## An integral over a period
+1/(2 + cos x) from 0 to 2 pi by residues on the unit circle: 2 pi / sqrt 3.
+level: advanced
+tags: integral, trigonometric
+library: Calculus.ComplexAnalysis, Calculus.ComplexAnalysis+ResidueCalculus
+expect: math "\frac{2 \cdot \sqrt{3} \cdot \pi}{3}"
+mode: nb
+## Cauchy principal value
+1/((x - 1)(x^2 + 1)) over the whole line: the pole at 1 cancels symmetrically and leaves -pi/2.
+level: advanced
+tags: integral, principal value, singularity
+library: Calculus.ComplexAnalysis, Calculus.ComplexAnalysis+ResidueCalculus
+expect: math "-\frac{1}{2} \cdot \pi"
+mode: nb
+## A real integral by residues
+1/(1 + x^4) over the whole line from the poles in the upper half-plane.
+level: advanced
+kinds: steps
+tags: integral, residues, complex analysis
+library: Core.Expressions.Steps, Calculus.ComplexAnalysis, Calculus.ComplexAnalysis+ResidueCalculus
+expect: math "t \pi}{2} = \frac{1}{2} \cdot \sqrt{2} \cdot \pi"
+mode: nb
+## Risch algorithm
+An exponential integrand decided by the Risch algorithm: e^x - ln(e^x + 1).
+level: advanced
+kinds: steps
+tags: integral, risch, algorithm
+expect: math "{x} - \ln\left(\left|e^{x} + 1\right|\right) + C"
+mode: ask
+## Proven non-elementary
+The Risch algorithm proves that e^(x^2) has no elementary antiderivative.
+level: advanced
+kinds: steps proof
+tags: integral, elementary, proof
+expect: text "and trigonometric functions has this derivative."
+mode: ask
+## A square root of a cubic
+An integral of elliptic type that turns out to be elementary.
+level: advanced
+kinds: steps
+tags: integral, algebraic function, square root
+expect: math "x^{3} + 1}}\,dx = \frac{\sqrt{x^{3} + 1}}{x} + C"
+mode: ask
+## An antiderivative with one logarithm
+1/(x sqrt(x^3 + 1)) integrates to a single logarithm.
+level: advanced
+kinds: steps
+tags: integral, algebraic function, logarithm
+expect: math "1} - 1}{\sqrt{x^{3} + 1} + 1}\right|\right) + C"
+mode: ask
+## Sum over the roots of a quintic
+x^5 - x + 1 has no roots in radicals; the antiderivative sums over them.
+level: advanced
+kinds: steps
+tags: integral, rational function, roots
+expect: math "}{5 \cdot \alpha^{4} - 1} + C"
+mode: ask
+## A power series with a letter
+The sum of x^n/(3n + 1) in closed form, with the condition on x.
+level: advanced
+tags: power series, sum
+library: Calculus.SeriesAnalysis
+expect: math "}{2} \cdot \sqrt[3]{x} + 1}\right)}{\sqrt[3]{x}}"
+mode: nb
+## Product of cosines
+cos(x/2) cos(x/4) cos(x/8) ... telescopes to sin(x)/x, with the conditions on x.
+level: further
+tags: product, infinite product
+library: Core.Expressions.Expression, Combinatorics.InfiniteProducts
+expect: math "\frac{\sin x}{x}"
+mode: nb
+## A recurrence for a binomial sum
+Creative telescoping: the Franel numbers satisfy a recurrence of order two.
+level: advanced
+tags: recurrence, binomial, sum
+expect: text "er all integers k, with 1/m! = 0 for negative m."
+mode: ask
+## An elliptic integral
+The Legendre form: the integral of 1/sqrt((1 - x^2)(1 - k^2 x^2)) is F(arcsin x, k); 1/sqrt(1 - x^4) reduces to F as well.
+level: advanced
+tags: integral, elliptic, special functions
+library: Core.Expressions.Expression
+expect: math "F\left(\arcsin x, k\right)"
+mode: nb
+## Fourier transform with a double pole
+1/(1 + t^2)^2 gives (pi/2)(1 + |w|) e^(-|w|); 1/t^2 has the Hadamard finite part -pi |w|.
+level: advanced
+tags: fourier transform, integral
+library: Core.Expressions.Expression, Calculus.Transforms, Calculus.Transforms+Fourier
+expect: math "i \cdot \left|w\right| \cdot e^{-\left|w\right|}"
+mode: nb
+@ mathematics/linear-algebra
+# Linear algebra
+Matrices, eigenvalues and factorisations with exact entries.
+## Matrix
+Determinant, inverse, eigenvalues, rank and more at once.
+level: first
+tags: matrix
+expect: math "A^{T} = \begin{pmatrix} 2 & 1 \\ 1 & 2 \end{pmatrix}"
+mode: ask
+## Determinant
+det of a 2x2 matrix: 1*4 - 2*3 = -2.
+level: first
+tags: matrix, determinant
+expect: math "A^{T} = \begin{pmatrix} 1 & 3 \\ 2 & 4 \end{pmatrix}"
+mode: ask
+## Inverse matrix
+The inverse of [[1, 2], [3, 4]] with its steps.
+level: first
+kinds: steps
+tags: matrix, inverse
+expect: math "A^{T} = \begin{pmatrix} 1 & 3 \\ 2 & 4 \end{pmatrix}"
+mode: ask
+## Matrix arithmetic
+Products, powers and inverses of matrix literals.
+level: first
+kinds: steps
+tags: matrix, arithmetic
+expect: math "pmatrix} = \begin{pmatrix} -1 \\ 3 \end{pmatrix}"
+mode: ask
+## Singular matrix
+Rank 2 of 3, no inverse.
+level: further
+tags: matrix, rank, kernel
+expect: math "& 4 & 7 \\ 2 & 5 & 8 \\ 3 & 6 & 9 \end{pmatrix}"
+mode: ask
+## Eigenvalues
+The characteristic polynomial (2 - l)^2 - 1 has the roots 1 and 3.
+level: first
+tags: matrix, eigenvalues
+expect: math "A^{T} = \begin{pmatrix} 2 & 1 \\ 1 & 2 \end{pmatrix}"
+mode: ask
+## Irrational eigenvalues
+The Fibonacci matrix: (1 - sqrt 5)/2 and (1 + sqrt 5)/2, exactly.
+level: further
+tags: matrix, eigenvalues, irrational
+expect: math "A^{T} = \begin{pmatrix} 1 & 1 \\ 1 & 0 \end{pmatrix}"
+mode: ask
+## Golden ratio as an eigenvalue
+The Fibonacci matrix has the eigenvalues (1 ± √5)/2, exactly.
+level: further
+tags: matrix, eigenvalues, golden ratio
+library: LinearAlgebra.Matrix, Core.Expressions.Expression, LinearAlgebra.Decompositions
+expect: math "1}{2} \cdot \sqrt{5} + \frac{1}{2} \end{pmatrix}"
+mode: nb
+## Complex eigenvalues
+A rotation by a right angle has the eigenvalues i and -i.
+level: further
+tags: matrix, eigenvalues, complex numbers
+expect: math "A^{T} = \begin{pmatrix} 0 & 1 \\ -1 & 0 \end{pmatrix}"
+mode: ask
+## Exact Cholesky factor
+A = L L^T for a symmetric positive definite matrix, without rounding.
+level: further
+tags: matrix, factorisation, cholesky
+library: LinearAlgebra.Matrix, Core.Expressions.Expression, LinearAlgebra.Decompositions
+expect: math "& 0 & 0 \\ 1 & 2 & 0 \\ 1 & 1 & 2 \end{pmatrix}"
+mode: nb
+## Symbolic eigenvalues
+A tridiagonal matrix with a parameter: the eigenvalues are a and a ± sqrt 2.
+level: advanced
+tags: matrix, eigenvalues, symbolic
+library: Core.Expressions.Expression, LinearAlgebra.Matrix, LinearAlgebra.Decompositions
+expect: math "a \\ a - \sqrt{2} \\ a + \sqrt{2} \end{pmatrix}"
+mode: nb
+## Symbolic eigenvalues, 4x4
+A tridiagonal 4x4 with a parameter: the eigenvalues are a ± (1 ± sqrt 5)/2.
+level: advanced
+tags: matrix, eigenvalues, symbolic
+library: Core.Expressions.Expression, LinearAlgebra.Matrix, LinearAlgebra.Decompositions
+expect: math "1}{2} \cdot \sqrt{5} + \frac{1}{2} \end{pmatrix}"
+mode: nb
+## Exact singular values
+The singular value decomposition of a rational matrix: 3 sqrt 5 and sqrt 5, without rounding.
+level: advanced
+tags: matrix, singular value decomposition
+library: LinearAlgebra.Matrix, Core.NumberSystems.Rational
+expect: math "\cdot \sqrt{5} & 0 \\ 0 & \sqrt{5} \end{pmatrix}"
+mode: nb
+## Jordan normal form
+A matrix with the triple eigenvalue 2 and only two eigenvectors.
+level: advanced
+tags: matrix, jordan form
+library: LinearAlgebra.Spectral, LinearAlgebra.Matrix, Core.Expressions.Expression
+expect: math "& 1 & 0 \\ 0 & 2 & 0 \\ 0 & 0 & 2 \end{pmatrix}"
+mode: nb
+@ mathematics/differential-equations
+# Differential equations
+Ordinary and partial differential equations, solved and drawn.
+## Direction field
+y' = x - y with three solution curves.
+level: first
+kinds: plot
+tags: direction field, first order
+expect: plot "slope field"
+mode: ask
+## Slope field
+y' = x - y with numerical solution curves through three points.
+level: further
+kinds: plot
+tags: slope field, first order
+expect: plot "slope field"
+mode: nb
+## Damped pendulum
+The phase plane of a system of two equations.
+level: further
+kinds: plot
+tags: pendulum, oscillation, damping
+expect: plot "phase portrait"
+mode: ask
+## Phase portrait
+A damped pendulum, x' = y and y' = -sin x - y/4, with two trajectories.
+level: further
+kinds: plot
+tags: phase portrait, system
+expect: plot "phase portrait"
+mode: nb
+## Initial value problem
+Leibniz notation with an initial value.
+level: first
+kinds: plot
+tags: initial value problem, exponential
+expect: plot "10000"
+mode: ask
+## Separable ODE
+y' = x y gives C e^(x^2/2).
+level: further
+tags: separable
+expect: text "Linear equation, integrating factor"
+mode: ask
+## First-order ODE with an integrating factor
+y' + y = x gives x - 1 + C e^(-x).
+level: further
+tags: integrating factor, linear equation
+expect: text "Linear equation, integrating factor"
+mode: ask
+## Damped oscillator
+A linear differential equation with initial values, solved exactly and graphed.
+level: further
+kinds: plot
+tags: oscillator, damping, second order
+expect: plot "−0.2"
+mode: ask
+## Forced oscillation
+Characteristic roots plus a particular solution for the driving term.
+level: advanced
+kinds: plot
+tags: oscillation, resonance, forcing
+expect: plot "−0.4"
+mode: ask
+## A boundary value problem
+y'' = y with y(0) = 0 and y(1) = 1 gives sinh x / sinh 1.
+level: advanced
+kinds: plot
+tags: boundary value problem
+expect: plot "0.1"
+mode: ask
+## An ODE by Laplace transform
+y'' + 2y' + 5y = 0, y(0) = 1, y'(0) = 1: transform, solve for Y, transform back.
+level: advanced
+tags: laplace transform
+library: Core.Expressions.Expression, Calculus.Transforms, Calculus.Transforms+Laplace
+expect: math "t(2 t\right) + e^{-t} \cdot \sin\left(2 t\right)"
+mode: nb
+## Heat equation with a source
+u_t = u_xx + sin x + sin 3x on [0, pi]: the two modes rise towards the steady state.
+level: advanced
+tags: heat equation, partial differential equation
+library: Calculus.BoundaryValueProblems, Calculus.EndCondition
+expect: math "\cdot \sin\left(3 x\right) - e^{-t} \cdot \sin x"
+mode: nb
+## Poisson equation in a disk
+Value problem with source 4 in the unit disk and boundary values sin θ: u = r^2 - 1 + r sin θ.
+level: advanced
+tags: poisson equation, partial differential equation, disk
+library: Core.Expressions.Expression, Calculus.BoundaryValueProblems
+expect: math "ot \sin \theta = r^{2} + r \cdot \sin \theta - 1"
+mode: nb
+@ signals/spectra
+# Signals and spectra
+Sampling, windows, spectra and transforms.
+## The harmonics of a computed tune
+Eight notes made of three sine tones each: in the spectrogram every note is three lines.
+level: further
+kinds: plot
+tags: harmonics, synthesis, spectrum
+file: tones
+expect: plot "frequency (Hz)"
+mode: nb
+## Spectrum of a chord
+Three sines of a C major chord in equal temperament, found again in the spectrum.
+level: first
+kinds: plot
+tags: chord, spectrum, fourier transform
+library: SignalProcessing.PitchScales, Audio.ToneGenerator, Audio.AudioBuffer-1
+expect: plot "frequency (Hz)"
+mode: nb
+## Aliasing
+Sampled 8000 times a second, a 7000 Hz sine gives the same numbers as a 1000 Hz sine turned upside down.
+level: further
+kinds: plot
+tags: sampling, nyquist
+expect: plot "amplitude"
+mode: nb
+## Spectral leakage and windows
+A tone between two bins smears over the whole spectrum; Hann and Blackman windows keep the skirt down.
+level: advanced
+kinds: plot
+tags: window, leakage, fourier transform
+library: Audio.ToneGenerator, SignalProcessing.PowerSpectrum, SignalProcessing.WindowType, SignalProcessing.SpectralEstimation
+expect: plot "frequency (Hz)"
+mode: nb
+## Spectrogram of a sweep
+An exponential sweep from 100 Hz to 3500 Hz, seen over time and frequency at once.
+level: further
+kinds: plot
+tags: spectrogram, sweep, chirp
+library: Audio.ToneGenerator
+expect: plot "frequency (Hz)"
+mode: nb
+## Low-pass in time and spectrum
+A Butterworth filter of order 6 removes a 2500 Hz disturbance from a 300 Hz tone.
+level: further
+kinds: plot
+tags: low-pass, spectrum, filter
+library: SignalProcessing.Butterworth, Core.NumberSystems.Rational, SignalProcessing.PowerSpectrum, SignalProcessing.SpectralEstimation, SignalProcessing.WindowType
+expect: plot "frequency (Hz)"
+mode: nb
+## Exact DFT next to the FFT
+Eight samples transformed twice: exactly, with square roots as the result, and in floating point.
+level: further
+tags: fourier transform, dft, fft
+library: SignalProcessing.Dft, SignalProcessing.Fft, LinearAlgebra.Vector
+expect: math "ot \sqrt{2} + 5\right) \cdot i + 2 \end{pmatrix}"
+mode: nb
+@ signals/filters
+# Filters
+Design filters and hear or see what they do.
+## Equaliser desk
+Three bands on noise: turn the knobs while it plays and hear and see the change at once.
+level: further
+kinds: interactive sound plot
+tags: equaliser, filter, mixing
+library: Audio.ToneGenerator, SignalProcessing.EqualizerBand
+expect: plot "response of the chain (dB)"
+mode: nb
+## Filter sweep on a sawtooth
+A resonant low-pass over a sawtooth: the sound of a synthesiser, one knob for the edge and one for the peak.
+level: further
+kinds: interactive sound plot
+tags: synthesiser, filter, sweep
+library: Audio.ToneGenerator, SignalProcessing.EqualizerBand
+expect: plot "response of the chain (dB)"
+mode: nb
+## Comb filter and echo
+One delay: a few milliseconds colour the sound like a comb, some hundred make an echo.
+level: further
+kinds: interactive sound plot
+tags: comb filter, echo, delay
+library: Audio.AudioBuffer-1
+expect: plot "response of the chain (dB)"
+mode: nb
+## Low-pass with sliders
+Move the cut-off frequency and the quality factor of an analog second-order low-pass; the curve follows.
+level: first
+kinds: interactive plot
+tags: low-pass, filter, cut-off
+library: Core.Expressions.Expression, SignalProcessing.EqualizerBand
+expect: plot "magnitude (dB)"
+mode: nb
+## Peak equaliser with sliders
+One bell of a parametric equaliser: centre frequency, gain and quality factor.
+level: first
+kinds: interactive plot
+tags: equaliser, filter, resonance
+library: Core.Expressions.Expression, SignalProcessing.EqualizerBand
+expect: plot "magnitude (dB)"
+mode: nb
+## Parametric equaliser
+Two shelves and two bell filters, each alone and all in a row.
+level: further
+kinds: plot
+tags: equaliser, filter
+library: SignalProcessing.EqualizerBand, SignalProcessing.Equalizer
+expect: plot "frequency (Hz)"
+mode: nb
+## Crossover for two loudspeakers
+The two ways of a fourth-order Linkwitz-Riley crossover add up to a flat response.
+level: advanced
+kinds: plot
+tags: crossover, filter, loudspeaker
+library: SignalProcessing.CrossoverNetwork
+expect: plot "frequency (Hz)"
+mode: nb
+## Butterworth, Chebyshev and elliptic
+Three low-pass filters of order 4 at 4000 Hz: flat, rippled in the passband, and rippled on both sides but steepest.
+level: advanced
+kinds: plot
+tags: filter design, butterworth, chebyshev, elliptic
+library: Core.NumberSystems.Rational, SignalProcessing.Butterworth, SignalProcessing.ChebyshevI, SignalProcessing.EllipticFilter
+expect: plot "frequency (Hz)"
+mode: nb
+## Poles, zeros and stability
+A digital filter is stable when all poles lie inside the unit circle; the second recursion has them outside.
+level: advanced
+kinds: plot
+tags: poles, zeros, stability, filter
+library: SignalProcessing.EllipticFilter, SignalProcessing.DigitalFilter, Core.NumberSystems.Rational
+expect: plot "z plane: poles &#215;, zeros ○"
+mode: nb
+## Elliptic band-pass filter
+1 dB ripple from 0.2 to 0.3 cycles per sample, 40 dB attenuation below 0.15 and above 0.35.
+level: advanced
+tags: filter design, elliptic, band-pass
+library: SignalProcessing.EllipticFilter
+expect: text "order 8, stable: True"
+mode: nb
+@ signals/levels
+# Levels and dynamics
+Decibels, loudness, compression, distortion and quantisation.
+## Add two sound levels
+Two independent sources of 60 dB each give 63 dB, not 120 dB.
+level: first
+tags: decibel, sound level
+library: SignalProcessing.Levels
+expect: text "63.01029995663981"
+mode: nb
+## A and C weighting
+The two curves that sound level meters apply before they add up the energy.
+level: further
+kinds: plot
+tags: loudness, weighting, hearing
+library: SignalProcessing.Weighting, SignalProcessing.FrequencyWeighting
+expect: plot "weighting (dB)"
+mode: nb
+## Loudness of a sine in LUFS
+One second of a 997 Hz sine at a tenth of full scale, measured with K-weighting and gating.
+level: further
+tags: loudness, lufs, metering
+library: SignalProcessing.LoudnessMeter
+expect: text "-23.01020355355324"
+mode: nb
+## Compressor curve
+Threshold -20 dB, ratio 4 to 1 with a soft knee: the exact output level over the input level.
+level: further
+kinds: plot
+tags: compressor, dynamics
+library: SignalProcessing.DynamicsCurve, Core.NumberSystems.Rational
+expect: plot "output (dB)"
+mode: nb
+## Gain reduction on a burst
+A loud burst in a quiet signal: the compressor turns it down within milliseconds and lets go more slowly.
+level: further
+kinds: plot
+tags: compressor, dynamics, envelope
+library: SignalProcessing.DynamicsCurve
+expect: plot "amplitude"
+mode: nb
+## Quantisation and dither
+A faint sine stored in 8 bits: rounding leaves harmonics, triangular dither turns them into noise.
+level: further
+kinds: plot
+tags: quantisation, dither, noise, bit depth
+library: Audio.ToneGenerator, SignalProcessing.PowerSpectrum, Streaming.Dither, Streaming.SampleConvert, SignalProcessing.SpectralEstimation, SignalProcessing.WindowType, SignalProcessing.DitherKind
+expect: plot "frequency (Hz)"
+mode: nb
+## Distortion of a clipped sine
+A sine cut off at half its height gains odd harmonics; their sizes and the THD are exact.
+level: further
+kinds: plot
+tags: distortion, harmonics, clipping
+library: SignalProcessing.Distortion, Core.NumberSystems.Rational
+expect: plot "harmonic, percent of the fundamental"
+mode: nb
+## Total harmonic distortion
+The cubic characteristic x + x^3 turns a sine into a sine with a third harmonic: THD is exactly 1/7.
+level: further
+tags: distortion, harmonics
+library: SignalProcessing.Distortion
+expect: math "\frac{1}{7}"
+mode: nb
+## Dynamic range of 16 bits
+The signal-to-noise ratio of a full-scale sine after rounding to 16 bits, in dB.
+level: first
+tags: dynamic range, bit depth, decibel
+library: SignalProcessing.Quantizer
+expect: text "98.0905112030308"
+mode: nb
+@ signals/sound-files
+# Sound files
+Recordings to analyse and to change.
+## Equaliser on a piano recording
+Raise or lower 3 kHz on a real recording while it plays: the curve shows the change, the live view the sound before and after.
+level: further
+kinds: interactive sound plot
+tags: equaliser, piano, filter, recording
+library: SignalProcessing.EqualizerBand
+file: piano
+expect: plot "response of the chain (dB)"
+mode: nb
+## Remove a hum from the piano
+The cell adds 50 Hz mains hum to the recording; a notch filter takes it out again.
+level: further
+kinds: plot
+tags: hum, noise, notch filter, piano
+library: Audio.ToneGenerator, Units.Quantities.Length-1, SignalProcessing.EqualizerBand, Audio.AudioBuffer-1
+file: piano
+expect: plot "frequency (Hz)"
+mode: nb
+## A voice through a telephone
+Keep only the band a telephone carries, switch it off and on, and hear what gets lost.
+level: further
+kinds: interactive sound plot
+tags: telephone, band-pass, voice
+library: SignalProcessing.EqualizerBand
+file: voice
+expect: plot "response of the chain (dB)"
+mode: nb
+## A bird an octave lower
+The same samples at half the rate: every frequency halves and the call takes twice as long.
+level: further
+kinds: plot
+tags: pitch, resampling, bird
+library: Audio.AudioBuffer-1, Audio.ChannelLayout
+file: bird
+expect: plot "frequency (Hz)"
+mode: nb
+## Why a bell has no clear pitch
+The strongest partials of a struck bell are not whole multiples of the lowest one.
+level: further
+kinds: plot
+tags: bell, partials, spectrum, pitch
+library: SignalProcessing.SpectralEstimation, SignalProcessing.WindowType, Units.Quantities.Power-1, Units.Quantities.Length-1
+file: bell
+expect: plot "frequency (Hz)"
+mode: nb
+## Find the strokes of a drum loop
+Every stroke is a sudden rise of level and a vertical line in the spectrogram.
+level: further
+kinds: plot
+tags: onsets, rhythm, drum
+library: Units.Quantities.Length-1
+file: drum
+expect: plot "frequency (Hz)"
+mode: nb
+@ signals/effects
+# Sound effects
+Effects on a sound, with knobs to turn while it plays.
+## Echo
+A delay with feedback: each repeat comes back quieter.
+level: first
+kinds: interactive sound plot
+tags: echo, delay
+file: drum
+expect: plot "response of the chain (dB)"
+mode: nb
+## Reverb
+A room made of eight delay lines that feed each other.
+level: first
+kinds: interactive sound plot
+tags: reverb, room
+file: drum
+expect: plot "source and result"
+mode: nb
+## Chorus
+Three slightly moving copies make one player sound like several.
+level: first
+kinds: interactive sound plot
+tags: chorus, modulation
+file: piano
+expect: plot "source and result"
+mode: nb
+## Drum bus
+Compressor, room and limiter in three cells that play through each other.
+level: further
+kinds: interactive sound plot
+tags: drum, mixing, bus
+file: drum
+expect: plot "source and result"
+mode: nb
+## Ping-pong echo
+Echoes that jump from one side to the other.
+level: first
+kinds: interactive sound plot
+tags: echo, delay, stereo
+file: drum
+expect: plot "source and result"
+mode: nb
+## Tremolo
+The volume swings up and down at a steady rate.
+level: first
+kinds: interactive sound plot
+tags: tremolo, modulation
+library: Audio.Tremolo-1
+file: piano
+expect: plot "source and result"
+mode: nb
+## Panner
+Place a mono recording between the two loudspeakers at equal power.
+level: first
+kinds: interactive sound plot
+tags: panning, stereo
+file: voice
+expect: plot "source and result"
+mode: nb
+## Stereo width
+Ping-pong echoes, then more or less difference between left and right.
+level: first
+kinds: interactive sound plot
+tags: stereo, width
+file: drum
+expect: plot "source and result"
+mode: nb
+## Hard clipping
+Everything above the level is cut off flat.
+level: first
+kinds: interactive sound plot
+tags: clipping, distortion
+file: piano
+expect: plot "source and result"
+mode: nb
+## Soft clipping
+The peaks are bent round instead of cut off.
+level: first
+kinds: interactive sound plot
+tags: clipping, distortion, overdrive
+file: piano
+expect: plot "source and result"
+mode: nb
+## Polynomial waveshaper
+A curve x + a x^2 adds the second harmonic.
+level: further
+kinds: interactive sound plot
+tags: waveshaper, distortion
+library: Core.Algebra.Polynomial
+file: bell
+expect: plot "source and result"
+mode: nb
+## Vibrato
+A moving delay alone bends the pitch up and down.
+level: first
+kinds: interactive sound plot
+tags: vibrato, modulation
+file: voice
+expect: plot "source and result"
+mode: nb
+## Flanger
+A very short moving delay with feedback: notches that sweep through the sound.
+level: further
+kinds: interactive sound plot
+tags: flanger, modulation
+file: drum
+expect: plot "source and result"
+mode: nb
+## Compressor on drums
+Loud strokes are turned down, so that the quiet ones come forward.
+level: further
+kinds: interactive sound plot
+tags: compressor, dynamics, drum
+file: drum
+expect: plot "source and result"
+mode: nb
+## Limiter
+Turn the piano up as far as you like: nothing passes the ceiling.
+level: further
+kinds: interactive sound plot
+tags: limiter, dynamics
+file: piano
+expect: plot "source and result"
+mode: nb
+## A voice on an old radio
+Band limit, then distortion, over two cells: cell 2 plays what cell 1 sends it.
+level: further
+kinds: interactive sound plot
+tags: radio, voice, band-pass
+library: SignalProcessing.EqualizerBand
+file: voice
+expect: plot "source and result"
+mode: nb
+## Wide and far
+Chorus, echo and width on the piano, one cell each.
+level: further
+kinds: interactive sound plot
+tags: stereo, depth, reverb
+file: piano
+expect: plot "source and result"
+mode: nb
+@ signals/studio
+# Audio studio
+Effect chains and what their stages do.
+## Studio
+A whole chain over several cells: equaliser, drive, bitcrusher, chorus, delay, reverb, limiter. Play the last rack and use Bypass.
+level: first
+kinds: interactive sound
+tags: mixing, effect chain
+library: SignalProcessing.EqualizerBand
+file: piano
+expect: plot "frequency (Hz)"
+mode: nb
+## Bitcrusher
+Fewer bits add noise, a lower rate folds high tones back. Listen first, then look at the staircase and the spectrum.
+level: first
+kinds: interactive sound plot
+tags: bitcrusher, lo-fi, quantisation
+library: Audio.ToneGenerator, Audio.Bitcrusher-1, SignalProcessing.DitherKind, Audio.AudioBuffer-1
+file: piano
+expect: plot "frequency (Hz)"
+mode: nb
+## Filter types compared
+Seven basic responses, then four filter families of the same order. Listen for how sharply the treble disappears.
+level: further
+kinds: interactive sound plot
+tags: filter types, low-pass, high-pass
+library: SignalProcessing.EqualizerBand, Core.NumberSystems.Rational, SignalProcessing.ChebyshevI, SignalProcessing.ChebyshevII, SignalProcessing.EllipticFilter, SignalProcessing.Butterworth, SignalProcessing.DigitalFilter, Units.Quantities.Length-1
+file: piano
+expect: plot "group delay (samples)"
+mode: nb
+## What a compressor does
+The curve, the gain reduction over time, and attack and release on drums.
+level: first
+kinds: interactive sound plot
+tags: compressor, dynamics
+library: SignalProcessing.DynamicsCurve, Audio.DynamicsProcessor-1, Core.NumberSystems.Rational
+file: drum
+expect: plot "output (dB)"
+mode: nb
+## Aliasing in distortion
+Distortion creates tones above half the sample rate; without oversampling they fold back and move against the sweep.
+level: advanced
+kinds: interactive sound plot
+tags: distortion, aliasing, oversampling
+library: Audio.ToneGenerator, Audio.Drive-1, Core.NumberSystems.Rational
+expect: plot "frequency (Hz)"
+mode: nb
+@ electronics/digital-logic
+# Digital logic
+Truth tables and minimal circuits.
+## Karnaugh map from minterms
+Groups, the minimal sum of products and product of sums.
+level: first
+kinds: plot
+tags: karnaugh, boolean, minterms
+expect: plot "((NOT(a) AND NOT(c)) AND d)"
+mode: ask
+## Karnaugh map
+The minimal sum of products of a four-variable function, drawn with its groups; Typst and LaTeX source to copy.
+level: further
+kinds: plot
+tags: karnaugh, boolean, minimisation
+library: Logic.KarnaughMap
+expect: plot "((NOT(a) AND NOT(c)) AND d)"
+mode: nb
+@ control/systems
+# Control systems
+Frequency and time answers of linear systems, loops and stability.
+## Bode diagram
+Magnitude and phase of a resonant transfer function.
+level: first
+kinds: plot
+tags: bode, frequency response
+expect: plot "phase (degrees)"
+mode: ask
+## Bode plot
+Magnitude and phase of a resonant second-order system, with the exact corner frequencies setting the range.
+level: further
+kinds: plot
+tags: bode, frequency response, transfer function
+library: Core.Expressions.Expression, Control.TransferFunction
+expect: plot "phase (degrees)"
+mode: nb
+## Step answer of a system
+The exact response to a unit step, drawn.
+level: first
+kinds: plot
+tags: step response, time response
+expect: plot "step response y(t)"
+mode: ask
+## Step response
+The exact inverse Laplace transform of G(s)/s, drawn over time.
+level: further
+kinds: plot
+tags: step response, transfer function
+library: Core.Expressions.Expression, Control.TransferFunction
+expect: plot "step response y(t)"
+mode: nb
+## Loop gain and stability
+Turn the gain of a closed loop and watch the step response until it starts to oscillate and grow.
+level: further
+kinds: interactive plot
+tags: feedback, stability, gain margin, loop
+library: Core.Expressions.Expression, Control.TransferFunction, Core.NumberSystems.Rational
+expect: plot "step response y(t)"
+mode: nb
+## Binet's formula by Z-transform
+The Fibonacci recurrence y[n+2] = y[n+1] + y[n] solved in closed form.
+level: advanced
+tags: z-transform, recurrence, fibonacci
+library: Calculus.Transforms, Calculus.Transforms+ZTransform, Core.Expressions.Solution-1
+expect: math "\sqrt{5} + \frac{1}{2}\right)^{n} \cdot \sqrt{5}"
+mode: nb
+@ control/optimal
+# Optimal control and estimation
+Best damping, regulators and filters for noisy states.
+## Best damping of a transfer function
+The squared error of a step response with the damping z as a letter, z + 1/(4z), is smallest at z = 1/2.
+level: advanced
+tags: damping, optimisation, transfer function
+library: Core.Expressions.Expression, Control.ParametricTransferFunction
+expect: math "\frac{1}{2}"
+mode: nb
+## Exact LQR Riccati solution
+The optimal regulator of the double integrator: P and the gain contain sqrt 3 exactly.
+level: advanced
+tags: lqr, riccati, regulator
+library: Control.StateSpace, LinearAlgebra.Matrix, Core.Expressions.Expression, Control.Lqr
+expect: math "d K = \begin{pmatrix} 1 & \sqrt{3} \end{pmatrix}"
+mode: nb
+## Exact Kalman filter
+The steady-state gain for a position measurement of a double integrator: (sqrt 2, 1).
+level: advanced
+tags: kalman filter, estimation, noise
+library: Control.StateSpace, LinearAlgebra.Matrix, Control.KalmanFilter
+expect: text "[(2^(1/2)), 1]"
+mode: nb
+@ physics/acoustics
+# Acoustics
+Rooms and loudspeakers.
+## Comb filter of two loudspeakers
+The same signal from two loudspeakers, one of them half a metre farther away, cancels at regular frequencies.
+level: further
+kinds: plot
+tags: loudspeaker, interference, comb filter
+library: SignalProcessing.RoomAcoustics, Core.NumberSystems.Rational, SignalProcessing.CombFilter
+expect: plot "frequency (Hz)"
+mode: nb
+## Room modes
+The resonances of a room of 5 m by 4 m by 2.5 m up to 120 Hz; the first one lies at 34.3 Hz.
+level: further
+kinds: plot
+tags: room, resonance, standing waves
+library: SignalProcessing.RectangularRoom, Core.NumberSystems.Rational, SignalProcessing.RoomAcoustics, SignalProcessing.RoomMode
+expect: plot "modes (Hz): the taller, the stronger"
+mode: nb
+@ physics/quantum
+# Quantum
+Spins, states and error correction, exact.
+## Coupling two spins
+The Clebsch-Gordan coefficient of two spins 1/2 in the singlet state, exactly.
+level: advanced
+tags: spin, clebsch-gordan
+library: Core.NumberSystems.Rational, Quantum.AngularMomentum
+expect: math "\sqrt{\frac{1}{2}} = \frac{1}{2} \cdot \sqrt{2}"
+mode: nb
+## Correct a quantum error
+The Steane code repairs an error on one of its seven qubits: the logical Z is +1 again.
+level: advanced
+tags: quantum error correction, qubit
+library: Quantum.StabilizerCode, Quantum.PauliString
+expect: text "1"
+mode: nb
+@ data/statistics
+# Statistics
+Summaries and tests with exact values.
+## Statistics
+Mean, median, quartiles, variance and standard deviation of a data set.
+level: first
+tags: mean, median, standard deviation
+expect: math "4"
+mode: ask
+## A t-test with its steps
+One-sample t-test; returning the captured solution shows each stage with typeset formulas.
+level: further
+kinds: steps
+tags: t-test, hypothesis test, p-value
+library: Core.Expressions.Steps, Statistics.StatisticalTests
+expect: math "\quad p \approx 0.0474, \quad \text{reject } H_0"
+mode: nb
+## Exact permutation test
+Two groups of three values: the difference of the means has the exact p-value 1/20.
+level: further
+kinds:
+tags: permutation test, hypothesis test
+library: Statistics.ExactTests, AlgebraicStructures.Permutation, Statistics.Alternative
+expect: text "1/20"
+mode: nb
+@ data/probability
+# Probability
+Random walks, queues and hidden states.
+## Gambler's ruin
+A random walk on 0, 1, 2, 3 stops at both ends: the exact chance to reach 3 from every start.
+level: further
+kinds:
+tags: random walk, markov chain
+library: Core.NumberSystems.Rational, Statistics.MarkovChain
+expect: text "0, 1/3, 2/3, 1"
+mode: nb
+## Waiting line with three counters
+Five customers an hour, each counter serves two an hour: the exact mean number of people waiting.
+level: advanced
+tags: queue, waiting time
+library: Statistics.Queues
+expect: text "625/178"
+mode: nb
+## Hidden states
+A hidden Markov model: the most likely path behind the observations 0, 0, 1, 1 and their exact probability.
+level: advanced
+tags: hidden markov model
+library: Core.NumberSystems.Rational, Statistics.HiddenMarkovModel
+expect: text "11341/250000"
+mode: nb
+@ data/information
+# Information and coding
+Entropy, channels and error correction.
+## Entropy and Huffman code
+For the probabilities 1/2, 1/4, 1/4 the Huffman code reaches the entropy of 3/2 bits exactly.
+level: further
+tags: entropy, huffman, compression
+library: Core.NumberSystems.Rational, Statistics.InformationMeasures
+expect: text "3/2"
+mode: nb
+## Capacity of a noisy channel
+A Z-channel that loses every second 1 still carries log2(5/4) bits per symbol.
+level: further
+tags: channel capacity, noise
+library: Statistics.ChannelCapacity, Core.NumberSystems.Rational
+expect: math "\frac{\ln\left(\frac{5}{4}\right)}{\ln 2}"
+mode: nb
+## Repair a transmission error
+The Hamming code [7, 4] finds and corrects one flipped bit.
+level: further
+tags: error correction, hamming code
+library: AlgebraicStructures.LinearCode-1, AlgebraicStructures.FiniteField
+expect: text "1 0 1 1 0 1 0"
+mode: nb
+@ computer-science/graphs
+# Graphs
+Weighted graphs, trees and graph polynomials.
+## Weighted graph
+An edge list, drawn with its minimum spanning tree.
+level: first
+kinds: plot
+tags: graph, network, weights
+expect: plot "4"
+mode: ask
+## Minimum spanning tree
+A weighted graph drawn with the tree of Kruskal's algorithm highlighted.
+level: further
+kinds: plot
+tags: spanning tree, network
+library: GraphTheory.Graph-1, GraphTheory.GraphAlgorithms
+expect: plot "10"
+mode: nb
+## Tutte polynomial
+One polynomial of the complete graph K4 counts its spanning trees, forests and acyclic orientations.
+level: advanced
+tags: tutte polynomial, graph invariant
+library: GraphTheory.Graph-1, GraphTheory.GraphAlgorithms, GraphTheory.TuttePolynomial
+expect: text "x^3 + y^3 + 3*x^2 + 4*x*y + 3*y^2 + 2*x + 2*y"
+mode: nb
+@ computer-science/games
+# Games and matching
+Stable matchings and equilibria.
+## Stable matching
+Three doctors, two clinics with places: nobody has a reason to swap.
+level: further
+tags: matching, assignment
+library: GraphTheory.GraphAlgorithms
+expect: text "(a, City), (b, Lake), (c, City)"
+mode: nb
+## Nash equilibria
+Battle of the sexes: two pure equilibria and a mixed one, all exact.
+level: further
+tags: game theory, equilibrium
+library: Optimization.GameTheory, Core.NumberSystems.Rational, Units.Quantities.Length-1
+expect: text "3"
+mode: nb
+@ computer-science/numbers
+# Number puzzles
+Counting and number theory questions.
+## Exact harmonic number
+1 + 1/2 + ... + 1/60 as one exact fraction.
+level: first
+tags: harmonic number, fractions
+library: Core.NumberSystems.Rational, Core.Expressions.Expression, Core.Expressions.Condition+Constant
+expect: math "\frac{15117092380124150817026911}{3230237388259077233637600}"
+mode: nb
+## Ways to pay an amount
+Coins of 1, 2 and 5: 541 ways to pay 100, and the generating function.
+level: further
+tags: counting, generating function, coins
+library: Combinatorics.RestrictedPartitions, Statistics.GeneratingFunction
+expect: math "eft(-x^{5} + 1\right) \cdot \left(-x + 1\right)}"
+mode: nb
+## Largest number that cannot be made
+With packs of 6, 9 and 20 every number above 43 can be made.
+level: advanced
+tags: frobenius, coins, number theory
+library: NumberTheory.Representations
+expect: text "43"
+mode: nb
+@ geometry/shapes
+# Polygons and curves
+Polygons and curves computed exactly.
+## Subtract one polygon from another
+A square minus a smaller square leaves a ring with a hole and area 12.
+level: further
+tags: polygon, area, clipping
+library: Geometry.Shapes.Point, Geometry.PolygonBoolean, Units.Quantities.Area-1
+expect: text "12"
+mode: nb
+## Implicit equation of a Bezier curve
+The Bezier curve with the control points (-1, 1), (0, -1), (1, 1) lies on the parabola y = x^2.
+level: advanced
+tags: bezier, implicit curve
+library: Core.Expressions.Expression, Geometry.BezierCurve, Geometry.Shapes.Point
+expect: math "x^{2} - y"
+mode: nb
+@ geometry/topology
+# Topology
+Spaces put together from pieces.
+## Gluing sets: a pushout
+Two finite sets glued along a shared point, from category theory.
+level: advanced
+tags: pushout, gluing
+library: AlgebraicStructures.CategoryTheory.SetObject, AlgebraicStructures.CategoryTheory.SetMorphism, AlgebraicStructures.CategoryTheory.SetConstructions, AlgebraicStructures.CategoryTheory.Pushout-2
+expect: text "(0, a1), (0, a2), (0, a3), (1, b2)"
+mode: nb

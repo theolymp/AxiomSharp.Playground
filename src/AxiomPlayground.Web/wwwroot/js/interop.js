@@ -48,8 +48,24 @@ window.axiomAudio = {
   },
 };
 
-// the gallery keeps its place while an example is open
+// The catalogue has its own addresses behind the #. Every change of address is told to the page, with the place to
+// scroll to: the top for a new step, where the reader was for back and forward, nothing while typing replaces the address.
 window.axiomScroll = {
-  get: () => window.scrollY,
+  listen: (page) => {
+    const places = {};
+    let url = location.href;
+    addEventListener("scroll", () => { places[location.href] = scrollY; }, { passive: true });
+    const moved = (scroll) => {
+      if (location.href === url) return;
+      url = location.href;
+      page.invokeMethodAsync("Moved", url, scroll === "back" ? places[url] ?? 0 : scroll);
+    };
+    for (const [name, scroll] of [["pushState", 0], ["replaceState", null]]) {
+      const original = history[name].bind(history);
+      history[name] = (...args) => { original(...args); moved(scroll); };
+    }
+    addEventListener("popstate", () => moved("back"));
+    addEventListener("hashchange", () => moved("back"));
+  },
   set: (y) => requestAnimationFrame(() => window.scrollTo({ top: y, behavior: "instant" })),
 };

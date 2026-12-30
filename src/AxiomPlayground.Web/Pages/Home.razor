@@ -4,6 +4,7 @@
 @inject IJSRuntime Js
 @inject NavigationManager Navigation
 @inject PlaygroundClient Client
+@inject ExampleBodies Bodies
 @using System.Text.Json
 @using System.Text.RegularExpressions
 @using System.Globalization
@@ -58,6 +59,21 @@
             <p>Anything else is simplified and evaluated. Letters besides x in a plot, as in <code>plot sin(a x) from 0 to 6</code>, become sliders.</p>
         </details>
         @if (_result is not null) { <ResultCard Result="_result" Kind="@_resultKind" /> }
+        else if (!_busy)
+        {
+            <section class="questions" aria-label="Questions to try">
+                @foreach (var (area, questions) in ExampleIndex.Questions)
+                {
+                    <div>
+                        <h2>@area</h2>
+                        @foreach (var question in questions)
+                        {
+                            <button type="button" class="chip" @onclick="() => AskAsync(question)"><code>@question</code></button>
+                        }
+                    </div>
+                }
+            </section>
+        }
         <SymbolPanel Table="_symbols" OnUse="UseSymbol" />
     }
     else if (_mode == "nb")
@@ -110,7 +126,7 @@
     }
     else
     {
-        <Gallery OnOpen="OpenExampleAsync" State="_gallery" />
+        <Gallery Route="_route" OnOpen="OpenExampleAsync" />
     }
 </main>
 
@@ -125,7 +141,11 @@
 @code {
     private string _mode = "ask";
     // kept while an example is open, so the way back finds the same place
-    private readonly GalleryState _gallery = new();
+    private ExampleRoute _route = new();
+    private string _otherMode = "ask";
+    private double? _scrollTo;
+    // the address shown is one of the catalogue
+    private bool _catalogueAddress;
     private string _query = "";
     private QueryResult? _result;
     private string? _resultKind;
@@ -257,7 +277,9 @@
         Client.Changed += OnClientChanged;
         Client.CellRestored += OnCellRestored;
         foreach (var cell in Starter.Cells) NewCell(cell);
-        var state = ShareLink.TryParse(new Uri(Navigation.Uri).Fragment);
+        var fragment = new Uri(Navigation.Uri).Fragment;
+        if (ExampleRoute.Parse(fragment) is { } route) (_mode, _route, _catalogueAddress) = ("gallery", route, true);
+        var state = ShareLink.TryParse(fragment);
         if (state is null) return;
         _mode = state.Mode;
         _query = state.Query;
@@ -278,8 +300,30 @@
             if (FileCell.Parse(_cells[IndexOf(id)]) is { IsSample: true }) await LoadAsync(id);
     }
 
+    // The address leads through the catalogue, so that back and forward work. Blazor moves between addresses that differ
+    // only behind the # without telling its navigation manager, so the page script does (js/interop.js).
+    [JSInvokable]
+    public void Moved(string url, double? scroll)
+    {
+        var route = ExampleRoute.Parse(new Uri(url).Fragment);
+        _catalogueAddress = route is not null;
+        if (route is not null)
+        {
+            if (_mode != "gallery") _otherMode = _mode;
+            (_mode, _route) = ("gallery", route);
+            _scrollTo = scroll;
+        }
+        else if (_mode == "gallery") _mode = _otherMode;
+        StateHasChanged();
+    }
+
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
+        if (_scrollTo is { } y)
+        {
+            _scrollTo = null;
+            await Js.InvokeVoidAsync("axiomScroll.set", y);
+        }
         if (!firstRender)
         {
             await RunStarterAsync();
@@ -287,6 +331,7 @@
         }
         // the engine starts in the background, so the first run does not wait for the runtime
         _self = DotNetObjectReference.Create(this);
+        await Js.InvokeVoidAsync("axiomScroll.listen", _self);
         await Js.InvokeVoidAsync("axiomFiles.watch", _self);
         await Client.StartAsync();
         await RunStarterAsync();
@@ -348,7 +393,30 @@
 
     private string Selected(string name) => _mode == name ? "true" : "false";
 
-    private void Switch(string mode) => _mode = mode;
+    private void Switch(string mode)
+    {
+        if (mode == "gallery")
+        {
+            if (_mode == "gallery") _route = new();
+            else { _otherMode = _mode; _route = _route with { Example = null }; }
+            _mode = mode;
+            Navigation.NavigateTo(_route.ToFragment());
+        }
+        else
+        {
+            bool leaving = _mode == "gallery";
+            _mode = mode;
+            if (leaving) LeaveCatalogue();
+        }
+    }
+
+    private void LeaveCatalogue() => Navigation.NavigateTo(Navigation.Uri.Split('#')[0]);
+
+    private Task AskAsync(string question)
+    {
+        _query = question;
+        return RunQueryAsync();
+    }
 
     private void UseSymbol(string name) => _query = string.IsNullOrWhiteSpace(_query) ? name : _query.TrimEnd() + " " + name;
 
@@ -509,6 +577,13 @@
 
     private async Task OpenExampleAsync(Example ex)
     {
+        try { await Bodies.EnsureAsync(ex); }
+        catch (HttpRequestException) { return; }
+        if (_mode == "gallery")
+        {
+            _mode = ex.Mode;
+            LeaveCatalogue();
+        }
         if (ex.Mode == "ask")
         {
             _query = ex.Text;
@@ -538,12 +613,11 @@
                         EditCell(IndexOf(code), Regex.Replace(_cells[IndexOf(code)], $@"(?<![\w""]){key}\b(?=[.\[,);])", name));
                 if (cell is not null || name != key) await RunCellAsync(IndexOf(first));
             }
-            // the cells after the first play through it: they run one after the other
-            if (cells.Count > 1)
-                foreach (var code in added)
-                    // a cell that starts with "press Run" computes for long: it waits for the reader
-                    if (IndexOf(code) is var at and >= 0 && !_cells[at].StartsWith("// press Run", StringComparison.Ordinal)
-                        && (_results[at] is null || _outdated.Contains(code))) await RunCellAsync(at);
+            // whoever opens an example wants to see its result: the cells run one after the other
+            foreach (var code in added)
+                // a cell that starts with "press Run" computes for long: it waits for the reader
+                if (IndexOf(code) is var at and >= 0 && !_cells[at].StartsWith("// press Run", StringComparison.Ordinal)
+                    && (_results[at] is null || _outdated.Contains(code))) await RunCellAsync(at);
         }
     }
 
@@ -575,6 +649,7 @@
             if (entry.Key == "empty") StartEmpty();
             else { _starterPending = false; AddCell(); }
         }
+        if (_mode != "gallery" && _catalogueAddress) LeaveCatalogue();
         StateHasChanged();
     }
 
@@ -585,7 +660,7 @@
         var state = new ShareState(_mode == "nb" ? "nb" : "ask", _query, nonEmpty.Select(i => _cells[i]).ToList(),
             controls.Any(c => c is not null) ? controls : null);
         string fragment = ShareLink.ToFragment(state);
-        string url = Navigation.Uri.Split('#')[0] + "#" + fragment;
+        string url = Navigation.Uri.Split('#')[0] + (_mode == "gallery" ? _route.ToFragment() : "#" + fragment);
         await Js.InvokeVoidAsync("axiomShare.copy", url);
         _copied = true;
         StateHasChanged();

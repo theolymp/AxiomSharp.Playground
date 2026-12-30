@@ -10,4 +10,7 @@
   <ItemGroup>
     <ProjectReference Include="../AxiomPlayground.Engine/AxiomPlayground.Engine.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="../AxiomPlayground.Web/wwwroot/examples/**/*.md" LogicalName="%(RecursiveDir)%(Filename).md" />
+  </ItemGroup>
 </Project>

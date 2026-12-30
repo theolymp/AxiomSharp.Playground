@@ -1,136 +1,195 @@
 @inject IJSRuntime Js
+@inject NavigationManager Navigation
+@inject ExampleBodies Bodies
 
-<div class="finder">
-    <input class="search" type="search" aria-label="Search the examples" placeholder="Search the examples, for example eigenvalues or bode"
-           value="@State.Search" @oninput="e => State.Search = e.Value?.ToString() ?? string.Empty" />
-    <div class="chips" role="group" aria-label="Kinds of examples">
-        @foreach (var tag in ExampleIndex.TagNames)
+@{
+    var search = new ExampleSearch(Route.Query);
+    var matching = search.Rank(Examples.All);
+    // every count says what a click would show: all the other choices stay
+    var inPlace = matching.Where(e => Route.Contains(e)).ToList();
+    var shown = inPlace.Where(e => HasKind(e, Route.Kind) && HasLevel(e, Route.Level)).ToList();
+    var counted = matching.Where(e => HasKind(e, Route.Kind) && HasLevel(e, Route.Level)).ToList();
+    var area = Examples.Areas.FirstOrDefault(a => a.Slug == Route.Area);
+    var topic = area?.Topics.FirstOrDefault(t => t.Path == $"{Route.Area}/{Route.Topic}");
+}
+
+<div class="catalogue">
+    <nav class="tree" aria-label="Topics">
+        <a class="@Current(Route.Area is null)" href="@Link(Route with { Area = null, Topic = null, Example = null })">All examples <span class="count">@counted.Count</span></a>
+        <ul>
+            @foreach (var a in Examples.Areas)
+            {
+                <li>
+                    <a class="@Current(Route.Area == a.Slug && Route.Topic is null)" href="@Link(Route with { Area = a.Slug, Topic = null, Example = null })">@a.Name <span class="count">@counted.Count(e => e.Topic.StartsWith(a.Slug + "/", StringComparison.Ordinal))</span></a>
+                    @if (Route.Area == a.Slug)
+                    {
+                        <ul>
+                            @foreach (var t in a.Topics)
+                            {
+                                <li><a class="@Current(t == topic)" href="@Link(TopicRoute(t))">@t.Name <span class="count">@counted.Count(e => e.Topic == t.Path)</span></a></li>
+                            }
+                        </ul>
+                    }
+                </li>
+            }
+        </ul>
+    </nav>
+
+    <div class="shelf">
+        <label class="place">
+            Topic
+            <select value="@Place" @onchange="e => Go(e.Value?.ToString())">
+                <option value="">All examples (@counted.Count)</option>
+                @foreach (var a in Examples.Areas)
+                {
+                    <optgroup label="@a.Name">
+                        <option value="@a.Slug">@a.Name: all (@counted.Count(e => e.Topic.StartsWith(a.Slug + "/", StringComparison.Ordinal)))</option>
+                        @foreach (var t in a.Topics)
+                        {
+                            <option value="@t.Path">@t.Name (@counted.Count(e => e.Topic == t.Path))</option>
+                        }
+                    </optgroup>
+                }
+            </select>
+        </label>
+
+        @if (Route.Find() is { } example)
         {
-            <button type="button" class="@Chip(State.Tag == tag)" aria-pressed="@Pressed(State.Tag == tag)" @onclick="() => State.Tag = State.Tag == tag ? null : tag">@tag</button>
+            <p class="crumbs"><a href="@Link(Route with { Example = null })">@topic?.Name</a></p>
+            <ExamplePage Example="example" OnOpen="Open" />
         }
-    </div>
-    <div class="chips topics" role="group" aria-label="Topics">
-        <button type="button" class="@Chip(State.Topic is null)" aria-pressed="@Pressed(State.Topic is null)" @onclick="() => State.Topic = null">All topics</button>
-        @foreach (var topic in ExampleIndex.Topics)
+        else
         {
-            <button type="button" class="@Chip(State.Topic == topic.Name)" aria-pressed="@Pressed(State.Topic == topic.Name)" @onclick="() => State.Topic = State.Topic == topic.Name ? null : topic.Name">@topic.Name</button>
+            <div class="finder">
+                <input class="search" type="search" aria-label="Search the examples" placeholder="Search the examples, for example eigenvalues or low-pass"
+                       value="@Route.Query" @oninput="e => Type(e.Value?.ToString() ?? string.Empty)" />
+                <div class="chips" role="group" aria-label="Kinds of examples">
+                    @foreach (var kind in ExampleIndex.KindNames)
+                    {
+                        var on = Route.Kind == kind;
+                        <a class="@Chip(on)" aria-current="@(on ? "true" : null)" href="@Link(Route with { Kind = on ? null : kind })">@kind <span class="count">@inPlace.Count(e => HasKind(e, kind) && HasLevel(e, Route.Level))</span></a>
+                    }
+                </div>
+                <div class="chips" role="group" aria-label="Level">
+                    @foreach (var level in Enum.GetValues<ExampleLevel>())
+                    {
+                        var on = Route.Level == level;
+                        <a class="@Chip(on)" aria-current="@(on ? "true" : null)" href="@Link(Route with { Level = on ? null : level })">@ExampleIndex.LevelName(level) <span class="count">@inPlace.Count(e => HasLevel(e, level) && HasKind(e, Route.Kind))</span></a>
+                    }
+                </div>
+            </div>
+
+            <h2>@(topic?.Name ?? area?.Name ?? (Route.Filtered ? "Results" : "Examples"))</h2>
+            @if (topic is not null) { <p class="lead">@topic.Sentence</p> }
+
+            @if (Route.Filtered)
+            {
+                <p class="hint" role="status">@shown.Count of @Examples.All.Count examples</p>
+                @if (shown.Count > 0)
+                {
+                    <ExampleCards Items="shown" Search="search" Ordered="true" />
+                }
+                else
+                {
+                    <p>No example matches. <a href="@Link(new ExampleRoute())">All examples</a></p>
+                    @if (!search.Empty)
+                    {
+                        <p>Nearest topics:</p>
+                        <ul class="nearest">
+                            @foreach (var t in search.Nearest())
+                            {
+                                <li><a href="@TopicRoute(t).ToFragment()">@t.Name</a>: @t.Sentence</li>
+                            }
+                        </ul>
+                    }
+                }
+            }
+            else if (topic is not null)
+            {
+                <ExampleCards Items="topic.Examples" />
+            }
+            else if (area is not null)
+            {
+                @foreach (var t in area.Topics)
+                {
+                    <section class="topic" @key="t.Path">
+                        <h3><a href="@TopicRoute(t).ToFragment()">@t.Name</a></h3>
+                        <p class="lead">@t.Sentence</p>
+                        <ExampleCards Items="t.Examples" Limit="true" />
+                        <a class="more" href="@TopicRoute(t).ToFragment()">All @t.Examples.Count in @t.Name</a>
+                    </section>
+                }
+            }
+            else
+            {
+                <ul class="areas">
+                    @foreach (var a in Examples.Areas)
+                    {
+                        <li>
+                            <a href="@Link(new ExampleRoute(a.Slug))">
+                                <span class="title">@a.Name <span class="count">@a.Examples.Count()</span></span>
+                                <span class="summary">@string.Join(", ", a.Topics.Select(t => t.Name))</span>
+                            </a>
+                        </li>
+                    }
+                </ul>
+                <section class="showcase" aria-labelledby="start-here">
+                    <h3 id="start-here">Start here</h3>
+                    <div class="showcase-grid">
+                        @foreach (var title in ExampleIndex.Featured)
+                        {
+                            var ex = Examples.All.First(e => e.Title == title);
+                            <a class="feature" @key="ex" href="@ExampleRoute.Of(ex).ToFragment()">
+                                @if (ExampleIndex.FeaturedFormula(ex) is { } formula)
+                                {
+                                    <span class="shot formula"><MathView Latex="@formula" Display="true" /></span>
+                                }
+                                else
+                                {
+                                    <span class="shot"><img src="thumbs/@ExampleIndex.Thumbnail(ex)" alt="" width="320" height="200" /></span>
+                                }
+                                <span class="title">@ex.Title</span>
+                                <span class="summary">@ex.Description</span>
+                            </a>
+                        }
+                    </div>
+                </section>
+            }
         }
     </div>
 </div>
 
-@{
-    var sections = ExampleIndex.Sections(Examples.All, State);
-    var found = sections.Sum(s => s.Total);
-}
-
-@if (!State.Filtered)
-{
-    <section class="showcase" aria-labelledby="start-here">
-        <h2 id="start-here">Start here</h2>
-        <div class="showcase-grid">
-            @foreach (var title in ExampleIndex.Featured)
-            {
-                var ex = Examples.All.First(e => e.Title == title);
-                <button type="button" class="feature" @key="ex" @onclick="() => Open(ex)">
-                    @if (ExampleIndex.FeaturedFormula(ex) is { } formula)
-                    {
-                        <span class="shot formula"><MathView Latex="@formula" Display="true" /></span>
-                    }
-                    else
-                    {
-                        <span class="shot"><img src="thumbs/@ExampleIndex.Thumbnail(ex)" alt="" width="320" height="200" /></span>
-                    }
-                    <span class="title">@ex.Title @Marks(ex)</span>
-                    <span class="summary">@ex.Description</span>
-                </button>
-            }
-        </div>
-    </section>
-}
-else
-{
-    <p class="hint" role="status">@found of @Examples.All.Count examples</p>
-}
-
-@if (found == 0)
-{
-    <p>No example matches. Try a shorter word, or choose <button type="button" class="link" @onclick="Reset">all examples</button>.</p>
-}
-
-@foreach (var part in sections)
-{
-    <section class="topic" @key="part.Topic.Name">
-        <h2>@part.Topic.Name</h2>
-        <p class="lead">@part.Topic.Sentence</p>
-        @if (part.Pictures.Count > 0)
-        {
-            <div class="pictures">
-                @foreach (var ex in part.Pictures)
-                {
-                    <button type="button" class="picture-card" @key="ex" @onclick="() => Open(ex)">
-                        <img src="thumbs/@ExampleIndex.Thumbnail(ex)" alt="" loading="lazy" width="320" height="200" />
-                        <span class="title">@ex.Title @Marks(ex)</span>
-                        <span class="summary">@ex.Description</span>
-                    </button>
-                }
-            </div>
-        }
-        @if (part.Texts.Count > 0)
-        {
-            <ul class="texts">
-                @foreach (var ex in part.Texts)
-                {
-                    <li @key="ex">
-                        <button type="button" class="text-card" @onclick="() => Open(ex)">
-                            <span class="title">@ex.Title @Marks(ex)</span>
-                            <span class="summary">@ex.Description</span>
-                        </button>
-                    </li>
-                }
-            </ul>
-        }
-        @if (part.Hidden > 0)
-        {
-            <button type="button" class="btn small" @onclick="() => State.Expanded.Add(part.Topic.Name)">Show all @part.Total</button>
-        }
-        else if (!State.Filtered && State.Expanded.Contains(part.Topic.Name))
-        {
-            <button type="button" class="btn small" @onclick="() => State.Expanded.Remove(part.Topic.Name)">Show fewer</button>
-        }
-    </section>
-}
-
 @code {
+    [Parameter, EditorRequired] public ExampleRoute Route { get; set; } = default!;
+
     [Parameter] public EventCallback<Example> OnOpen { get; set; }
 
-    [Parameter, EditorRequired] public GalleryState State { get; set; } = default!;
-
+    private static bool HasKind(Example e, string? kind) => kind is null || e.Kinds.Contains(kind);
+    private static bool HasLevel(Example e, ExampleLevel? level) => level is null || e.Level == level;
     private static string Chip(bool on) => on ? "chip active" : "chip";
-    private static string Pressed(bool on) => on ? "true" : "false";
+    private static string Current(bool on) => on ? "current" : "";
+    private static string Link(ExampleRoute route) => route.ToFragment();
 
-    private static RenderFragment Marks(Example ex) => builder =>
+    private string Place => Route.Area is null ? "" : Route.Topic is null ? Route.Area : $"{Route.Area}/{Route.Topic}";
+
+    private ExampleRoute TopicRoute(ExampleTopic t) => Route with { Area = t.Area, Topic = t.Path[(t.Area.Length + 1)..], Example = null };
+
+    private void Go(string? place)
     {
-        var tags = ExampleIndex.Tags(ex);
-        foreach (var tag in (string[])["interactive", "sound"])
-        {
-            if (!tags.Contains(tag)) continue;
-            builder.OpenElement(0, "span");
-            builder.AddAttribute(1, "class", "mark " + tag);
-            builder.AddContent(2, tag);
-            builder.CloseElement();
-        }
-    };
-
-    private void Reset() => (State.Search, State.Topic, State.Tag) = ("", null, null);
-
-    private async Task Open(Example ex)
-    {
-        State.Scroll = await Js.InvokeAsync<double>("axiomScroll.get");
-        await OnOpen.InvokeAsync(ex);
+        var parts = (place ?? "").Split('/', StringSplitOptions.RemoveEmptyEntries);
+        Navigation.NavigateTo(Link(Route with { Area = parts.ElementAtOrDefault(0), Topic = parts.ElementAtOrDefault(1), Example = null }));
     }
 
-    protected override async Task OnAfterRenderAsync(bool firstRender)
+    // typing does not add a step to the history for every letter
+    private async Task Type(string query)
     {
-        if (firstRender && State.Scroll > 0) await Js.InvokeVoidAsync("axiomScroll.set", State.Scroll);
+        // a new search looks everywhere; the tree narrows it afterwards
+        var start = Route.Query.Length == 0 ? Route with { Area = null, Topic = null } : Route;
+        Navigation.NavigateTo(Link(start with { Query = query, Example = null }), replace: true);
+        // the code is searched too; the list is shown again once it has arrived
+        try { await Bodies.EnsureAllAsync(); }
+        catch (HttpRequestException) { }
     }
+
+    private Task Open(Example ex) => OnOpen.InvokeAsync(ex);
 }

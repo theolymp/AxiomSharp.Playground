@@ -1,0 +1,80 @@
+@* The cards of a list of examples: those with a picture as tiles, the others as rows. *@
+
+@{
+    var pictures = Items.Where(ExampleIndex.HasPicture).ToList();
+    var texts = Items.Where(e => !ExampleIndex.HasPicture(e)).ToList();
+    if (Limit)
+    {
+        pictures = pictures.Take(4).ToList();
+        texts = texts.Take(6).ToList();
+    }
+}
+@if (Ordered)
+{
+    <ul class="texts ranked">
+        @foreach (var ex in Items)
+        {
+            <li @key="ex">
+                <a class="text-card" href="@ExampleRoute.Of(ex).ToFragment()">
+                    @if (ExampleIndex.HasPicture(ex)) { <img src="thumbs/@ExampleIndex.Thumbnail(ex)" alt="" loading="lazy" width="96" height="60" /> }
+                    <span class="title"><Marked Text="@ex.Title" Search="Search" /> @Marks(ex)</span>
+                    <span class="summary"><Marked Text="@ex.Description" Search="Search" /></span>
+                </a>
+            </li>
+        }
+    </ul>
+}
+else
+{
+    @if (pictures.Count > 0)
+    {
+        <div class="pictures">
+            @foreach (var ex in pictures)
+            {
+                <a class="picture-card" @key="ex" href="@ExampleRoute.Of(ex).ToFragment()">
+                    <img src="thumbs/@ExampleIndex.Thumbnail(ex)" alt="" loading="lazy" width="320" height="200" />
+                    <span class="title">@ex.Title @Marks(ex)</span>
+                    <span class="summary">@ex.Description</span>
+                </a>
+            }
+        </div>
+    }
+    @if (texts.Count > 0)
+    {
+        <ul class="texts">
+            @foreach (var ex in texts)
+            {
+                <li @key="ex">
+                    <a class="text-card" href="@ExampleRoute.Of(ex).ToFragment()">
+                        <span class="title">@ex.Title @Marks(ex)</span>
+                        <span class="summary">@ex.Description</span>
+                    </a>
+                </li>
+            }
+        </ul>
+    }
+}
+
+@code {
+    [Parameter, EditorRequired] public IReadOnlyList<Example> Items { get; set; } = [];
+
+    /// <summary>Only the first cards, as on an area page.</summary>
+    [Parameter] public bool Limit { get; set; }
+
+    /// <summary>One list in the given order, as search results.</summary>
+    [Parameter] public bool Ordered { get; set; }
+
+    [Parameter] public ExampleSearch? Search { get; set; }
+
+    private static RenderFragment Marks(Example ex) => builder =>
+    {
+        foreach (var kind in (string[])["interactive", "sound"])
+        {
+            if (!ex.Kinds.Contains(kind)) continue;
+            builder.OpenElement(0, "span");
+            builder.AddAttribute(1, "class", "mark " + kind);
+            builder.AddContent(2, kind);
+            builder.CloseElement();
+        }
+    };
+}

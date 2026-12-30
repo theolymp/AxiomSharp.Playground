@@ -1,0 +1,56 @@
+@inject ExampleBodies Bodies
+
+@{ var topic = ExampleIndex.TopicOf(Example); }
+
+<article class="example">
+    <h2>@Example.Title</h2>
+    <p class="lead">@Example.Description</p>
+    <p class="hint">@ExampleIndex.LevelName(Example.Level)@(Example.Kinds.Count > 0 ? " · " + string.Join(", ", Example.Kinds) : "") · @string.Join(", ", Example.Subjects)</p>
+    @if (ExampleIndex.HasPicture(Example))
+    {
+        <img class="shot" src="thumbs/@ExampleIndex.Thumbnail(Example)" alt="" width="320" height="200" />
+    }
+    else if (ExampleIndex.FeaturedFormula(Example) is { } formula)
+    {
+        <div class="shot formula"><MathView Latex="@formula" Display="true" /></div>
+    }
+    @if (Example.Loaded)
+    {
+        <pre class="code"><code>@Example.Text</code></pre>
+        <button type="button" class="btn primary" @onclick="() => OnOpen.InvokeAsync(Example)">Open</button>
+    }
+    else
+    {
+        <p class="hint" role="status">@(_failed ? "The code could not be loaded." : "Loading the code ...")</p>
+    }
+
+    <h3>Documentation</h3>
+    <ul class="docs">
+        @foreach (var type in Example.Library)
+        {
+            <li><a href="@ExampleIndex.DocumentationUrl(type)" target="_blank" rel="noopener">@ExampleIndex.TypeName(type)</a></li>
+        }
+        @if (Example.Library.Count == 0)
+        {
+            <li><a href="https://theolymp.github.io/AxiomSharp/api/" target="_blank" rel="noopener">API reference</a></li>
+        }
+    </ul>
+
+    <h3>Related</h3>
+    <ExampleCards Items="ExampleIndex.Related(Example)" />
+</article>
+
+@code {
+    [Parameter, EditorRequired] public Example Example { get; set; } = default!;
+
+    [Parameter] public EventCallback<Example> OnOpen { get; set; }
+
+    private bool _failed;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        _failed = false;
+        try { await Bodies.EnsureAsync(Example); }
+        catch (HttpRequestException) { _failed = true; }
+    }
+}

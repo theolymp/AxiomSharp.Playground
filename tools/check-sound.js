@@ -24,6 +24,7 @@ const { chromium } = require(process.env.PLAYWRIGHT || 'playwright-core');
     await page.getByRole('searchbox', { name: 'Search the examples' }).fill('equaliser on a piano');
     let start = Date.now();
     await page.getByText('Equaliser on a piano recording').first().click();
+    await page.getByRole('button', { name: 'Open', exact: true }).click();
     const cell = page.locator('.cell').filter({ hasText: 'Rack(' });
     await cell.locator('.computing-line').waitFor({ timeout: 120000 });
     await cell.locator('.live-out svg').waitFor({ timeout: 180000 });
@@ -54,7 +55,8 @@ const { chromium } = require(process.env.PLAYWRIGHT || 'playwright-core');
     const open = async title => {
       await page.getByRole('tab', { name: 'Examples' }).click();
       await page.getByRole('searchbox', { name: 'Search the examples' }).fill(title);
-      await page.locator('main button').filter({ has: page.locator('.title', { hasText: new RegExp('^' + title + ' *(interactive|sound|plot|$)') }) }).first().click();
+      await page.locator('main a').filter({ has: page.locator('.title', { hasText: new RegExp('^' + title + ' *(interactive|sound|$)') }) }).first().click();
+      await page.getByRole('button', { name: 'Open', exact: true }).click();
     };
     const lastSent = () => page.evaluate(() => window.sent.at(-1));
     // turns the first control of a cell and waits until the audio thread gets another chain

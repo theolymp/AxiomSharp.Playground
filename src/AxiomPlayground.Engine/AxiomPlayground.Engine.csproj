@@ -6,6 +6,11 @@
     <NoWarn>$(NoWarn);CS1591;CS1573</NoWarn>
   </PropertyGroup>
   <ItemGroup>
+    <!-- the heads of the examples; a test keeps it equal to the files (WRITE_EXAMPLE_INDEX=1 writes it) -->
+    <EmbeddedResource Include="examples.index" LogicalName="examples.index" />
+    <EmbeddedResource Include="../AxiomPlayground.Web/wwwroot/lib/abbreviations/abbreviations.json" LogicalName="abbreviations.json" Link="abbreviations.json" />
+  </ItemGroup>
+  <ItemGroup>
     <InternalsVisibleTo Include="AxiomPlayground.Tests" />
   </ItemGroup>
   <ItemGroup>

@@ -13,7 +13,19 @@ namespace AxiomPlayground.Worker;
 [SupportedOSPlatform("browser")]
 public static partial class EngineHost
 {
-    private static readonly PlaygroundSession Session = new();
+    private static readonly PlaygroundSession Session = CreateSession();
+
+    // the hover cards show example code, so the worker carries the topic files
+    private static PlaygroundSession CreateSession()
+    {
+        var assembly = typeof(EngineHost).Assembly;
+        foreach (var name in assembly.GetManifestResourceNames().Where(n => n.EndsWith(".md", StringComparison.Ordinal)))
+        {
+            using var reader = new StreamReader(assembly.GetManifestResourceStream(name)!);
+            Examples.Provide(reader.ReadToEnd());
+        }
+        return new();
+    }
 
     // not run: the worker script starts the runtime with dotnet.create() and calls Handle
     public static void Main() { }

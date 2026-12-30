@@ -57,7 +57,7 @@ public class RackChainTests
         Assert.Equal(at6 / 10, at26, 12);
     }
 
-    public static TheoryData<string> SoundExamples => [.. Examples.All.Where(e => e.Group is "Audio studio" or "Sound effects").Select(e => e.Title)];
+    public static TheoryData<string> SoundExamples => [.. Examples.All.Where(e => e.Topic is "signals/studio" or "signals/effects").Select(e => e.Title)];
 
     // every cell of every sound example runs on the real recordings, as the page runs it
     [Theory]

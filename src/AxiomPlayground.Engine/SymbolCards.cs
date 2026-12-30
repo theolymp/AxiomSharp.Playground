@@ -7,7 +7,7 @@ namespace AxiomPlayground.Engine;
 public sealed record SignaturePart(string Text, string? Style = null);
 
 /// <summary>One overload of a symbol: its signature, documentation, an example and the page of the documentation site.</summary>
-public sealed record SymbolVariant(IReadOnlyList<SignaturePart> Parts, DocEntry? Doc, string? Url, string? Example);
+public sealed record SymbolVariant(IReadOnlyList<SignaturePart> Parts, DocEntry? Doc, string? Url, string? Example, string? More = null);
 
 /// <summary>The value of a variable: typeset, as text, and a small plot for a function of one variable.</summary>
 public sealed record SymbolValue(string Type, string Text, string? Latex, string? Plot);
@@ -51,7 +51,7 @@ public static class SymbolCards
     };
 
     public static SymbolVariant Variant(ISymbol symbol, SymbolDisplayFormat format, DocEntry? doc, Func<string, bool> calls) =>
-        new(Parts(symbol, format), doc, Url(symbol), doc?.Example ?? ExampleFor(symbol, calls));
+        new(Parts(symbol, format), doc, Url(symbol), doc?.Example ?? ExampleFor(symbol, calls), MoreFor(symbol));
 
     /// <summary>The signature with a style per piece; the classes of the cell frame are left out.</summary>
     public static IReadOnlyList<SignaturePart> Parts(ISymbol symbol, SymbolDisplayFormat format)
@@ -91,13 +91,23 @@ public static class SymbolCards
         return $"{Site}{type.ContainingNamespace.ToDisplayString()}.{name}.html";
     }
 
+    // the catalogue filtered to the examples that name this function or type
+    private static string? MoreFor(ISymbol symbol)
+    {
+        if (symbol.Name.Length < 3 || !InLibrary(symbol)) return null;
+        var name = new Regex($@"\b{Regex.Escape(symbol.Name)}\b", RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1));
+        return Examples.All.Any(e => e.Mode == "nb" && e.Loaded && name.IsMatch(e.Text))
+            ? new ExampleRoute(Query: symbol.Name).ToFragment()
+            : null;
+    }
+
     // for members without an example in their documentation: the shortest gallery cell that really calls this overload
     private static string? ExampleFor(ISymbol symbol, Func<string, bool> calls)
     {
         if (symbol is not IMethodSymbol || symbol.Name.Length < 3) return null;
         if (!InLibrary(symbol) && symbol.ContainingAssembly?.Name != "AxiomPlayground.Engine") return null;
         var call = new Regex($@"\b{Regex.Escape(symbol.Name)}(<\w+>)?[(.]", RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1));
-        return Examples.All.Where(e => e.Mode == "nb" && call.IsMatch(e.Text) && e.Text.Split('\n').Length <= 6)
+        return Examples.All.Where(e => e.Mode == "nb" && e.Loaded && call.IsMatch(e.Text) && e.Text.Split('\n').Length <= 6)
             .OrderBy(e => e.Text.Length).Select(e => e.Text).Take(4).FirstOrDefault(calls);
     }
 
@@ -142,7 +152,7 @@ public static class SymbolCards
             .Select(p => (p.Member, Summary: FirstSentence(p.All.Select(m => doc(m)?.Summary).FirstOrDefault(s => s is not null))))
             .Where(p => p.Summary is not null)
             .ToList();
-        var used = Examples.All.Where(e => e.Mode == "nb").Select(e => e.Text).ToList();
+        var used = Examples.All.Where(e => e.Mode == "nb" && e.Loaded).Select(e => e.Text).ToList();
         int Uses(string name) => used.Count(t => t.Contains("." + name, StringComparison.Ordinal));
         return usable
             .GroupBy(p => Groups.First(g => g.Pattern?.IsMatch(p.Member.Name) != false).Title)
