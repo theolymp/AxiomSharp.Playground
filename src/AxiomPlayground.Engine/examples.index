@@ -2036,6 +2036,14 @@ tags: triple pendulum, animation, Lagrange, chaos
 library: Physics.Mechanics, Physics.PointMass, Physics.MechanicalSystem
 expect: panel "start angle"
 mode: nb
+## A swarm of double pendulums
+Two dozen starts a millionth of a radian apart move as one, then scatter: chaos without any chance.
+level: further
+kinds: plot
+tags: chaos, deterministic chaos, double pendulum, animation
+library: Physics.Mechanics, Physics.PointMass, Physics.MechanicalSystem
+expect: console "starts"
+mode: nb
 @ physics/waves-and-heat
 # Waves, light and heat
 Laws of optics, sound and gases with exact numbers.

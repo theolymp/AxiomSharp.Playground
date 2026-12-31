@@ -253,3 +253,30 @@ Live(start, v =>
 })
 ```
 
+## A swarm of double pendulums
+Two dozen starts a millionth of a radian apart move as one, then scatter: chaos without any chance.
+level: further
+kinds: plot
+tags: chaos, deterministic chaos, double pendulum, animation
+library: Physics.Mechanics, Physics.PointMass, Physics.MechanicalSystem
+expect: console "starts"
+
+```csharp
+var pendulum = Mechanics.Particles(["a", "b"],
+    q => [new PointMass(1, Sin(q[0]), -Cos(q[0])),
+          new PointMass(1, Sin(q[0]) + Sin(q[1]), -Cos(q[0]) - Cos(q[1]))],
+    q => -10 * Cos(q[0]) - 10 * (Cos(q[0]) + Cos(q[1])));
+// nothing here is random: every start gives the same motion each time. But a difference grows about tenfold again and
+// again, and the error of the method is such a difference too, so late paths show the kind of motion, not the true path
+var runs = Enumerable.Range(0, 24)
+    .Select(i => pendulum.Simulate(1.0 / 120).Start([2.2 + i * 1e-6, 2.2], [0.0, 0.0])).ToArray();
+Console.WriteLine($"{runs.Length} starts, neighbours 0.000001 rad apart");
+Animate(runs, 12, all => [.. all.SelectMany((q, i) =>
+{
+    ScenePoint inner = (Math.Sin(q[0]), -Math.Cos(q[0]));
+    ScenePoint outer = (inner.X + Math.Sin(q[1]), inner.Y - Math.Cos(q[1]));
+    var ink = (Ink)(1 + i % 6);
+    return new SceneShape[] { Path([(0, 0), inner, outer], ink, pale: true), Mass(outer, 0.04, ink, pale: true) };
+})], framesPerSecond: 30)
+```
+
