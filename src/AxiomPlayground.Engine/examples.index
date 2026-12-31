@@ -1908,6 +1908,97 @@ kinds: interactive plot
 tags: standing wave, string, modes
 expect: panel "mode"
 mode: nb
+@ physics/optics
+# Optics
+Lenses, thin films, polarisation and diffraction, computed with the optics package.
+## Colours of a soap film
+Turn the thickness of a water film and watch which colours it throws back.
+level: first
+kinds: interactive plot
+tags: interference, soap bubble, colour, thin film
+library: Optics.ThinFilm, Optics.FilmLayer, Colors.LinearRgb-1, Core.NumberSystems.Rational
+expect: panel "thickness"
+mode: nb
+## A third polariser lets light through
+Crossed polarisers are dark until one more is slipped between them.
+level: first
+kinds: interactive plot
+tags: polarisation, polariser, Mueller matrix, Malus
+library: Optics.MuellerMatrix, Optics.StokesVector, Core.Expressions.Expression
+expect: console "1/8"
+mode: nb
+## The angle without reflection
+At Brewster's angle one polarisation passes into glass without any reflection.
+level: further
+kinds: interactive plot
+tags: Fresnel, Brewster, glass, reflection, polarisation
+library: Optics.FresnelCoefficients, Optics.Refraction, Optics.Polarisation
+expect: panel "index of the glass"
+mode: nb
+## A mirror made of glass
+Pairs of quarter-wave layers reflect better than a metal, and the result is still a fraction.
+level: further
+kinds: interactive plot
+tags: thin film, dielectric mirror, coating, exact
+library: Optics.ThinFilm, Optics.FilmLayer, Core.NumberSystems.Rational
+expect: panel "pairs"
+mode: nb
+## From two slits to a grating
+More slits keep the bright lines in place and make them sharper.
+level: further
+kinds: interactive plot
+tags: diffraction, interference, double slit, grating
+library: Optics.Diffraction, Core.NumberSystems.Rational
+expect: panel "slits"
+mode: nb
+## Where a grating sends the colours
+Each colour leaves a grating at its own angles, red furthest out.
+level: further
+kinds: interactive plot
+tags: grating, spectrum, diffraction orders
+library: Optics.Grating, Core.NumberSystems.Rational
+expect: panel "lines per mm"
+mode: nb
+## Light in the shadow of a razor blade
+The edge of a shadow is not a step: there are fringes outside and a soft glow inside.
+level: advanced
+kinds: plot
+tags: diffraction, edge, Fresnel integrals, shadow
+library: Optics.Diffraction, Core.NumberSystems.Rational
+expect: console "at the edge of the shadow: 1/4"
+mode: nb
+## Can the telescope split two stars
+Each star is a small disc with rings; too close, and the two discs melt into one.
+level: advanced
+kinds: interactive plot
+tags: resolution, Airy disc, Rayleigh criterion, telescope, Bessel
+library: Optics.Diffraction, Core.NumberSystems.Rational
+expect: console "1.38 arc seconds"
+mode: nb
+## A telescope from two lenses
+At the sum of their focal lengths two lenses turn parallel rays into parallel rays again.
+level: further
+kinds: interactive plot
+tags: ray matrix, telescope, magnification, lens
+library: Optics.RayMatrix, Optics.ImageResult
+expect: panel "first lens, eyepiece"
+mode: nb
+## Will the laser cavity work
+Two curved mirrors keep a beam only for some distances; the beam shape follows from them.
+level: advanced
+kinds: interactive plot
+tags: laser, resonator, Gaussian beam, stability
+library: Optics.Resonator, Optics.GaussianBeam, Optics.ResonatorStability
+expect: panel "mirror distance, mirror radius"
+mode: nb
+## Why a prism spreads colours
+Glass bends blue light more than red; the smallest deflection is exact in the index.
+level: further
+kinds: plot
+tags: prism, dispersion, rainbow, refraction
+library: Optics.Prism, Optics.Dispersion, Core.NumberSystems.Rational
+expect: console "asin"
+mode: nb
 @ data/statistics
 # Statistics
 Summaries and tests with exact values.

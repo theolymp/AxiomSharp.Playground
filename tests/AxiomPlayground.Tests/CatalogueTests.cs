@@ -15,9 +15,9 @@ public class CatalogueTests
     // every module of the library; an example names a type of it, or it is listed below
     private static readonly string[] Modules =
     [
-        "AdvancedFunctions", "AlgebraicStructures", "Algorithms", "Analyzers", "Antennas", "Audio", "Calculus", "Circuits", "Combinatorics",
+        "AdvancedFunctions", "AlgebraicStructures", "Algorithms", "Analyzers", "Antennas", "Audio", "Calculus", "Circuits", "Color", "Combinatorics",
         "Control", "Core", "Formulas", "FunctionalAnalysis", "Generators", "Geometry", "GraphTheory", "LinearAlgebra", "Logic",
-        "NumberSystems.Conversion", "NumberTheory", "NumericalAnalysis", "Optimization", "Physics", "Quantum", "Realtime", "Sets",
+        "NumberSystems.Conversion", "NumberTheory", "NumericalAnalysis", "Optics", "Optimization", "Physics", "Quantum", "Realtime", "Sets",
         "SignalProcessing", "Statistics", "Streaming", "Topology", "Units", "Visualization",
     ];
 
@@ -85,6 +85,7 @@ public class CatalogueTests
             Assert.All(e.Library, type => Assert.True(all.Contains(type), $"{e.Title}: {type}"));
             if (e.Mode != "nb") return;
             var code = Regex.Replace(Regex.Replace(e.Text, "\"(?:[^\"\\\\]|\\\\.)*\"", "\"\""), "//.*", "");
+            code = Regex.Replace(code, @"(?<=\w)\.[A-Z]\w*(?=\()", ""); // a method may share its name with a type
             var named = Regex.Matches(code, @"\b[A-Z]\w+").Select(m => types.GetValueOrDefault(m.Value)).OfType<string[]>().Distinct();
             // two modules may use the same simple name: one of them has to be listed
             var missing = named.Where(names => !names.Any(e.Library.Contains)).Select(names => names[0]);

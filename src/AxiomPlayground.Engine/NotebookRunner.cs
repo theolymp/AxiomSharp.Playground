@@ -61,7 +61,7 @@ public sealed class NotebookRunner
         "using AxiomSharp.Core.Solving; using AxiomSharp.Calculus; using AxiomSharp.LinearAlgebra; using AxiomSharp.Statistics; " +
         "using AxiomSharp.Units.Core; using AxiomSharp.Units.Quantities; using AxiomSharp.Units.Solving; " +
         "using AxiomSharp.Logic; using AxiomSharp.Streaming; using AxiomSharp.SignalProcessing; using AxiomSharp.Audio; using AxiomSharp.Control; using AxiomSharp.GraphTheory; using AxiomSharp.Combinatorics; using AxiomSharp.Geometry; using AxiomSharp.NumberTheory; using AxiomSharp.Quantum; using AxiomSharp.Optimization; using AxiomSharp.AlgebraicStructures; " +
-        "using AxiomSharp.Circuits; using AxiomSharp.Antennas; using AxiomSharp.Physics; using AxiomSharp.Formulas.Calculus; using AxiomSharp.Algorithms; using AxiomSharp.FunctionalAnalysis; using AxiomSharp.NumberSystems.Conversion; using AxiomSharp.Topology; using AxiomSharp.Sets; " +
+        "using AxiomSharp.Circuits; using AxiomSharp.Antennas; using AxiomSharp.Physics; using AxiomSharp.Optics; using AxiomSharp.Colors; using AxiomSharp.Formulas.Calculus; using AxiomSharp.Algorithms; using AxiomSharp.FunctionalAnalysis; using AxiomSharp.NumberSystems.Conversion; using AxiomSharp.Topology; using AxiomSharp.Sets; " +
         "using Point = AxiomSharp.Geometry.Shapes.Point; using Circle = AxiomSharp.Geometry.Shapes.Circle; using Polygon = AxiomSharp.Geometry.Shapes.Polygon; using Rectangle = AxiomSharp.Geometry.Shapes.Rectangle; using Triangle = AxiomSharp.Geometry.Shapes.Triangle; " +
         "using RackStage = AxiomPlayground.Engine.RackStage; using Vector = AxiomSharp.LinearAlgebra.Vector; using Matrix = AxiomSharp.LinearAlgebra.Matrix; using static AxiomPlayground.Engine.NotebookHelpers; using static AxiomSharp.Core.Expressions.Fn; " +
         "public static class __Cell { ";
@@ -77,7 +77,7 @@ public sealed class NotebookRunner
         "AxiomSharp.Units", "AxiomSharp.AdvancedFunctions", "AxiomSharp.Statistics", "AxiomPlayground.Engine",
         "AxiomSharp.Logic", "AxiomSharp.Streaming", "AxiomSharp.SignalProcessing", "AxiomSharp.Audio", "AxiomSharp.Control",
         "AxiomSharp.GraphTheory", "AxiomSharp.Combinatorics", "AxiomSharp.Geometry", "AxiomSharp.NumberTheory", "AxiomSharp.Quantum", "AxiomSharp.Optimization",
-        "AxiomSharp.Circuits", "AxiomSharp.Antennas", "AxiomSharp.Physics", "AxiomSharp.Formulas", "AxiomSharp.Algorithms", "AxiomSharp.FunctionalAnalysis", "AxiomSharp.NumberSystems.Conversion", "AxiomSharp.Topology", "AxiomSharp.Visualization", "AxiomSharp.Sets",
+        "AxiomSharp.Circuits", "AxiomSharp.Antennas", "AxiomSharp.Physics", "AxiomSharp.Optics", "AxiomSharp.Color", "AxiomSharp.Formulas", "AxiomSharp.Algorithms", "AxiomSharp.FunctionalAnalysis", "AxiomSharp.NumberSystems.Conversion", "AxiomSharp.Topology", "AxiomSharp.Visualization", "AxiomSharp.Sets",
     ];
 
     /// <summary>Positions of the controls for the next run, by name.</summary>
