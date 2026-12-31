@@ -1,0 +1,158 @@
+# Lagrangian mechanics
+Write down the energies and the equations of motion, the modes and the simulation follow.
+
+## The double pendulum writes its own equations
+Two points on two rods: from their positions alone come the two equations of the textbooks.
+level: further
+tags: Lagrange, double pendulum, equations of motion
+library: Physics.Mechanics, Physics.PointMass, Physics.MechanicalSystem, Core.Expressions.Expression, LinearAlgebra.Matrix
+expect: math "sin"
+
+```csharp
+var g = Expression.Variable("g");
+// a and b are the angles of the rods; each point has its place and its potential energy
+var pendulum = Mechanics.Particles(["a", "b"],
+    q => [new PointMass(1, Sin(q[0]), -Cos(q[0])),
+          new PointMass(1, Sin(q[0]) + Sin(q[1]), -Cos(q[0]) - Cos(q[1]))],
+    q => -g * Cos(q[0]) - g * (Cos(q[0]) + Cos(q[1])));
+// the two equations as one column; each row equals zero
+var equations = pendulum.EquationsOfMotion().Equations;
+new Matrix(new[,] { { equations[0] }, { equations[1] } })
+```
+
+## Chaos from two close starts
+Two double pendulums differ by a millionth of a radian and soon have nothing in common.
+level: further
+kinds: interactive plot
+tags: chaos, simulation, double pendulum
+library: Physics.Mechanics, Physics.PointMass, Physics.MechanicalSystem
+expect: panel "start angle"
+
+```csharp
+var pendulum = Mechanics.Particles(["a", "b"],
+    q => [new PointMass(1, Sin(q[0]), -Cos(q[0])),
+          new PointMass(1, Sin(q[0]) + Sin(q[1]), -Cos(q[0]) - Cos(q[1]))],
+    q => -10 * Cos(q[0]) - 10 * (Cos(q[0]) + Cos(q[1])));
+var start = Knob("start angle", 0.2, 2.4, 2, step: 0.2);
+Live(start, v =>
+{
+    var first = pendulum.Simulate(0.01).Start([v[start], v[start]], [0.0, 0.0]);
+    var second = pendulum.Simulate(0.01).Start([v[start] + 1e-6, v[start]], [0.0, 0.0]);
+    var gap = new (double X, double Y)[60];
+    for (int i = 0; i < gap.Length; i++)
+    {
+        first.Run(25);
+        second.Run(25);
+        gap[i] = ((i + 1) / 4.0, Math.Log10(Math.Abs(first.Position[1] - second.Position[1]) + 1e-12));
+    }
+    return StemPlot("gap of the lower angle, as a power of ten, over time (s)", ("gap", gap));
+})
+```
+
+## Normal modes without rounding
+Frequencies and shapes of two coupled masses, with the masses and springs kept as letters.
+level: further
+tags: normal modes, eigenvalues, coupled oscillators
+library: Physics.Mechanics, Physics.NormalMode, Core.Expressions.Expression
+expect: console "squared frequency"
+
+```csharp
+var (m, k) = (Expression.Variable("m"), Expression.Variable("k"));
+// three equal springs: wall, mass, mass, wall
+var chain = Mechanics.Lagrangian(["a", "b"], (q, v) => m * (v[0] * v[0] + v[1] * v[1]) / 2
+    - k * (q[0] * q[0] + (q[1] - q[0]) * (q[1] - q[0]) + q[1] * q[1]) / 2);
+foreach (var mode in chain.NormalModes(0, 0))
+    Console.WriteLine($"squared frequency {mode.SquaredFrequency}, shape ({string.Join(", ", mode.Shapes[0])})");
+```
+
+## A Kepler orbit from a launch speed
+Launch a planet sideways and watch its distance to the sun swing between two values.
+level: further
+kinds: interactive plot
+tags: Kepler, orbit, planet, conservation
+library: Physics.Mechanics, Physics.MechanicalSystem, Calculus.FirstIntegral
+expect: panel "launch speed"
+
+```csharp
+// r is the distance to the sun, phi the angle; speed 1 gives a circle, the square root of 2 escapes
+var kepler = Mechanics.Lagrangian(["r", "phi"], (q, v) => (v[0] * v[0] + q[0] * q[0] * v[1] * v[1]) / 2 + 1 / q[0]);
+foreach (var kept in kepler.ConservedQuantities())
+    Console.WriteLine($"conserved: {kept.Value}");
+var speed = Knob("launch speed", 0.8, 1.3, 1.2, step: 0.05);
+Live(speed, v =>
+{
+    var orbit = kepler.Simulate(0.01).Start([1.0, 0.0], [0.0, v[speed]]);
+    var distance = new double[3001];
+    for (int i = 0; i < distance.Length; i++, orbit.Step()) distance[i] = orbit.Position[0];
+    Console.WriteLine($"distance between {distance.Min():F4} and {distance.Max():F4}");
+    return LinePlot("distance to the sun over time", 0, 30, ("r", t => distance[(int)(t * 100)]));
+})
+```
+
+## The bead on a spinning hoop
+Spin the hoop fast enough and the bottom stops being stable: two new resting places appear.
+level: advanced
+kinds: interactive plot
+tags: equilibrium, stability, bifurcation, potential
+library: Physics.Mechanics, Physics.MechanicalSystem, Physics.NormalMode
+expect: panel "spin squared"
+
+```csharp
+var spin = Knob("spin squared", 0.25, 4, 2, step: 0.25);
+Live(spin, v =>
+{
+    var w = v.Exact(spin);
+    var hoop = Mechanics.Lagrangian((q, u) => (u * u + w * Sin(q) * Sin(q)) / 2 + Cos(q));
+    // a negative squared frequency means: a small push grows
+    Console.WriteLine($"at the bottom: squared frequency {hoop.NormalModes(0)[0].SquaredFrequency}");
+    Console.WriteLine($"resting places: {string.Join(", ", hoop.Equilibria().Points)}");
+    return LinePlot("effective potential over the angle on the hoop", -Math.PI, Math.PI,
+        ("potential", q => -v[spin] * Math.Sin(q) * Math.Sin(q) / 2 - Math.Cos(q)));
+})
+```
+
+## Friction from one extra function
+A Rayleigh function adds damping, and the linear equation is solved in closed form.
+level: further
+kinds: interactive plot
+tags: damping, oscillator, Rayleigh
+library: Physics.Mechanics, Physics.MechanicalSystem, Calculus.DifferentialSystemSolution, Core.NumberSystems.Rational
+expect: panel "damping"
+
+```csharp
+var damping = Knob("damping", 0.1, 3, 0.2, step: 0.1);
+Live(damping, v =>
+{
+    var c = v.Exact(damping);
+    var oscillator = Mechanics.Lagrangian("x", (q, u) => (u * u - q * q) / 2)
+        .WithDissipation((q, u) => c * u[0] * u[0] / 2);
+    var motion = oscillator.FirstOrder().At(0, [1, 0]);
+    Console.WriteLine($"acceleration: {oscillator.Solve().Accelerations[0]}");
+    var x = Enumerable.Range(0, 61).Select(i => motion.ValueAt((Rational)i / 4)[0]).ToArray();
+    Console.WriteLine($"position at t = 5: {x[20]:F5}");
+    return LinePlot("position over time", 0, 15, ("x", s => x[(int)Math.Round(s * 4)]));
+})
+```
+
+## The pull in the rod of a pendulum
+Write the pendulum in x and y with a constraint: the multiplier is the tension of the rod.
+level: advanced
+kinds: interactive plot
+tags: constraint, Lagrange multiplier, pendulum, tension
+library: Physics.Mechanics, Physics.MechanicalSystem, Physics.MechanicalAccelerations
+expect: panel "launch speed"
+
+```csharp
+var rod = Mechanics.Lagrangian(["x", "y"], (q, v) => (v[0] * v[0] + v[1] * v[1]) / 2 - 10 * q[1])
+    .WithConstraint(q => q[0] * q[0] + q[1] * q[1] - 1);
+Console.WriteLine($"multiplier: {rod.Solve().Multipliers[0]}");
+var speed = Knob("launch speed", 1, 8, 5, step: 0.5);
+Live(speed, v =>
+{
+    var run = rod.Simulate(0.01).Start([0.0, -1.0], [v[speed], 0.0]);
+    var height = new double[401];
+    for (int i = 0; i < height.Length; i++, run.Step()) height[i] = run.Position[1];
+    Console.WriteLine($"the rod's length is off by at most {run.ConstraintViolation:E1}");
+    return LinePlot("height of the bob over time (s), starting at the bottom", 0, 4, ("y", t => height[(int)(t * 100)]));
+})
+```

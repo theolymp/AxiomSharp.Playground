@@ -160,3 +160,25 @@ var j = Spectral.Jordan(new Matrix(new Expression[,] { { 3, 1, 0 }, { -1, 1, 0 }
 foreach (var block in j.Blocks) Console.WriteLine($"eigenvalue {block.Exact}, block size {block.Size}");
 j.J
 ```
+
+## The matrix that ruins floating point
+The Hilbert matrix is notorious for rounding errors; with fractions its inverse is exact.
+level: further
+kinds: plot
+tags: Hilbert matrix, conditioning, inverse, exact
+library: LinearAlgebra.Matrix, Core.NumberSystems.Rational
+expect: console "last entry for size 6: 698544"
+
+```csharp
+var bars = new List<(double, double)>();
+for (int k = 2; k <= 9; k++)
+{
+    var h = Matrix<Rational>.FromFunction(k, k, (i, j) => (Rational)1 / (i + j + 1));
+    var inverse = h.Inverse();
+    if (h * inverse != Matrix<Rational>.Identity(k)) Console.WriteLine("not the identity");
+    var last = inverse[k - 1, k - 1];
+    Console.WriteLine($"last entry for size {k}: {last}");
+    bars.Add((k, Math.Log10(last.ToDouble())));
+}
+StemPlot("digits of the last entry of the inverse, over the size", ("digits", bars.ToArray()))
+```

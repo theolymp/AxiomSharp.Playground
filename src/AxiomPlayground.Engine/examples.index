@@ -460,6 +460,38 @@ tags: fourier transform, integral
 library: Core.Expressions.Expression, Calculus.Transforms, Calculus.Transforms+Fourier
 expect: math "i \cdot \left|w\right| \cdot e^{-\left|w\right|}"
 mode: nb
+@ mathematics/variations
+# Calculus of variations
+Which curve makes a quantity as small as possible.
+## The fastest slide
+Along a cycloid, the fastest way down, one quantity stays the same at every point.
+level: advanced
+tags: brachistochrone, cycloid, first integral, Euler-Lagrange
+library: Calculus.Variational, Calculus.VariationalProblem, Calculus.FirstIntegral, Core.NumberSystems.Rational
+expect: console "-0.707107"
+mode: nb
+## The shape of a hanging chain
+Lowest centre of gravity for a fixed length: the length enters through a multiplier.
+level: advanced
+tags: catenary, constraint, isoperimetric, multiplier
+library: Calculus.Variational, Calculus.VariationalProblem, Calculus.FirstIntegral, Core.Expressions.Expression
+expect: console "cosh: True, parabola: False"
+mode: nb
+## Which circles on a sphere are shortest paths
+Only great circles are: test a meridian, the equator and a circle of latitude.
+level: further
+tags: geodesic, sphere, great circle
+library: Calculus.Variational, Calculus.VariationalProblem
+expect: console "latitude at 60 degrees: False"
+mode: nb
+## A beam clamped at one end
+The beam equation, the end conditions and the bent shape come out of the energy.
+level: further
+kinds: plot
+tags: beam, elasticity, cantilever, natural conditions
+library: Calculus.Variational, Calculus.VariationalProblem, Core.Expressions.Expression
+expect: console "the textbook shape solves it: True"
+mode: nb
 @ mathematics/linear-algebra
 # Linear algebra
 Matrices, eigenvalues and factorisations with exact entries.
@@ -554,6 +586,14 @@ level: advanced
 tags: matrix, jordan form
 library: LinearAlgebra.Spectral, LinearAlgebra.Matrix, Core.Expressions.Expression
 expect: math "& 1 & 0 \\ 0 & 2 & 0 \\ 0 & 0 & 2 \end{pmatrix}"
+mode: nb
+## The matrix that ruins floating point
+The Hilbert matrix is notorious for rounding errors; with fractions its inverse is exact.
+level: further
+kinds: plot
+tags: Hilbert matrix, conditioning, inverse, exact
+library: LinearAlgebra.Matrix, Core.NumberSystems.Rational
+expect: console "last entry for size 6: 698544"
 mode: nb
 @ mathematics/differential-equations
 # Differential equations
@@ -1848,6 +1888,63 @@ tags: formula, roots, free fall, own law
 library: Core.Expressions.Expression, Physics.PhysicalFormula, Physics.PhysicalVariable
 expect: console "height for +14 m/s: 10"
 mode: nb
+@ physics/lagrange
+# Lagrangian mechanics
+Write down the energies and the equations of motion, the modes and the simulation follow.
+## The double pendulum writes its own equations
+Two points on two rods: from their positions alone come the two equations of the textbooks.
+level: further
+tags: Lagrange, double pendulum, equations of motion
+library: Physics.Mechanics, Physics.PointMass, Physics.MechanicalSystem, Core.Expressions.Expression, LinearAlgebra.Matrix
+expect: math "sin"
+mode: nb
+## Chaos from two close starts
+Two double pendulums differ by a millionth of a radian and soon have nothing in common.
+level: further
+kinds: interactive plot
+tags: chaos, simulation, double pendulum
+library: Physics.Mechanics, Physics.PointMass, Physics.MechanicalSystem
+expect: panel "start angle"
+mode: nb
+## Normal modes without rounding
+Frequencies and shapes of two coupled masses, with the masses and springs kept as letters.
+level: further
+tags: normal modes, eigenvalues, coupled oscillators
+library: Physics.Mechanics, Physics.NormalMode, Core.Expressions.Expression
+expect: console "squared frequency"
+mode: nb
+## A Kepler orbit from a launch speed
+Launch a planet sideways and watch its distance to the sun swing between two values.
+level: further
+kinds: interactive plot
+tags: Kepler, orbit, planet, conservation
+library: Physics.Mechanics, Physics.MechanicalSystem, Calculus.FirstIntegral
+expect: panel "launch speed"
+mode: nb
+## The bead on a spinning hoop
+Spin the hoop fast enough and the bottom stops being stable: two new resting places appear.
+level: advanced
+kinds: interactive plot
+tags: equilibrium, stability, bifurcation, potential
+library: Physics.Mechanics, Physics.MechanicalSystem, Physics.NormalMode
+expect: panel "spin squared"
+mode: nb
+## Friction from one extra function
+A Rayleigh function adds damping, and the linear equation is solved in closed form.
+level: further
+kinds: interactive plot
+tags: damping, oscillator, Rayleigh
+library: Physics.Mechanics, Physics.MechanicalSystem, Calculus.DifferentialSystemSolution, Core.NumberSystems.Rational
+expect: panel "damping"
+mode: nb
+## The pull in the rod of a pendulum
+Write the pendulum in x and y with a constraint: the multiplier is the tension of the rod.
+level: advanced
+kinds: interactive plot
+tags: constraint, Lagrange multiplier, pendulum, tension
+library: Physics.Mechanics, Physics.MechanicalSystem, Physics.MechanicalAccelerations
+expect: panel "launch speed"
+mode: nb
 @ physics/waves-and-heat
 # Waves, light and heat
 Laws of optics, sound and gases with exact numbers.
@@ -2216,6 +2313,21 @@ level: advanced
 tags: frobenius, coins, number theory
 library: NumberTheory.Representations
 expect: text "43"
+mode: nb
+## An exact orbit of a chaotic map
+Fractions never round: the denominator of the logistic map doubles its length at every step.
+level: further
+kinds: interactive plot
+tags: chaos, logistic map, big numbers, fractions
+library: Core.NumberSystems.Rational
+expect: panel "steps"
+mode: nb
+## Walking down the tree of fractions
+Start between 0 and infinity and take the mediant until you hit 355/113, close to pi.
+level: further
+tags: Stern-Brocot tree, mediant, continued fraction, pi
+library: Core.NumberSystems.Rational
+expect: console "26 steps"
 mode: nb
 @ computer-science/encodings
 # Number formats
