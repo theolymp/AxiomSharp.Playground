@@ -37,6 +37,7 @@
     <PackageReference Include="AxiomSharp.Antennas" />
     <PackageReference Include="AxiomSharp.Physics" />
     <PackageReference Include="AxiomSharp.Optics" />
+    <PackageReference Include="AxiomSharp.Chemistry" />
     <PackageReference Include="AxiomSharp.Color" />
     <PackageReference Include="AxiomSharp.Formulas" />
     <PackageReference Include="AxiomSharp.Algorithms" />

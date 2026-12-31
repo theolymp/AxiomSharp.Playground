@@ -26,6 +26,7 @@
     <PackageVersion Include="AxiomSharp.Antennas" Version="$(AxiomSharpVersion)" />
     <PackageVersion Include="AxiomSharp.Physics" Version="$(AxiomSharpVersion)" />
     <PackageVersion Include="AxiomSharp.Optics" Version="$(AxiomSharpVersion)" />
+    <PackageVersion Include="AxiomSharp.Chemistry" Version="$(AxiomSharpVersion)" />
     <PackageVersion Include="AxiomSharp.Color" Version="$(AxiomSharpVersion)" />
     <PackageVersion Include="AxiomSharp.Formulas" Version="$(AxiomSharpVersion)" />
     <PackageVersion Include="AxiomSharp.Algorithms" Version="$(AxiomSharpVersion)" />

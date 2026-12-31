@@ -2096,6 +2096,103 @@ tags: prism, dispersion, rainbow, refraction
 library: Optics.Prism, Optics.Dispersion, Core.NumberSystems.Rational
 expect: console "asin"
 mode: nb
+@ chemistry/reactions
+# Substances and reactions
+Formulas, balanced equations and amounts, computed with the chemistry package.
+## Balance a redox equation
+Permanganate and iron in acid: the smallest whole numbers that keep every atom and every charge.
+level: first
+tags: balancing, redox, reaction equation, charge
+library: Chemistry.Reaction
+expect: console "MnO4- + 5 Fe^2+ + 8 H+ -> Mn^2+ + 5 Fe^3+ + 4 H2O"
+mode: nb
+## The periodic table
+All 118 elements in their places.
+level: first
+tags: elements, periodic table, symbols
+library: Chemistry.Element
+expect: text "Og"
+mode: nb
+## Which reactant runs out?
+More oxygen gives more water, until the hydrogen is used up. Change both amounts.
+level: first
+kinds: interactive plot
+tags: stoichiometry, limiting reactant, moles, water
+library: Chemistry.Reaction
+expect: panel "hydrogen"
+mode: nb
+## From percentages to a formula
+An analysis gives 40 % carbon, 6.7 % hydrogen and 53.3 % oxygen. That is enough to find the formula.
+level: further
+tags: empirical formula, analysis, molar mass, glucose
+library: Chemistry.Stoichiometry
+expect: console "C6H12O6"
+mode: nb
+@ chemistry/equilibrium
+# Equilibrium, acids and solubility
+Where reactions come to rest: exact roots of the law of mass action and of the charge balance.
+## A titration curve
+Sodium hydroxide runs into a weak acid. Turn the strength of the acid and watch the jump shrink.
+level: first
+kinds: interactive plot
+tags: titration, pH, buffer, equivalence point
+library: Chemistry.Titration, Chemistry.AqueousSolution, Core.Expressions.Expression
+expect: panel "pKa"
+mode: nb
+## A weak acid with letters
+The hydrogen ions as a formula in concentration and acid constant, without numbers.
+level: further
+tags: pH, weak acid, formula, letters
+library: Chemistry.AqueousSolution, Core.Expressions.Expression
+expect: math "\sqrt"
+mode: nb
+## Making ammonia
+The composition at rest is an exact root of an equation of degree four.
+level: further
+tags: equilibrium, mass action, ammonia, Haber process
+library: Chemistry.Reaction
+expect: console "ammonia 1.0858 of at most 2"
+mode: nb
+## Salt keeps silver chloride from dissolving
+A little chloride in the water, and thousands of times less silver chloride goes into solution.
+level: further
+tags: solubility product, common ion, silver chloride
+library: Chemistry.Solubility
+expect: console "7454 times less"
+mode: nb
+@ chemistry/rates-and-energy
+# Rates, heat and cells
+How fast a reaction runs, how much energy it gives and which voltage it drives.
+## A substance that comes and goes
+A turns into B and B into C: the middle one rises, peaks and fades.
+level: first
+kinds: interactive plot
+tags: kinetics, consecutive reaction, intermediate, rate constant
+library: Chemistry.Kinetics
+expect: panel "first step"
+mode: nb
+## A mechanism solved exactly
+Write down the steps, and the concentrations come out as functions of time.
+level: advanced
+tags: mechanism, differential equation, reversible reaction
+library: Chemistry.Mechanism
+expect: math "e^"
+mode: nb
+## Heat that cannot be measured
+Burning carbon to carbon monoxide always makes some dioxide too. Two other reactions give the value.
+level: first
+tags: Hess's law, enthalpy, combustion
+library: Chemistry.Thermochemistry
+expect: console "-222 kJ"
+mode: nb
+## The voltage of a cell
+Zinc and copper give 1.1 volts, a little more or less with the concentrations and the temperature.
+level: further
+kinds: interactive plot
+tags: Nernst equation, Daniell cell, voltage, concentration
+library: Chemistry.Electrochemistry, Core.Expressions.Expression
+expect: panel "temperature"
+mode: nb
 @ data/statistics
 # Statistics
 Summaries and tests with exact values.

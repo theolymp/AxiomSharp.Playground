@@ -89,8 +89,9 @@ var (f, p) = (spectrum.Frequency, spectrum.Power);
 // the highest points that stand out from everything within 30 Hz
 int reach = (int)(30 / (f[1] - f[0]));
 var peaks = Enumerable.Range(reach, p.Length - 2 * reach)
+    .OrderByDescending(i => p[i]) // the strongest first, so that only a few need the comparison
     .Where(i => p[i] == p[(i - reach)..(i + reach + 1)].Max())
-    .OrderByDescending(i => p[i]).Take(5).Order().ToList();
+    .Take(5).Order().ToList();
 foreach (var i in peaks)
     Console.WriteLine($"{f[i],6:0} Hz = {f[i] / f[peaks[0]],5:0.00} times the lowest, {10 * Math.Log10(p[i] / p.Max()),4:0} dB");
 // a string gives 1, 2, 3, ...; here the ear finds no common fundamental to hold on to

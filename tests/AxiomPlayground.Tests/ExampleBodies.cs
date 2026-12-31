@@ -11,7 +11,10 @@ public static class ExampleBodies
     public static string Examples => Path.Combine(Root, "src", "AxiomPlayground.Web", "wwwroot", "examples");
 
     public static IReadOnlyList<(string Path, string Text)> Files() =>
-        AxiomPlayground.Engine.Examples.Topics.Select(t => (t.Path, File.ReadAllText(Path.Combine(Examples, t.Path + ".md")))).ToList();
+        // from the file, not from the engine: a new "@ area/topic" line has no examples yet and the engine leaves it out
+        File.ReadLines(Path.Combine(Root, "src", "AxiomPlayground.Engine", "examples.index"))
+            .Where(line => line.StartsWith("@ ", StringComparison.Ordinal))
+            .Select(line => (line[2..], File.ReadAllText(Path.Combine(Examples, line[2..] + ".md")))).ToList();
 
     [ModuleInitializer]
     internal static void Provide()
