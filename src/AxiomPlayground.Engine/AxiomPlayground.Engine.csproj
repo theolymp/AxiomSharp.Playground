@@ -49,5 +49,7 @@
     <PackageReference Include="AxiomSharp.Finance" />
     <PackageReference Include="AxiomSharp.Dynamics" />
     <PackageReference Include="AxiomSharp.Astronomy" />
+    <PackageReference Include="AxiomSharp.Biology" />
+    <PackageReference Include="AxiomSharp.Languages" />
   </ItemGroup>
 </Project>
