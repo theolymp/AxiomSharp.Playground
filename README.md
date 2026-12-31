@@ -117,7 +117,7 @@ entirely client-side (Blazor WebAssembly, .NET 10): no server, so it can be host
 * **Controls**: `Knob("cut-off", 20, 20000, 1000, unit: "Hz", log: true)`, `Slider(...)`, `Switch(...)` and `Choice(...)` in a
   notebook cell. Drag a knob up and down, turn the wheel, use the arrow and page keys, double click for the start value, click
   the number to type one. Share links keep the values.
-* **Running cells** show "Computing..." and the seconds where the result stands; an old result stays, dimmed.
+* **Running cells** show "Computing..." and the seconds where the result stands, from one second on; an old result stays, dimmed.
 * **Live results**: `Live(controls, v => result)` computes any result again while a control moves; `v[control]` is a double in
   the base unit (a knob with `unit: "ms"` that shows 300 gives 0.3, `"kHz"` gives hertz, `"%"` a fraction, `"deg"` radians),
   `v.Exact(control)` the same value as an exact rational, `v.Quantity(control)` the value with its unit and

@@ -322,13 +322,13 @@ details summary { cursor: pointer; color: var(--accent); }
 .segments button { font: inherit; font-size: .85rem; padding: .3rem .7rem; border: 0; background: transparent; color: var(--ink); cursor: pointer; }
 .segments button[aria-checked="true"] { background: var(--amber); color: #08252b; font-weight: 600; }
 .live-out { position: relative; padding-top: .5rem; min-height: 3rem; }
-/* a run shows where its result will stand, at once; the old result stays, dimmed */
+/* a run of more than a second shows where its result will stand; the old result stays, dimmed. Shorter runs change nothing */
 .computing-line { position: absolute; z-index: 2; top: .2rem; left: 0; margin: 0; padding: .3rem .7rem; font-weight: 600;
   background: var(--panel); color: var(--ink); border: 2px solid var(--amber); border-radius: .4rem; pointer-events: none; }
 .cell-result .computing-line { left: 1rem; }
-.cell-result.stale { min-height: 2.6rem; }
-.stale > :not(.computing-line):not(.panel), .stale .rack-note, .live-out.computing > :not(.computing-line):not(.live-stop) { opacity: .45; }
-.live-out.computing { min-height: 3rem; }
+.computing-wait { display: none; }
+.cell-result.stale:has(> .computing-line) { min-height: 2.6rem; }
+.stale:has(> .computing-line) > :not(.computing-line):not(.panel), .stale:has(> .computing-line) .rack-note, .live-out.computing:has(> .computing-line) > :not(.computing-line):not(.live-stop) { opacity: .45; }
 .live-stop { position: absolute; top: .35rem; right: 1.6rem; opacity: 0; visibility: hidden; animation: live-show 0s 1.2s forwards; }
 @keyframes live-show { to { opacity: 1; visibility: visible; } }
 @media (prefers-reduced-motion: reduce) { .knob-cap, .switch span { transition: none; } }

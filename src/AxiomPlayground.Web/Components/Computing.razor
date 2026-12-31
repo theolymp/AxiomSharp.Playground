@@ -1,6 +1,6 @@
 @implements IDisposable
-@* shown in the result area from the first moment of a run; the counter needs no animation *@
-<p class="computing-line"><span role="status">Computing...</span> <span aria-hidden="true">@_seconds s</span></p>
+@* stays empty for the first second, so that short runs do not flicker; the styles that dim the old result wait for .computing-line too *@
+<p class="@(_seconds > 0 ? "computing-line" : "computing-wait")"><span role="status">@(_seconds > 0 ? "Computing..." : "")</span>@if (_seconds > 0) { <span aria-hidden="true">&#32;@_seconds s</span> }</p>
 
 @code {
     private int _seconds;
