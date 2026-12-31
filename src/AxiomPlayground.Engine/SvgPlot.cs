@@ -52,8 +52,15 @@ public static class SvgPlot
 
         // a title "A over B" names the axes and is written there; any other title stands above the plot
         var (yLabel, xLabel) = AxisLabels(title);
-        int left = yLabel is null ? 48 : 64, bottom = xLabel is null ? 30 : 46;
+        // on a phone the tick labels are 17 px high in the units of the drawing, about 9.6 px per character
+        var yTicks = yTickStep is { } step
+            ? Enumerable.Range((int)Math.Ceiling(yMin / step), Math.Max(0, (int)Math.Floor(yMax / step) - (int)Math.Ceiling(yMin / step) + 1)).Select(k => k * step).ToList()
+            : logY ? LogTicks(yMin, yMax)
+            : Ticks(yMin, yMax, 6);
+        int longest = yTicks.Count == 0 ? 0 : yTicks.Max(t => YTick(t).Length);
+        int left = Math.Max(yLabel is null ? 48 : 64, (int)Math.Ceiling(9.6 * longest) + (yLabel is null ? 8 : 28)), bottom = xLabel is null ? 30 : 46;
         int top = title is null || yLabel is not null ? 14 : 24;
+        string YTick(double t) => Label(logY ? Math.Round(Math.Pow(10, t)) : t);
         double pw = width - left - right, ph = height - top - bottom;
         double SX(double x) => left + (x - xMin) / (xMax - xMin) * pw;
         double SY(double y) => top + (yMax - y) / (yMax - yMin) * ph;
@@ -76,15 +83,11 @@ public static class SvgPlot
             var (tx, anchor) = px > width - 36 && right < 36 ? (width - 1.0, "end") : (px, "middle");
             sb.Append($"<text x=\"{F(tx)}\" y=\"{F(top + ph + 18)}\" class=\"plot-tick\" text-anchor=\"{anchor}\">{Label(logX ? Math.Pow(10, t) : t)}</text>");
         }
-        var yTicks = yTickStep is { } step
-            ? Enumerable.Range((int)Math.Ceiling(yMin / step), Math.Max(0, (int)Math.Floor(yMax / step) - (int)Math.Ceiling(yMin / step) + 1)).Select(k => k * step).ToList()
-            : logY ? LogTicks(yMin, yMax)
-            : Ticks(yMin, yMax, 6);
         foreach (double t in yTicks)
         {
             double py = SY(t);
             sb.Append($"<line x1=\"{left}\" y1=\"{F(py)}\" x2=\"{F(left + pw)}\" y2=\"{F(py)}\" class=\"plot-grid\"/>");
-            sb.Append($"<text x=\"{left - 6}\" y=\"{F(py + 4)}\" class=\"plot-tick\" text-anchor=\"end\">{Label(logY ? Math.Round(Math.Pow(10, t)) : t)}</text>");
+            sb.Append($"<text x=\"{left - 6}\" y=\"{F(py + 4)}\" class=\"plot-tick\" text-anchor=\"end\">{YTick(t)}</text>");
         }
         if (!logX && xMin < 0 && xMax > 0) sb.Append($"<line x1=\"{F(SX(0))}\" y1=\"{top}\" x2=\"{F(SX(0))}\" y2=\"{F(top + ph)}\" class=\"plot-axis\"/>");
         if (yMin < 0 && yMax > 0) sb.Append($"<line x1=\"{left}\" y1=\"{F(SY(0))}\" x2=\"{F(left + pw)}\" y2=\"{F(SY(0))}\" class=\"plot-axis\"/>");

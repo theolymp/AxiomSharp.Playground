@@ -182,11 +182,14 @@
       const v = self.view;
       svg.setAttribute("viewBox", `0 0 ${size.w} ${size.h}`);
       svg.style.maxWidth = size.w + "px";
+      const yTicks = o.yTicks ? o.yTicks(v) : ticks(v.y0, v.y1, 6);
+      // 11 px digits are about 6.6 px wide; long labels move the frame to the right
+      margin.l = Math.max(axes ? 64 : 48, Math.ceil(6.6 * Math.max(0, ...yTicks.map((t) => num(t).length))) + (axes ? 28 : 8));
       const right = size.w - margin.r, bottom = size.h - margin.b;
       let s = `<rect x="${margin.l}" y="${margin.t}" width="${right - margin.l}" height="${bottom - margin.t}" class="plot-frame"/>`;
       const xTicks = o.xTicks ? o.xTicks(v, w) : ticks(v.x0, v.x1, Math.max(3, Math.round(w / 80))).map((t) => [t, num(t)]);
       for (const [t, text] of xTicks) s += line(sx(t), margin.t, sx(t), bottom, "plot-grid") + (sx(t) > size.w - 20 ? tick(size.w - 1, bottom + 16, "end", text) : tick(sx(t), bottom + 16, "middle", text));
-      for (const t of o.yTicks ? o.yTicks(v) : ticks(v.y0, v.y1, 6))
+      for (const t of yTicks)
         s += line(margin.l, sy(t), right, sy(t), "plot-grid") + tick(margin.l - 6, sy(t) + 4, "end", num(t));
       if (!o.xTicks && v.x0 < 0 && v.x1 > 0) s += line(sx(0), margin.t, sx(0), bottom, "plot-axis");
       if (v.y0 < 0 && v.y1 > 0) s += line(margin.l, sy(0), right, sy(0), "plot-axis");
