@@ -1,3 +1,5 @@
+using AxiomSharp.Core.NumberSystems;
+using AxiomSharp.Colors;
 using System.Text.RegularExpressions;
 using System.Runtime.CompilerServices;
 using AxiomSharp.Audio;
@@ -250,6 +252,16 @@ public static partial class NotebookHelpers
     /// <summary>Vertical lines at points (x, height), one colour per series.</summary>
     public static Picture StemPlot(string title, params (string Label, (double X, double Y)[] Points)[] series)
         => SignalPictures.Stems(title, series);
+
+    /// <summary>Filled fields with a label below each: colours to look at. Values outside sRGB are clipped for the screen.</summary>
+    public static Picture Swatches(params (string Label, Srgb<double> Colour)[] fields) => ColourPictures.Swatches(fields);
+
+    /// <summary>The same for exact colours.</summary>
+    public static Picture Swatches(params (string Label, Srgb<Rational> Colour)[] fields)
+        => ColourPictures.Swatches([.. fields.Select(f => (f.Label, new Srgb<double>(f.Colour.R.ToDouble(), f.Colour.G.ToDouble(), f.Colour.B.ToDouble())))]);
+
+    /// <summary>One band per function, each running from t = 0 on the left to t = 1 on the right.</summary>
+    public static Picture ColorStrips(params (string Label, Func<double, Srgb<double>> Colour)[] bands) => ColourPictures.Strips(bands);
 
     /// <summary>Several pictures, one below the other.</summary>
     public static Picture Stack(params Picture[] pictures) => new(string.Concat(pictures.Select(p => p.Svg)),

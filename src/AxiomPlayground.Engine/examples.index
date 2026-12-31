@@ -2096,6 +2096,125 @@ tags: prism, dispersion, rainbow, refraction
 library: Optics.Prism, Optics.Dispersion, Core.NumberSystems.Rational
 expect: console "asin"
 mode: nb
+@ physics/colour
+# Colour
+Mixing, contrast, notations and pixel values. The colours are shown, the numbers behind them are exact.
+## Two ways round the colour wheel
+Red and blue meet in magenta or in green, depending on the way round the wheel.
+level: first
+kinds: plot
+tags: mixing, hue, gradient, colour wheel
+library: Colors.ColorMix, Colors.Srgb-1, Colors.MixSpace, Colors.HuePath
+expect: plot "the long way"
+mode: nb
+## Which gradient looks even
+The same two colours, mixed in four colour spaces.
+level: first
+kinds: interactive plot
+tags: gradient, oklab, linear light, mixing
+library: Colors.ColorMix, Colors.Srgb-1, Colors.MixSpace, Colors.Oklch-1
+expect: panel "hue"
+mode: nb
+## Half grey is not half the light
+The middle between black and white is much lighter when light is mixed instead of pixel codes.
+level: first
+kinds: plot
+tags: gamma, linear light, grey
+library: Colors.ColorMix, Colors.Srgb-1, Colors.MixSpace
+expect: plot "half the light"
+mode: nb
+## Why yellow text on white is unreadable
+The contrast ratio of two colours is an exact fraction. Text needs at least 4.5.
+level: first
+tags: contrast, accessibility, WCAG, text
+library: Colors.Contrast, Colors.Srgb-1, Core.NumberSystems.Rational
+expect: text "5250/4889"
+mode: nb
+## How dark must the text be
+Turn the lightness of blue text on white until it can be read.
+level: first
+kinds: interactive plot
+tags: contrast, accessibility, WCAG, lightness
+library: Colors.Contrast, Colors.Oklch-1, Colors.Srgb-1, Colors.Gamut
+expect: panel "lightness"
+mode: nb
+## The most colourful green the screen has
+Lightness and hue stay, the colourfulness shrinks until the screen can show the colour.
+level: further
+kinds: interactive plot
+tags: gamut, oklch, chroma, screen
+library: Colors.Gamut, Colors.Oklch-1
+expect: panel "hue"
+mode: nb
+## One colour, many notations
+Style sheet notations are read as exact numbers and written in any other notation.
+level: first
+tags: css, hex, hsl, oklch, notation
+library: Colors.CssColor
+expect: text "hsl(270 50% 40%)"
+mode: nb
+## How different do two colours look
+The older formula sees twice the distance between these two blues that the newer one does.
+level: advanced
+tags: colour difference, CIEDE2000, Lab
+library: Colors.ColorDifference, Colors.Lab-1
+expect: text "2.04"
+mode: nb
+## What a translucent pixel forgets
+A pixel stored with its opacity multiplied in keeps only a few levels when it is nearly transparent.
+level: further
+tags: alpha, transparency, quantisation, pixel
+library: Colors.PremultipliedAlpha
+expect: text "(1, 85, 4)"
+mode: nb
+## Black is not zero in a video
+Video keeps black at code 16 and white at 235; ten bits only multiply both by four.
+level: first
+tags: video, quantisation, limited range, bits
+library: Colors.Quantization, Colors.ColorRange, Core.NumberSystems.Rational
+expect: text "(502, 0)"
+mode: nb
+@ physics/colour-profiles
+# Colour profiles
+Why the same pixel looks different on two screens, and how an ICC profile puts it right.
+## What is inside an ICC profile
+Write the profile of a wide screen, read the bytes back and list what they hold.
+level: first
+tags: icc, profile, file format, display p3
+library: Colors.IccProfile, Colors.RgbSpace, Colors.IccCurve
+expect: console "Display P3"
+mode: nb
+## The same pixel on two screens
+One pixel, read once as sRGB and once as Adobe RGB.
+level: first
+kinds: interactive plot
+tags: icc, pixel, adobe rgb, conversion
+library: Colors.IccDevice, Colors.IccTransform, Colors.Srgb-1
+expect: panel "green"
+mode: nb
+## A red that sRGB cannot show
+Turn up the saturation on a wide screen until the ordinary one gives up.
+level: further
+kinds: interactive plot
+tags: icc, gamut, clipping, display p3
+library: Colors.IccDevice, Colors.IccTransform, Core.NumberSystems.Rational
+expect: panel "saturation"
+mode: nb
+## How a screen turns numbers into light
+The curve of sRGB beside a plain power of the pixel value.
+level: first
+kinds: interactive plot
+tags: icc, gamma, curve, light
+library: Colors.IccCurve, Colors.IccGammaCurve, Core.NumberSystems.Rational
+expect: panel "gamma"
+mode: nb
+## White paper on a white screen
+Three ways to convert keep the paper white, the fourth shows how dim it really is.
+level: advanced
+tags: icc, rendering intent, white point, paper
+library: Colors.IccProfile, Colors.IccIntent, Colors.IccDevice, Core.NumberSystems.Rational, Colors.IccCurve, Colors.IccXyzData, Colors.IccXyz
+expect: text "AbsoluteColorimetric: 1/2"
+mode: nb
 @ chemistry/reactions
 # Substances and reactions
 Formulas, balanced equations and amounts, computed with the chemistry package.
@@ -2425,6 +2544,38 @@ level: further
 tags: Stern-Brocot tree, mediant, continued fraction, pi
 library: Core.NumberSystems.Rational
 expect: console "26 steps"
+mode: nb
+@ computer-science/rsa
+# RSA, the paper of 1978
+Public-key encryption step by step: the key, why it works, and how careless use breaks it. Small numbers for looking at, never for protecting data.
+## A key from two primes
+Two primes give a public and a private key. Turn the message and watch it come back.
+level: first
+kinds: interactive plot
+tags: rsa, primes, encryption, modular power
+library: NumberTheory.NumberTheoryExtensions
+expect: panel "message"
+mode: nb
+## Every message comes back
+All 187 messages of a tiny key are tried, including those that share a factor with it.
+level: further
+tags: rsa, fermat, chinese remainder theorem, exhaustive test
+library: NumberTheory.NumberTheoryExtensions
+expect: text "(23, True, 27)"
+mode: nb
+## The same message to three receivers
+With the exponent 3 the secret can be read from three encrypted copies, and no key is broken for it.
+level: further
+tags: rsa, attack, broadcast, cube root, chinese remainder theorem
+library: NumberTheory.ModularArithmetic, Core.NumberSystems.RationalMath
+expect: text "26479"
+mode: nb
+## Decrypting faster with the two primes
+The owner of the key works with numbers of half the length and joins the two halves.
+level: further
+tags: rsa, chinese remainder theorem, speed
+library: NumberTheory.ModularArithmetic
+expect: text "(375, 510, 18537, 18537)"
 mode: nb
 @ computer-science/encodings
 # Number formats

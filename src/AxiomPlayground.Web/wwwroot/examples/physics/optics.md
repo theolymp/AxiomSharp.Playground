@@ -19,10 +19,9 @@ Live(thickness, v =>
     var (r, g, b) = (Reflected(610), Reflected(550), Reflected(465));
     var top = Math.Max(r, Math.Max(g, b));
     var colour = new LinearRgb<double>(r / top, g / top, b / top).ToSrgb();
-    Console.WriteLine($"colour of the film about #{(int)Math.Round(255 * colour.R):X2}{(int)Math.Round(255 * colour.G):X2}{(int)Math.Round(255 * colour.B):X2}");
     Console.WriteLine($"reflected: red {r:P1}, green {g:P1}, blue {b:P1}");
     var bars = Enumerable.Range(0, 31).Select(i => 400 + 10 * i).Select(nm => ((double)nm, 100 * Reflected(nm))).ToArray();
-    return StemPlot("reflected light (%) over wavelength (nm)", ("film", bars));
+    return Stack(Swatches(("the film, brightened", colour)), StemPlot("reflected light (%) over wavelength (nm)", ("film", bars)));
 })
 ```
 
