@@ -43,9 +43,10 @@ Live(start, v =>
     {
         first.Run(25);
         second.Run(25);
-        gap[i] = ((i + 1) / 4.0, Math.Log10(Math.Abs(first.Position[1] - second.Position[1]) + 1e-12));
+        // how many powers of ten the gap has grown beyond the first millionth
+        gap[i] = ((i + 1) / 4.0, Math.Log10(Math.Max(Math.Abs(first.Position[1] - second.Position[1]), 1e-6) / 1e-6));
     }
-    return StemPlot("gap of the lower angle, as a power of ten, over time (s)", ("gap", gap));
+    return StemPlot("gap growth (powers of ten), over time (s)", ("gap", gap));
 })
 ```
 

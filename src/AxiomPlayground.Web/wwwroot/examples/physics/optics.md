@@ -178,7 +178,9 @@ var green = (Rational)550 / 1_000_000_000;     // 550 nm
 var limit = Diffraction.FirstDarkRingSine(aperture, green, 12).ToDouble() * 180 / Math.PI * 3600;
 Console.WriteLine($"smallest separation that can be told apart: {limit:F2} arc seconds");
 var airy = Numeric(Diffraction.CircularAperture(aperture, green, x), x);
-double Star(double arcSeconds) => airy(Math.Max(Math.Abs(arcSeconds), 1e-3) * Math.PI / 180 / 3600);
+// one star, tabulated once every 0.05 arc seconds; the pattern is the same on both sides
+var table = Enumerable.Range(0, 141).Select(i => airy(Math.Max(i / 20.0, 1e-3) * Math.PI / 180 / 3600)).ToArray();
+double Star(double arcSeconds) => table[Math.Min((int)Math.Round(Math.Abs(arcSeconds) * 20), 140)];
 var apart = Knob("separation", 0.5, 4, 1.4, unit: "arcsec", step: 0.1);
 Live(apart, v => LinePlot("brightness over the angle (arc seconds)", -5, 5,
     ("both stars", a => Star(a - v.Shown(apart) / 2) + Star(a + v.Shown(apart) / 2)),

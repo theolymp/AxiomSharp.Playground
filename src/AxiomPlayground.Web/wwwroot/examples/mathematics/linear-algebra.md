@@ -180,5 +180,5 @@ for (int k = 2; k <= 9; k++)
     Console.WriteLine($"last entry for size {k}: {last}");
     bars.Add((k, Math.Log10(last.ToDouble())));
 }
-StemPlot("digits of the last entry of the inverse, over the size", ("digits", bars.ToArray()))
+StemPlot("digits of the last entry, over the size", ("digits", bars.ToArray()))
 ```
