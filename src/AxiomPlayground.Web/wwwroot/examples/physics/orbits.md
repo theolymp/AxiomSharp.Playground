@@ -15,7 +15,8 @@ var size = Knob("semi-major axis", 0.4, 3, 1, unit: "au", step: 0.2);
 Live([shape, size], v =>
 {
     var orbit = Orbit.Ellipse(NominalConstants.SolarGravitationalParameter, v.Quantity(size), v.Exact(shape));
-    Console.WriteLine($"period {orbit.Period.EvaluateDouble() / (365.25 * 86400):0.###} years");
+    var years = orbit.Period.EvaluateDouble() / (365.25 * 86400);
+    Console.WriteLine($"period {years:0.###} {(Math.Abs(years - 1) < 0.0005 ? "year" : "years")}");
     Console.WriteLine($"speed {orbit.PeriapsisSpeed.EvaluateDouble() / 1000:0.0} km/s nearest, {orbit.ApoapsisSpeed.EvaluateDouble() / 1000:0.0} km/s farthest");
     double e = v[shape], a = v[size], b = a * Math.Sqrt(1 - e * e);
     Console.WriteLine($"a quarter turn after periapsis takes {orbit.TimeSincePeriapsis(((Rational)90).Degrees()).EvaluateDouble() / 86400:0.0} days");
@@ -172,30 +173,29 @@ Five points turn with two bodies; below a level of the Jacobi constant the curve
 level: further
 kinds: interactive plot
 tags: Lagrange points, three bodies, zero-velocity curve, Jacobi constant, astronomy
-library: Astronomy.RestrictedThreeBody, Astronomy.LagrangePoint, Core.NumberSystems.Rational
-expect: panel "smaller body, Jacobi constant"
+library: Astronomy.RestrictedThreeBody, Astronomy.LagrangePoint, Astronomy.LagrangePointName, Core.NumberSystems.Rational
+expect: panel "bodies, Jacobi constant"
 
 ```csharp
-var share = Knob("smaller body", 10, 500, 100, unit: "‰", step: 10);
+var pair = Choice("bodies", "1 to 10", "Earth and Moon", "two equal stars");
 var level = Knob("Jacobi constant", 3, 4.2, 3.6, step: 0.05);
-Live([share, level], v =>
+// the share of the smaller body; the five points are solved once for each pair
+var pairs = new[] { new Rational(1, 11), new Rational(12, 1000), new Rational(1, 2) }.Select(mu =>
 {
-    var mu = (Rational)v.Whole(share) / 1000;
-    double m = mu.ToDouble();
+    var system = RestrictedThreeBody.Normalised(mu);
+    var marks = system.Points.Select(p => ($"{p.Name}", p.X.Evaluate(8).ToDouble(), p.Y.Evaluate(8).ToDouble())).ToArray();
+    return (Share: mu.ToDouble(), Marks: marks, Stable: system.Stability(LagrangePointName.L4));
+}).ToArray();
+Live([pair, level], v =>
+{
+    var (m, marks, stable) = pairs[Array.IndexOf(["1 to 10", "Earth and Moon", "two equal stars"], v.Option(pair))];
     // twice the potential of the turning frame; the zero-velocity curve is where it equals C
     double Twice(double x, double y)
         => x * x + y * y + 2 * (1 - m) / Math.Sqrt((x + m) * (x + m) + y * y) + 2 * m / Math.Sqrt((x - 1 + m) * (x - 1 + m) + y * y) + m * (1 - m);
-    var system = RestrictedThreeBody.Normalised(mu);
-    var marks = new List<(string, double, double)>();
-    foreach (var point in system.Points)
-    {
-        double x = point.X.Evaluate(8).ToDouble(), y = point.Y.Evaluate(8).ToDouble();
-        marks.Add(($"{point.Name}", x, y));
-    }
     foreach (var (name, x, y) in marks)
         if (name is "L1" or "L2" or "L4") Console.WriteLine($"{name}: C = {Twice(x, y):0.0000}");
-    Console.WriteLine($"L4 is {system.Stability(LagrangePointName.L4)}");
-    return ContourPlot("zero-velocity curve", Twice, [v[level]], -1.8, 1.8, -1.35, 1.35, [.. marks]);
+    Console.WriteLine($"L4 is {stable}");
+    return ContourPlot("zero-velocity curve", Twice, [v[level]], -1.8, 1.8, -1.35, 1.35, marks);
 })
 ```
 

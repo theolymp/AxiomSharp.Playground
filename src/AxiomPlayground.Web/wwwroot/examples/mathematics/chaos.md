@@ -89,7 +89,7 @@ Live([heat, gap], v =>
     Console.WriteLine(apart.Far > 5 ? $"5 apart in x after {apart.Time:0.0} time units" : "still together after 14 time units");
     // the last three time units of each path
     ScenePoint[] Tail(IReadOnlyList<(double X, double Y)> run, int i)
-        => [.. Enumerable.Range(0, 61).Select(j => run[Math.Max(0, i - 120 + 2 * j)]).Select(p => (ScenePoint)(p.X, p.Y))];
+        => [.. Enumerable.Range(0, 121).Select(j => run[Math.Max(0, i - 120 + j)]).Select(p => (ScenePoint)(p.X, p.Y))];
     ScenePoint[] wings = [.. first.Where((_, i) => i % 4 == 0).Select(p => (ScenePoint)(p.X, p.Y))];
     return Animate(14, t =>
     {
@@ -97,7 +97,7 @@ Live([heat, gap], v =>
         return [Path(wings, pale: true), Path(Tail(first, i), Ink.Blue), Path(Tail(other, i), Ink.Orange), Path([(-22, 0), (22, 0)], pale: true), Path([(0, 0), (0, 50)], pale: true),
             Mass((first[i].X, first[i].Y), 1, Ink.Blue), Mass((other[i].X, other[i].Y), 0.8, Ink.Orange),
             Curve("difference in x", first[i].X - other[i].X)];
-    }, title: "seen along the y axis", framesPerSecond: 8);
+    }, title: "seen along the y axis", framesPerSecond: 6);
 })
 ```
 
