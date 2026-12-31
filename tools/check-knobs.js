@@ -80,12 +80,24 @@ const SLOW = 400; // ms from the movement to the new picture
       await show(address);
       await page.getByRole('button', { name: 'Open', exact: true }).click({ timeout: 20000 });
       await page.locator('article.example').waitFor({ state: 'detached', timeout: 20000 });
-      await page.waitForTimeout(200);
-      await page.waitForFunction(() => !document.querySelector('.computing-line, .stale, [aria-busy="true"]'), null, { timeout: 180000 });
+      const ready = () => page.waitForFunction(() => {
+        const cells = [...document.querySelectorAll('.cell:not(.file-cell)')];
+        const waits = cells.some(c => !c.querySelector('.timing, .err') && !/\/\/ press Run/.test(c.querySelector('textarea')?.value ?? c.innerText));
+        const busy = waits || document.querySelector('.computing-line, .stale, [aria-busy="true"]') || [...document.querySelectorAll('.file-cell .hint')].some(e => e.textContent === 'Loading ...');
+        window.quiet = busy ? 0 : (window.quiet || 0) + 1;
+        return window.quiet > 5;
+      }, null, { timeout: 180000, polling: 100 });
+      await ready();
+      const cells = page.locator('.cell:not(.file-cell)'); // cells that wait for Run
+      for (let i = 0; i < await cells.count(); i++) {
+        const run = cells.nth(i).getByRole('button', { name: 'Run', exact: true });
+        if (await run.count() > 0 && await cells.nth(i).locator('.timing, .err').count() === 0) { await run.click(); await ready(); }
+      }
       await inspect('at the start');
       const controls = page.locator('.controls [role="slider"], .controls input[type="range"], .live-slider input[type="range"], .controls [role="radiogroup"], .controls [role="switch"]');
       const count = await controls.count();
       if (count > 0) panels++;
+      else if (await page.evaluate(() => [...document.querySelectorAll('.cell')].some(c => /\b(Knob|Slider|Choice|Switch)\(/.test(c.querySelector('textarea')?.value ?? c.innerText)))) report('the code has knobs, the page has none');
       const move = async (i, end) => {
         const control = controls.nth(i), role = await control.getAttribute('role');
         await page.evaluate(() => document.querySelectorAll('.live-out').forEach(e => delete e.dataset.latency));
