@@ -134,6 +134,24 @@ entirely client-side (Blazor WebAssembly, .NET 10): no server, so it can be host
   (`js/rack-meters.js`) and tests compare it with `LiveLoudness`, `LevelMeter`, `StereoMeter` and the gain reduction of the
   library. A press on the integrated value starts it again.
 
+## Animations
+
+A cell whose value is `Animate(...)` is a moving scene. Everything is sampled with a fixed step: the time of frame k is k times
+the frame time, nothing is summed up.
+
+* `Animate(10, t => [Rod((0, 0), (Math.Sin(t), -Math.Cos(t))), Mass((Math.Sin(t), -Math.Cos(t)))])` evaluates a closed
+  solution at the time of each frame (60 a second, `framesPerSecond:` changes it).
+* `Animate(run, 10, q => [...])` runs a `MechanicalSimulator<double>` that was just started: whole steps per frame (the frame
+  time is the nearest multiple of the step), `q` are the coordinates. A list of simulators runs in step, `q[i]` are those of
+  the i-th. The result names the method, the step and the largest energy drift; a run that leaves the finite numbers ends
+  there and says so.
+* Shapes: `Rod(a, b)`, `Mass(at, size)`, `Spring(a, b)`, `Path(points)`, `Trail(mass, seconds)`, `Arrow(a, b)`,
+  `Note(at, text)`, and `Curve("energy error", value)` for a quantity plotted over time below the scene. A mass is a value
+  that `Rod` and `Trail` take as a place. `Ink.Blue`, `Ink.Orange`, ... colour a shape. Every frame has the same shapes;
+  only places and curve values change.
+* At most 3601 frames, 500 shapes and 600000 numbers a run. With `Live(controls, v => Animate(...))` a control computes the
+  whole run again.
+
 ## Plots and pictures
 
 The formula line draws as well as computes:
