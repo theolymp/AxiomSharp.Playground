@@ -120,7 +120,7 @@ expect: console "33 ohms"
 
 ```csharp
 var line = new TransmissionLine(50, 1);
-Console.WriteLine($"series resistor for a driver with 17 ohms: {line.SeriesTermination(outputResistance: 17)} ohms");
+Console.WriteLine($"series resistor for a driver with 17 ohms: {line.SeriesTermination(17.Ohms())} ohms");
 var response = line.Drive(5, 17 + 33, LineEnd.Open);
 foreach (var step in response.Table(3)) Console.WriteLine($"time {step.Time}: source {step.SourceVoltage} V, load {step.LoadVoltage} V");
 ```

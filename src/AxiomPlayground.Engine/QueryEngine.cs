@@ -125,7 +125,7 @@ public sealed partial class QueryEngine(IFormulaParser? parser = null)
             pods.Add(Pod.Math("Limit", $"{head} {(r.IsExact ? "=" : @"\approx")} {value.ToLatex()}"));
             AddNumeric(pods, value);
         }
-        if (!string.IsNullOrEmpty(r.Method)) pods.Add(Pod.Note("Method", r.Method));
+        if (r.Method != LimitMethod.None) pods.Add(Pod.Note("Method", r.Description));
         AddSteps(pods, solution.Steps);
         return Card(input, intent, head, pods);
     }
@@ -309,7 +309,7 @@ public sealed partial class QueryEngine(IFormulaParser? parser = null)
             var test = SeriesAnalysis.Test(term, v, from);
             var pods = new List<Pod>();
             if (test.Convergence == Convergence.Divergent)
-                pods.Add(Pod.Note("Series", $"The series diverges ({test.Test})."));
+                pods.Add(Pod.Note("Series", $"The series diverges ({test.Description})."));
             else
             {
                 var solution = Steps.Capture(() => SeriesAnalysis.Sum(term, v, from));
@@ -322,7 +322,7 @@ public sealed partial class QueryEngine(IFormulaParser? parser = null)
                     ? "The series converges, but no closed form is known for its sum."
                     : "No closed form is known, and convergence could not be decided."));
                 if (test.Convergence == Convergence.Convergent)
-                    pods.Add(Pod.Note("Convergence", $"{(test.Absolute ? "Absolutely convergent" : "Convergent")} ({test.Test})."));
+                    pods.Add(Pod.Note("Convergence", $"{(test.Absolute ? "Absolutely convergent" : "Convergent")} ({test.Description})."));
                 AddSteps(pods, solution.Steps);
             }
             return WithFactorialSigns(Card(input, intent, head, pods));
@@ -1004,7 +1004,7 @@ public sealed partial class QueryEngine(IFormulaParser? parser = null)
                 catch (Exception) { /* no graph for this solution */ }
             }
         }
-        pods.Add(Pod.Note("Method", general.Method));
+        pods.Add(Pod.Note("Method", general.Description));
         AddSteps(pods, general.Steps);
         return Card(input, intent, equationLatex, pods);
     }
@@ -1031,7 +1031,7 @@ public sealed partial class QueryEngine(IFormulaParser? parser = null)
                 pods.Add(Pod.Math("Numerical values", string.Join(@",\quad ", result.Solutions.Zip(numeric)
                     .Where(p => p.Second is not null).Select(p => $@"{v.Name} \approx {Format(p.Second!.Value)}"))));
         }
-        pods.Add(Pod.Note("Method", result.Method + (result.IsExact ? " (exact)" : " (numerical)")));
+        pods.Add(Pod.Note("Method", result.Description + (result.IsExact ? " (exact)" : " (numerical)")));
         // the solver reports its steps both as plain text and through Steps; prefer the typeset ones
         var steps = captured.Steps.Count > 0
             ? captured.Steps.Select(ToView).ToList()
@@ -1055,7 +1055,7 @@ public sealed partial class QueryEngine(IFormulaParser? parser = null)
             pods.Add(Pod.Note("Solution", "No unique solution found (the system may be singular, inconsistent or outside this solver)."));
         else
             pods.Add(Pod.Math("Solution", string.Join(@",\quad ", names.Zip(result.Solutions, (n, s) => $"{n} = {s.Simplify().ToLatex()}"))));
-        pods.Add(Pod.Note("Method", result.Method));
+        pods.Add(Pod.Note("Method", result.Description));
         if (captured.Steps.Count > 0) pods.Add(Pod.Worked("Worked steps", captured.Steps.Select(ToView).ToList()));
         return Card(input, intent, head, pods);
     }

@@ -275,7 +275,7 @@ expect: console "Identity"
 
 ```csharp
 var all = (Ln(x * x) - 2 * Ln(x)).Solve(x);
-Console.WriteLine(all.Method);
+Console.WriteLine(all.Description);
 Console.WriteLine(all.TransformationSteps[^1]);
 ```
 

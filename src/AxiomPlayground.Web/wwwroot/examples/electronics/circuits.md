@@ -10,9 +10,9 @@ expect: console "output 8 V"
 
 ```csharp
 Circuit.Nodes(out var vin, out var vout);
-var u = Part.VoltageSource(12);
-var r1 = Part.Resistor(1000);   // ohms
-var r2 = Part.Resistor(2000);
+var u = Part.VoltageSource(12.Volts());
+var r1 = Part.Resistor(1.Kiloohms());   // a plain 1000 means ohms as well
+var r2 = Part.Resistor(2.Kiloohms());
 // & puts parts in series, the chain reads like the drawing
 Circuit divider = [vin & u & Ground, vin & r1 & vout & r2 & Ground];
 var dc = divider.SolveDc();
@@ -275,6 +275,32 @@ Live([resistance, reactance, frequency], v =>
 })
 ```
 
+## A low pass on the mains
+A resistor and a capacitor on 230 V, 50 Hz: the solution stays exact, with pi in it.
+level: further
+kinds: interactive plot
+tags: AC, mains, units, low pass, phasor
+library: Circuits.Circuit, Circuits.CircuitNode, Circuits.Part, Circuits.AmplitudeScale
+expect: panel "R, C, frequency"
+
+```csharp
+var resistance = Knob("R", 1, 10, 1, unit: "kohm", step: 1);
+var capacitance = Knob("C", 1, 20, 10, unit: "uF", step: 1);
+var frequency = Knob("frequency", 10, 100, 50, unit: "Hz", step: 10);
+Live([resistance, capacitance, frequency], v =>
+{
+    Circuit.Nodes(out var vin, out var vout);
+    var c = Part.Capacitor(v.Quantity(capacitance));
+    Circuit lowPass = [vin & Part.VoltageSource(230.Volts()) & Ground, vin & Part.Resistor(v.Quantity(resistance)) & vout & c & Ground];
+    var ac = lowPass.SolveAc(v.Exact(frequency).Hertz(), AmplitudeScale.Rms);
+    Console.WriteLine($"angular frequency {ac.AngularFrequency} rad/s");
+    Console.WriteLine($"capacitor voltage {ac.Voltage(c)} V");
+    double rc = v[resistance] * v[capacitance];
+    return LinePlot("voltage (V) over frequency (Hz)", 1, 100,
+        ("source", f => 230), ("capacitor", f => 230 / Math.Sqrt(1 + Math.Pow(2 * Math.PI * f * rc, 2))));
+})
+```
+
 ## A transformer by its windings
 An ideal transformer turns the voltage down and the current up by the same ratio.
 level: further
@@ -378,8 +404,7 @@ expect: text "R1 vin vout 1500"
 
 ```csharp
 Circuit.Nodes(out var vin, out var vout);
-Circuit lowPass = [vin & Part.VoltageSource(5) & Ground, vin & Part.Resistor(1500) & vout & Part.Capacitor(new Rational(1, 1_000_000)) & Ground];
-// 1.5 kilo-ohm and 1 microfarad
+Circuit lowPass = [vin & Part.VoltageSource(5.Volts()) & Ground, vin & Part.Resistor(1500.Ohms()) & vout & Part.Capacitor(1.Microfarads()) & Ground];
 lowPass.ToSpice(new() { Analyses = [".ac dec 10 1 100k"] }).Code
 ```
 
@@ -392,7 +417,7 @@ expect: text "laplace_nd"
 
 ```csharp
 Circuit.Nodes(out var vin, out var vout);
-var supply = Part.VoltageSource(5);
-Circuit lowPass = [vin & supply & Ground, vin & Part.Resistor(1500) & vout & Part.Capacitor(new Rational(1, 1_000_000)) & Ground];
+var supply = Part.VoltageSource(5.Volts());
+Circuit lowPass = [vin & supply & Ground, vin & Part.Resistor(1500.Ohms()) & vout & Part.Capacitor(1.Microfarads()) & Ground];
 lowPass.TransferFunction(supply, vout).ToVerilogA("lowpass")
 ```

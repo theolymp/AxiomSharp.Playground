@@ -1,3 +1,4 @@
+using AxiomSharp.Physics;
 using System.Globalization;
 using System.Runtime.InteropServices;
 using System.Text;
@@ -58,7 +59,7 @@ public sealed record MotionShape(string Kind, int Ink, bool Pale, int Points, do
 /// <see cref="Drift"/> describe a simulation; <see cref="Stopped"/> says why the run ended early.
 /// </summary>
 public sealed record Motion(string? Title, double FrameTime, int Frames, IReadOnlyList<MotionShape> Shapes, double[] Bounds, string Data,
-    string? Method = null, double? Step = null, double? Drift = null, int StepsPerFrame = 0, string? Stopped = null)
+    SymplecticMethod? Method = null, double? Step = null, double? Drift = null, int StepsPerFrame = 0, string? Stopped = null)
 {
     /// <summary>The numbers of one frame.</summary>
     public int Width => Shapes.Sum(s => s.Kind == "curve" ? 1 : 2 * s.Points);
@@ -129,7 +130,7 @@ internal sealed class MotionBuilder
         return true;
     }
 
-    public Picture Build(double frameTime, string? title, string? method = null, double? step = null, double? drift = null,
+    public Picture Build(double frameTime, string? title, SymplecticMethod? method = null, double? step = null, double? drift = null,
         int stepsPerFrame = 0, string? stopped = null)
     {
         var first = _first!;

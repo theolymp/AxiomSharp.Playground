@@ -46,7 +46,7 @@ public class AnimationTests
 
         // 1/60 s is 2.38 steps of 0.007 s: 2 steps, frames 0.014 s apart, round(2 / 0.014) + 1 = 144 of them
         Assert.Equal((2, 0.014, 144), (motion.StepsPerFrame, motion.FrameTime, motion.Frames));
-        Assert.Equal(("Störmer-Verlet", 0.007), (motion.Method, motion.Step));
+        Assert.Equal(((SymplecticMethod?)SymplecticMethod.StoermerVerlet, (double?)0.007), (motion.Method, motion.Step));
         // the last frame is the state after 286 steps of an own run of the same system
         var run = Mechanics.Lagrangian((q, u) => u * u / 2 + 10 * AxiomSharp.Core.Expressions.Fn.Cos(q)).Simulate(0.007).Start([1.0], [0.0]).Run(286);
         var values = motion.Values();
