@@ -89,7 +89,8 @@ internal static class Plots
         }
         return new LivePlot(curves, "x", xMin, xMax, [], kind)
         {
-            YMin = yMin, YMax = yMax,
+            YMin = yMin,
+            YMax = yMax,
             Starts = starts.Where(p => double.IsFinite(p.X) && double.IsFinite(p.Y)).Select(p => new[] { p.X, p.Y }).ToList(),
         };
     }
@@ -103,6 +104,7 @@ internal static class Plots
         {
             var points = new List<(double, double)>();
             var (x, y) = start;
+            var before = start;
             for (int i = 0; i < 2000; i++)
             {
                 NotebookHelpers.CheckBudget();
@@ -113,7 +115,12 @@ internal static class Plots
                 x += step / 6 * (k1.U + 2 * k2.U + 2 * k3.U + k4.U);
                 y += step / 6 * (k1.V + 2 * k2.V + 2 * k3.V + k4.V);
                 if (!double.IsFinite(x) || !double.IsFinite(y) || x < xMin - mx || x > xMax + mx || y < yMin - my || y > yMax + my) break;
-                points.Add((x, y));
+                // a curve that has come to rest would repeat one point, and points closer than the eye sees only cost time
+                bool resting = Math.Abs(x - before.X) / mx + Math.Abs(y - before.Y) / my < 1e-6;
+                var last = points.Count > 0 ? points[^1] : start;
+                if (resting || Math.Abs(x - last.Item1) / mx + Math.Abs(y - last.Item2) / my >= 1.5e-3) points.Add((x, y));
+                before = (x, y);
+                if (resting) break;
             }
             return points;
         }
