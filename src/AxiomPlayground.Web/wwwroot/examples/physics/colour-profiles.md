@@ -99,3 +99,63 @@ var paper = plain with
 var screen = IccDevice.Gray(IccCurve.Identity);
 string.Join("\n", Enum.GetValues<IccIntent>().Select(i => $"{i}: {paper.To(screen, i).Convert((Rational)1).R}"))
 ```
+
+## Printing on a made-up press
+A profile of an invented press turns a screen colour into four inks and shows what survives on paper.
+level: advanced
+kinds: interactive plot
+tags: CMYK, soft proof, ink limit, ICC profile
+library: Colors.IccProfile, Colors.IccHeader, Colors.IccLut16Data, Colors.IccColorTable, Colors.IccTableCurve, Colors.IccDevice, Colors.Srgb-1
+expect: panel "red, green"
+
+```csharp
+var red = Knob("red", 0, 100, 80, unit: "%", step: 5);
+var green = Knob("green", 0, 100, 50, unit: "%", step: 5);
+var blue = Knob("blue", 0, 100, 20, unit: "%", step: 5);
+var blackShare = Knob("gray as black", 0, 100, 60, unit: "%", step: 10);
+var paperWhite = Knob("paper", 50, 100, 90, unit: "%", step: 5);
+var inkLimit = Knob("ink limit", 100, 400, 220, unit: "%", step: 10);
+// a press that exists only here: tables with three grid points per channel, filled by a formula
+IccLut16Data PressTable(int inputs, int outputs, Func<double[], int, double> ink)
+{
+    var values = new List<ushort>();
+    var point = new double[inputs];
+    for (var node = 0; node < (int)Math.Pow(3, inputs); node++)
+    {
+        for (int i = inputs - 1, rest = node; i >= 0; i--, rest /= 3) point[i] = rest % 3 / 2.0;
+        for (var o = 0; o < outputs; o++) values.Add((ushort)Math.Round(Math.Clamp(ink(point, o), 0, 1) * 65535));
+    }
+    var table = new IccColorTable([.. Enumerable.Repeat(3, inputs)], outputs, [.. values]);
+    var straight = new IccTableCurve(0, 65535);
+    return new([.. Enumerable.Repeat(straight, inputs)], table, [.. Enumerable.Repeat(straight, outputs)]);
+}
+Live([red, green, blue, blackShare, paperWhite, inkLimit], v =>
+{
+    double black = v[blackShare], paper = v[paperWhite];
+    var press = new IccProfile
+    {
+        Header = new IccHeader { DeviceClass = "prtr", ColorSpace = "CMYK", ConnectionSpace = "Lab " },
+        Tags =
+        [
+            // inks to lightness, a and b
+            new("A2B0", PressTable(4, 3, (d, o) => o == 0 ? (1 - 0.3 * d[0] - 0.4 * d[1] - 0.1 * d[2]) * (1 - 0.9 * d[3]) * paper
+                : o == 1 ? 0.5 + 0.25 * (d[1] - d[0]) : 0.5 + 0.25 * (d[2] - 0.5 * d[0] - 0.5 * d[1]))),
+            // lightness, a and b back to inks: part of the gray moves to the black plate
+            new("B2A0", PressTable(3, 4, (lab, o) =>
+            {
+                double gray = 1 - lab[0], key = black * gray;
+                return o == 3 ? key : gray - key + (o == 0 ? 0.5 - lab[1] : o == 1 ? lab[1] - 0.5 : lab[2] - 0.5);
+            })),
+        ],
+    }.ToDevice();
+    var wanted = new Srgb<double>(v[red], v[green], v[blue]);
+    var inks = IccDevice.Srgb.To(press).ToCmyk(wanted);
+    var proof = IccDevice.Srgb.Proof(press).Convert(wanted);
+    Console.WriteLine($"cyan {inks.C:P0}, magenta {inks.M:P0}, yellow {inks.Y:P0}, black {inks.K:P0}");
+    Console.WriteLine($"total ink {inks.TotalInk():P0}: {(inks.IsWithinInkLimit(v[inkLimit]) ? "within" : "over")} the limit of {v[inkLimit]:P0}");
+    return Stack(Swatches(("on the screen", wanted), ("soft proof", proof)),
+        StemPlot("ink in percent: cyan, magenta, yellow, black, total (limit in orange)",
+            ("ink", [(1, 100 * inks.C), (2, 100 * inks.M), (3, 100 * inks.Y), (4, 100 * inks.K), (5, 100 * inks.TotalInk())]),
+            ("limit", [(5.15, 100 * v[inkLimit])])));
+})
+```

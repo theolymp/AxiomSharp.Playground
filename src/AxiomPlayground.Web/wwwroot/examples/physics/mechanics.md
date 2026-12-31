@@ -166,3 +166,55 @@ Live([mass, height], v =>
     return LinePlot("speed (m/s) over height (m)", 0, 50, ("any mass", d => Math.Sqrt(2 * 9.80665 * d)), ("chosen height", _ => Math.Sqrt(2 * 9.80665 * v[height])));
 })
 ```
+
+## A beam on a pivot
+Move the pivot and see which force the far end needs and how much the bearing has to carry.
+level: first
+kinds: interactive plot
+tags: lever, torque, equilibrium, bearing reaction
+library: Physics.Lever, Units.Quantities.Si-1, Units.Quantities.Length, Units.Quantities.Force
+expect: panel "load, counterweight"
+
+```csharp
+var load = Knob("load", 10, 100, 60, unit: "N", step: 10);
+var counter = Knob("counterweight", 10, 100, 40, unit: "N", step: 10);
+var support = Knob("pivot", 0.5, 2.5, 1, unit: "m", step: 0.25);
+var beam = Knob("beam", 0, 10, 2, unit: "kg", step: 1);
+Live([load, counter, support, beam], v =>
+{
+    var lever = new Lever(length: 3, pivot: v.Exact(support)).Load(0, v.Quantity(load));
+    if (v[beam] > 0) lever = lever.WithOwnWeight(v.Quantity(beam));
+    double pivot = v[support], weight = v[beam] * 9.80665;
+    // where does the counterweight balance? Off the beam: then hold the right end with the force that is needed
+    var needed = lever.BalancingForce(3);
+    double where = 3, force = needed.EvaluateDouble();
+    Si<Length> at = 3;
+    Si<Force> held = needed;
+    var name = "force";
+    Console.WriteLine($"at the right end {Math.Abs(force):F1} N must {(force < 0 ? "lift" : "press down")}");
+    try
+    {
+        var place = lever.BalancingPosition(v.Quantity(counter));
+        (where, force, at, held, name) = (place.EvaluateDouble(), v[counter], place, v.Quantity(counter), "counterweight");
+        Console.WriteLine($"the counterweight balances {where:F3} m from the left end");
+    }
+    catch (ArgumentException) { Console.WriteLine("the counterweight finds no place on the beam"); }
+    var balanced = lever.Load(at, held);
+    var bearing = balanced.Reaction.Vertical.EvaluateDouble();
+    Console.WriteLine($"the bearing pushes up with {bearing:F1} N");
+    const double scale = 0.006;   // metres of arrow per newton
+    ScenePoint Tip(double x, double f) => (x, -scale * f);
+    var shapes = new List<SceneShape>
+    {
+        Path([(0, 0), (3, 0)]), Path([(pivot, 0), (pivot - 0.1, -0.17), (pivot + 0.1, -0.17), (pivot, 0)]),
+        Arrow((0, 0), Tip(0, v[load]), Ink.Blue), Note((0.15, -scale * v[load] - 0.1), $"load {v[load]:F0} N", Ink.Blue),
+        Arrow((where, 0), Tip(where, force), Ink.Green),
+        Note((where, -scale * force + (force > 0 ? -0.1 : 0.06)), $"{name} {Math.Abs(force):F1} N", Ink.Green),
+        Arrow((pivot, -0.17 - scale * bearing), (pivot, -0.17), Ink.Orange),
+        Note((pivot, -0.27 - scale * bearing), $"bearing {bearing:F1} N", Ink.Orange),
+    };
+    if (weight > 0) shapes.AddRange([Arrow((1.5, 0), Tip(1.5, weight), Ink.Violet), Note((1.5, 0.08), $"beam {weight:F1} N", Ink.Violet)]);
+    // a still picture: the lever is at rest
+    return Animate(1, _ => [.. shapes], title: "lever in balance") with { Motion = null };
+})
+```

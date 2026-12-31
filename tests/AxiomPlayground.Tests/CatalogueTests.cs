@@ -88,7 +88,7 @@ public class CatalogueTests
             code = Regex.Replace(code, @"(?<=[\w\])])\.[A-Z]\w*", ""); // a member may share its name with a type
             code = Regex.Replace(code, @"(?<=[{,]\s*)[A-Z]\w*(?=\s*=[^=>])", ""); // so may a member set in an initialiser
             code = Regex.Replace(code, @"(?<=[(,]\s*)[A-Z]\w*(?=:[^:])", ""); // and the name of a tuple element
-            code = Regex.Replace(code, @"(?<!new )\bMass\(", "("); // the shape helper of animations, not the quantity Mass<T>
+            code = Regex.Replace(code, @"(?<!new )\b(?:Mass|Arrow)\(", "("); // shape helpers of animations, not the types of these names
             var named = Regex.Matches(code, @"\b[A-Z]\w+").Select(m => types.GetValueOrDefault(m.Value)).OfType<string[]>().Distinct();
             // two modules may use the same simple name: one of them has to be listed
             var missing = named.Where(names => !names.Any(e.Library.Contains)).Select(names => names[0]);

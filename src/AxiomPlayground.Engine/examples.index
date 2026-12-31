@@ -2158,6 +2158,14 @@ tags: energy, free fall, mass, speed
 library: Physics.PhysicsFormulas, Physics.PhysicsFormulas+WorkEnergy, Physics.PhysicsVariables
 expect: panel "mass, height"
 mode: nb
+## A beam on a pivot
+Move the pivot and see which force the far end needs and how much the bearing has to carry.
+level: first
+kinds: interactive plot
+tags: lever, torque, equilibrium, bearing reaction
+library: Physics.Lever, Units.Quantities.Si-1, Units.Quantities.Length, Units.Quantities.Force
+expect: panel "load, counterweight"
+mode: nb
 @ physics/lagrange
 # Lagrangian mechanics
 Write down the energies and the equations of motion, the modes and the simulation follow.
@@ -2270,6 +2278,49 @@ kinds: interactive plot
 tags: coupled pendulums, beat, normal modes, animation, spring
 library: Physics.Mechanics, Physics.MechanicalSystem, Core.Expressions.Var
 expect: panel "coupling, left angle"
+mode: nb
+@ physics/collisions
+# Collisions and contacts
+What happens in the instant two bodies touch, computed from momentum, restitution and friction.
+## Two carts on an air track
+Momentum survives every impact, and the restitution decides how much of the motion energy does.
+level: first
+kinds: interactive plot
+tags: collision, momentum, restitution, air track
+library: Physics.MovingBody, Physics.Collision
+expect: panel "left cart, right cart"
+mode: nb
+## A ball that bounces to rest
+Each bounce keeps only a fraction of the speed, so infinitely many bounces still end after a finite time.
+level: further
+kinds: interactive plot
+tags: bounce, contact, restitution, simulation
+library: Physics.Contact, Physics.Mechanics, Physics.MechanicalSystem, Physics.MechanicalSimulator-1, Core.Expressions.Var
+expect: panel "restitution, drop height"
+mode: nb
+## Newton's cradle
+Five pendulums that only forbid each other to pass hand on exactly as many balls as you lifted.
+level: further
+kinds: interactive plot
+tags: Newton's cradle, contact, elastic impact, simulation
+library: Physics.Contact, Physics.Mechanics, Physics.MechanicalSystem, Physics.MechanicalSimulator-1, Core.Expressions.Var, Core.Expressions.VariableExpression
+expect: panel "release angle, balls lifted"
+mode: nb
+## A pendulum against a stop
+A peg that the bob cannot pass cuts one side off the swing, and a soft hit takes energy out each time.
+level: further
+kinds: interactive plot
+tags: pendulum, impact, restitution, simulation
+library: Physics.Contact, Physics.Mechanics, Physics.MechanicalSystem, Physics.MechanicalSimulator-1, Core.Expressions.Var, Core.NumberSystems.Rational
+expect: panel "release angle, stop angle"
+mode: nb
+## Smooth and rough discs
+A glancing hit between smooth discs only pushes along the line of centres; friction also pushes sideways and trades spin for speed.
+level: advanced
+kinds: interactive plot
+tags: oblique impact, friction, spin, discs
+library: Physics.ContactBody, Physics.Collision, Physics.VectorQuantity, Units.Core.Quantity, Core.NumberSystems.Rational
+expect: panel "offset, friction"
 mode: nb
 @ physics/waves-and-heat
 # Waves, light and heat
@@ -2572,6 +2623,14 @@ level: advanced
 tags: icc, rendering intent, white point, paper
 library: Colors.IccProfile, Colors.IccIntent, Colors.IccDevice, Core.NumberSystems.Rational, Colors.IccCurve, Colors.IccXyzData, Colors.IccXyz
 expect: text "AbsoluteColorimetric: 1/2"
+mode: nb
+## Printing on a made-up press
+A profile of an invented press turns a screen colour into four inks and shows what survives on paper.
+level: advanced
+kinds: interactive plot
+tags: CMYK, soft proof, ink limit, ICC profile
+library: Colors.IccProfile, Colors.IccHeader, Colors.IccLut16Data, Colors.IccColorTable, Colors.IccTableCurve, Colors.IccDevice, Colors.Srgb-1
+expect: panel "red, green"
 mode: nb
 @ chemistry/reactions
 # Substances and reactions
@@ -3232,4 +3291,12 @@ level: advanced
 tags: curvature, riemannian metric, sphere
 library: Topology.RiemannianMetric
 expect: console "hyperbolic plane: -2"
+mode: nb
+## Space around a black hole
+The slice of space around a black hole is curved so that circles lie further apart than their radii differ.
+level: advanced
+kinds: interactive plot
+tags: black hole, Schwarzschild, curvature, embedding
+library: Topology.RiemannianMetric, Core.Expressions.Var, Core.Expressions.Expression
+expect: panel "horizon radius, outer ring"
 mode: nb
