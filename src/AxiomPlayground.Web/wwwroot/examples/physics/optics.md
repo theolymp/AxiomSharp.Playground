@@ -301,3 +301,30 @@ Live([distance, focal], v =>
         ("second image", Second), ("chosen", _ => Second(v.Shown(distance))));
 })
 ```
+
+## Focusing a laser beam
+A laser beam cannot meet in a point: the lens makes a new waist whose size shrinks with a wider beam, a shorter focal length and shorter waves.
+level: further
+kinds: interactive plot
+tags: laser, gaussian beam, lens, focus, waist
+library: Optics.GaussianBeam, Optics.RayMatrix
+expect: panel "wavelength, waist radius, focal length"
+
+```csharp
+var wavelength = Knob("wavelength", 400, 1100, 633, unit: "nm", step: 1);
+var waist = Knob("waist radius", 0.1, 2, 0.5, unit: "mm", step: 0.1);
+var focal = Knob("focal length", 50, 500, 200, unit: "mm", step: 10);
+Live([wavelength, waist, focal], v =>
+{
+    // the lens stands at the waist of the incoming beam
+    var beam = GaussianBeam.FromWaist(v.Quantity(waist), v.Quantity(wavelength));
+    var focused = beam.Through(RayMatrix.ThinLens(v.Quantity(focal)));
+    double behind = -focused.Position.Value.EvaluateDouble() * 1000, range = focused.RayleighRange.Value.EvaluateDouble() * 1000;
+    double narrow = focused.WaistRadius(v.Quantity(wavelength)).Value.EvaluateDouble() * 1000;
+    Console.WriteLine($"new waist {narrow * 1000:F1} um, {behind:F1} mm behind the lens");
+    double wide = v.Shown(waist), far = beam.RayleighRange.Value.EvaluateDouble() * 1000;
+    return LinePlot("beam radius (mm) over distance behind the lens (mm)", 0, 2 * v.Shown(focal),
+        ("with the lens", d => narrow * Math.Sqrt(1 + Math.Pow((d - behind) / range, 2))),
+        ("without", d => wide * Math.Sqrt(1 + Math.Pow(d / far, 2))));
+})
+```

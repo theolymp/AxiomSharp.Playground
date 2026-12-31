@@ -167,3 +167,26 @@ var tiny = Antenna.Hertzian(new Rational(1, 100));
 Console.WriteLine($"radiation resistance {tiny.RadiationResistance()}");
 tiny.Directivity()
 ```
+
+## Cut a dipole for a frequency
+A wire has no size of its own for a wave: only its length in wavelengths decides the pattern and the resistance.
+level: further
+kinds: interactive plot
+tags: dipole, antenna, frequency, wavelength, radiation resistance
+library: Antennas.Antenna
+expect: panel "length, frequency"
+
+```csharp
+var length = Knob("length", 0.2, 6, 1.5, unit: "m", step: 0.1);
+var frequency = Knob("frequency", 20, 200, 100, unit: "MHz", step: 1);
+Live([length, frequency], v =>
+{
+    var dipole = Antenna.Dipole(v.Quantity(length), frequency: v.Quantity(frequency));
+    Console.WriteLine($"length in wavelengths {dipole.Size.EvaluateDouble():F4}");
+    Console.WriteLine($"radiation resistance {dipole.RadiationResistance(8).ToDecimal():G4} ohms");
+    var pattern = Numeric(dipole.Pattern(t), t);
+    var largest = Enumerable.Range(1, 314).Max(i => Math.Abs(pattern(i * 0.01)));
+    return LinePlot("field relative to its maximum over the angle to the wire (radians)", 0.01, 3.13,
+        ("pattern", s => Math.Abs(pattern(s)) / largest));
+})
+```

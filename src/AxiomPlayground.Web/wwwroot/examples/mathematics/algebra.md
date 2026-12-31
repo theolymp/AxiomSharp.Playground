@@ -430,3 +430,24 @@ Live([sum, gap], v =>
     return LinePlot("both equations as curves, y over x", 1, 10, ("sum of logarithms", s => Math.Pow(2, v[sum]) / s), ("difference", s => s - v[gap]));
 })
 ```
+
+## A cusp without its parameter
+Eliminating the parameter leaves one equation in x and y that every point of the path satisfies, the sharp tip included.
+level: advanced
+kinds: interactive plot
+tags: elimination, groebner basis, implicit curve, cusp, parametric
+library: AlgebraicStructures.PolynomialIdeal, Core.Algebra.MultivariatePolynomialRing, Core.Expressions.Expression
+expect: panel "exponent"
+
+```csharp
+var exponent = Knob("exponent", 3, 9, 3, step: 2);
+Live(exponent, v =>
+{
+    // the path x = t^2, y = t^n
+    var ring = new MultivariatePolynomialRing(t, x, y);
+    var path = new PolynomialIdeal(ring.FromExpression(x - t * t), ring.FromExpression(y - Expression.Pow(t, v.Whole(exponent))));
+    Console.WriteLine($"0 = {path.Eliminate(t).GroebnerBasis[0]}");
+    double half = v[exponent] / 2;
+    return LinePlot("y over x", 0, 1.5, ("t > 0", u => Math.Pow(u, half)), ("t < 0", u => -Math.Pow(u, half)));
+})
+```

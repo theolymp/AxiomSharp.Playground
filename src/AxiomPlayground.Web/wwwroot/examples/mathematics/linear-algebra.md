@@ -182,3 +182,39 @@ for (int k = 2; k <= 9; k++)
 }
 StemPlot("digits of the last entry, over the size", ("digits", bars.ToArray()))
 ```
+
+## Which conic?
+Turning the axes to the eigenvectors removes the mixed term, and the signs of the two remaining coefficients name the curve.
+level: advanced
+kinds: interactive plot
+tags: quadratic form, conic, principal axes, ellipse, hyperbola
+library: LinearAlgebra.Spectral, LinearAlgebra.PrincipalAxisTransformation
+expect: panel "b, c"
+
+```csharp
+var mixed = Knob("b", -4, 4, 1, step: 0.5);
+var square = Knob("c", -3, 3, 2, step: 0.5);
+Live([mixed, square], v =>
+{
+    // the curve x^2 + b x y + c y^2 = 1
+    var axes = Spectral.PrincipalAxes(x * x + v.Exact(mixed) * x * y + v.Exact(square) * y * y, [x, y]);
+    Console.WriteLine($"normal form {axes.NormalForm}, {axes.Definiteness}");
+    double b = v[mixed], c = v[square];
+    double Inside(double value) => Math.Abs(value) <= 3 ? value : double.NaN;
+    double Branch(double u, int sign)
+    {
+        if (c == 0) return sign > 0 ? (1 - u * u) / (b * u) : double.NaN;
+        double under = b * b * u * u - 4 * c * (u * u - 1);
+        // a column just outside the curve still draws its end, so that the two branches meet
+        if (under < -0.04 * Math.Abs(u * (b * b - 4 * c))) return double.NaN;
+        return (-b * u + sign * Math.Sqrt(Math.Max(0, under))) / (2 * c);
+    }
+    Func<double, double> Axis(int column)
+    {
+        double across = axes.Q[0, column].EvaluateDouble(), up = axes.Q[1, column].EvaluateDouble();
+        return u => Math.Abs(across) < 1e-9 ? double.NaN : Inside(up / across * u);
+    }
+    return LinePlot("y over x", -6, 6, ("upper branch", u => Inside(Branch(u, 1))), ("lower branch", u => Inside(Branch(u, -1))),
+        ("first axis", Axis(0)), ("second axis", Axis(1)));
+})
+```

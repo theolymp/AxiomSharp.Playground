@@ -274,6 +274,14 @@ tags: system, logarithm, substitution
 library: Core.Expressions.Expression, Core.Expressions.Fn, Core.Solving.EquationSolver, Core.Expressions.VariableList
 expect: panel "sum of logs, x - y"
 mode: nb
+## A cusp without its parameter
+Eliminating the parameter leaves one equation in x and y that every point of the path satisfies, the sharp tip included.
+level: advanced
+kinds: interactive plot
+tags: elimination, groebner basis, implicit curve, cusp, parametric
+library: AlgebraicStructures.PolynomialIdeal, Core.Algebra.MultivariatePolynomialRing, Core.Expressions.Expression
+expect: panel "exponent"
+mode: nb
 @ mathematics/calculus
 # Calculus
 Derivatives, integrals, limits, series and sums, with worked steps.
@@ -743,6 +751,14 @@ kinds: plot
 tags: Hilbert matrix, conditioning, inverse, exact
 library: LinearAlgebra.Matrix, Core.NumberSystems.Rational
 expect: console "last entry for size 6: 698544"
+mode: nb
+## Which conic?
+Turning the axes to the eigenvectors removes the mixed term, and the signs of the two remaining coefficients name the curve.
+level: advanced
+kinds: interactive plot
+tags: quadratic form, conic, principal axes, ellipse, hyperbola
+library: LinearAlgebra.Spectral, LinearAlgebra.PrincipalAxisTransformation
+expect: panel "b, c"
 mode: nb
 @ mathematics/differential-equations
 # Differential equations
@@ -1874,6 +1890,14 @@ tags: hertzian dipole, short antenna, exact
 library: Antennas.Antenna, Core.NumberSystems.Rational
 expect: math "\frac{3}{2}"
 mode: nb
+## Cut a dipole for a frequency
+A wire has no size of its own for a wave: only its length in wavelengths decides the pattern and the resistance.
+level: further
+kinds: interactive plot
+tags: dipole, antenna, frequency, wavelength, radiation resistance
+library: Antennas.Antenna
+expect: panel "length, frequency"
+mode: nb
 @ control/systems
 # Control systems
 Frequency and time answers of linear systems, loops and stability.
@@ -1921,6 +1945,22 @@ level: advanced
 tags: z-transform, recurrence, fibonacci
 library: Calculus.Transforms, Calculus.Transforms+ZTransform, Core.Expressions.Solution-1
 expect: math "\sqrt{5} + \frac{1}{2}\right)^{n} \cdot \sqrt{5}"
+mode: nb
+## Hertz are not radians per second
+One number read in two units names two frequencies, a factor of two pi apart, and the low pass answers them differently.
+level: first
+kinds: interactive plot
+tags: frequency response, hertz, angular frequency, units, low pass
+library: Control.TransferFunction, Core.NumberSystems.RationalMath
+expect: panel "corner, number"
+mode: nb
+## Sample a plant every 100 ms
+A computer sees the plant only at its ticks and holds its output in between, so the staircase meets the true step answer at every tick.
+level: further
+kinds: interactive plot
+tags: sampling, zero order hold, step response, discretisation
+library: Control.TransferFunction, Control.DiscreteTransferFunction
+expect: panel "time constant, sample time"
 mode: nb
 @ control/optimal
 # Optimal control and estimation
@@ -2406,6 +2446,14 @@ tags: lens, imaging, units, chain
 library: Optics.Lens
 expect: panel "object, second focal length"
 mode: nb
+## Focusing a laser beam
+A laser beam cannot meet in a point: the lens makes a new waist whose size shrinks with a wider beam, a shorter focal length and shorter waves.
+level: further
+kinds: interactive plot
+tags: laser, gaussian beam, lens, focus, waist
+library: Optics.GaussianBeam, Optics.RayMatrix
+expect: panel "wavelength, waist radius, focal length"
+mode: nb
 @ physics/colour
 # Colour
 Mixing, contrast, notations and pixel values. The colours are shown, the numbers behind them are exact.
@@ -2724,6 +2772,14 @@ level: advanced
 tags: channel capacity, gaussian noise, bandwidth, limit
 library: Core.Expressions.Expression, Core.Expressions.Fn, Core.NumberSystems.Rational, Calculus.Limits
 expect: console "2705053"
+mode: nb
+## Words of the Hamming code by weight
+Counting the code words by their number of ones gives one polynomial, and no word other than zero has fewer than three ones.
+level: advanced
+kinds: interactive plot
+tags: hamming code, weight enumerator, error correcting code, bar chart
+library: AlgebraicStructures.LinearCode-1, AlgebraicStructures.FiniteField
+expect: panel "check bits"
 mode: nb
 @ data/chance
 # Chance

@@ -84,3 +84,54 @@ Console.WriteLine($"checked against the recurrence: {s.Verified}");
 Console.WriteLine($"y[10] = {s.Solution.Evaluate(n.Is(10)).ToDouble():F0}");
 s.Solution
 ```
+
+## Hertz are not radians per second
+One number read in two units names two frequencies, a factor of two pi apart, and the low pass answers them differently.
+level: first
+kinds: interactive plot
+tags: frequency response, hertz, angular frequency, units, low pass
+library: Control.TransferFunction, Core.NumberSystems.RationalMath
+expect: panel "corner, number"
+
+```csharp
+var corner = Knob("corner", 0.5, 10, 1, unit: "rad/s", step: 0.5);
+var number = Knob("number", 0.1, 10, 1, step: 0.1);
+Live([corner, number], v =>
+{
+    var plant = TransferFunction.Of([v.Exact(corner)], [1, v.Exact(corner)]);
+    var (angular, cyclic) = (v.Exact(number).RadiansPerSecond(), v.Exact(number).Hertz());
+    double slow = plant.MagnitudeAt(angular, 8).ToDouble(), fast = plant.MagnitudeAt(2 * RationalMath.Pi(12) * v.Exact(number), 8).ToDouble();
+    Console.WriteLine($"{angular} gives {slow:F4}, {cyclic} gives {fast:F4}");
+    // each mark is a level line that ends on the response at the frequency that was meant
+    double n = v[number];
+    return LogPlot("magnitude over angular frequency (rad/s)", 0.05, 100,
+        ("response", w => plant.MagnitudeAt(w)),
+        ("read as rad/s", w => w <= n ? slow : double.NaN),
+        ("read as Hz", w => w <= 2 * Math.PI * n ? fast : double.NaN));
+})
+```
+
+## Sample a plant every 100 ms
+A computer sees the plant only at its ticks and holds its output in between, so the staircase meets the true step answer at every tick.
+level: further
+kinds: interactive plot
+tags: sampling, zero order hold, step response, discretisation
+library: Control.TransferFunction, Control.DiscreteTransferFunction
+expect: panel "time constant, sample time"
+
+```csharp
+var constant = Knob("time constant", 100, 2000, 500, unit: "ms", step: 100);
+var sample = Knob("sample time", 20, 500, 100, unit: "ms", step: 10);
+Live([constant, sample], v =>
+{
+    var plant = TransferFunction.Of([1], [v.Exact(constant), 1]);
+    var period = v.Exact(sample);
+    var sampled = plant.ZeroOrderHold(v.Quantity(sample), 8);
+    var held = sampled.StepResponse((int)(3 / period.ToDouble()) + 1).Select(value => value.ToDouble()).ToArray();
+    Console.WriteLine($"one sample after the step the output is {held[1]:F4}");
+    var smooth = Numeric(plant.StepResponse(t), t);
+    double step = period.ToDouble();
+    return LinePlot("output over time (s)", 0, 3,
+        ("continuous", smooth), ("sampled and held", s => held[Math.Min(held.Length - 1, (int)(s / step + 1e-9))]));
+})
+```

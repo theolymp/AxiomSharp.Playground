@@ -114,3 +114,23 @@ var limit = Limits.LimitAtInfinity(W * Fn.Log2(1 + density / W), W);
 Console.WriteLine($"about {limit.Symbolic!.Evaluate(30):F1} bits per second");
 limit.Symbolic
 ```
+
+## Words of the Hamming code by weight
+Counting the code words by their number of ones gives one polynomial, and no word other than zero has fewer than three ones.
+level: advanced
+kinds: interactive plot
+tags: hamming code, weight enumerator, error correcting code, bar chart
+library: AlgebraicStructures.LinearCode-1, AlgebraicStructures.FiniteField
+expect: panel "check bits"
+
+```csharp
+var checks = Knob("check bits", 2, 4, 3, step: 1);
+Live(checks, v =>
+{
+    var code = LinearCode<int>.Hamming(new FiniteField(2), v.Whole(checks));
+    Console.WriteLine($"{code.Length} bits, {code.Dimension} of them data: {code.WeightEnumerator(x, y)}");
+    var counts = code.WeightDistribution();
+    return StemPlot("number of code words over their weight",
+        ("code words", counts.Select((count, weight) => ((double)weight, (double)count)).ToArray()));
+})
+```
