@@ -2017,7 +2017,15 @@ The simulated pendulum beside the small-angle solution, which gets the period wr
 level: first
 kinds: interactive plot
 tags: pendulum, animation, small angle, period, elliptic integral
-library: Physics.Mechanics, Physics.MechanicalSystem, Physics.MechanicalSimulator, AdvancedFunctions.RationalSpecialFunctions
+library: Physics.Mechanics, Physics.MechanicalSystem, AdvancedFunctions.RationalSpecialFunctions, Core.Expressions.Var, Core.NumberSystems.Rational
+expect: panel "start angle"
+mode: nb
+## The double pendulum in motion
+Two rods swing, the outer mass draws its way, and a curve shows how far the energy strays from its true value.
+level: further
+kinds: interactive plot
+tags: double pendulum, animation, trail, energy error, chaos
+library: Physics.Mechanics, Physics.PointMass, Physics.MechanicalSystem, Core.Expressions.Var
 expect: panel "start angle"
 mode: nb
 @ physics/waves-and-heat

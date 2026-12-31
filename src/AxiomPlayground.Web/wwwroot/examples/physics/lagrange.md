@@ -163,7 +163,7 @@ The simulated pendulum beside the small-angle solution, which gets the period wr
 level: first
 kinds: interactive plot
 tags: pendulum, animation, small angle, period, elliptic integral
-library: Physics.Mechanics, Physics.MechanicalSystem, Physics.MechanicalSimulator, AdvancedFunctions.RationalSpecialFunctions
+library: Physics.Mechanics, Physics.MechanicalSystem, AdvancedFunctions.RationalSpecialFunctions, Core.Expressions.Var, Core.NumberSystems.Rational
 expect: panel "start angle"
 
 ```csharp
@@ -187,3 +187,33 @@ Live(angle, v =>
     });
 })
 ```
+
+## The double pendulum in motion
+Two rods swing, the outer mass draws its way, and a curve shows how far the energy strays from its true value.
+level: further
+kinds: interactive plot
+tags: double pendulum, animation, trail, energy error, chaos
+library: Physics.Mechanics, Physics.PointMass, Physics.MechanicalSystem, Core.Expressions.Var
+expect: panel "start angle"
+
+```csharp
+var g = Var.New();
+var pendulum = Mechanics.Particles(["a", "b"],
+    q => [new PointMass(1, Sin(q[0]), -Cos(q[0])),
+          new PointMass(1, Sin(q[0]) + Sin(q[1]), -Cos(q[0]) - Cos(q[1]))],
+    q => -g * Cos(q[0]) - g * (Cos(q[0]) + Cos(q[1])));
+var start = Knob("start angle", 0.5, 3.0, 2.0, step: 0.1);
+Live(start, v =>
+{
+    // implicit midpoint with steps of 1/240 s: the energy wobbles around its value and does not run away
+    var run = pendulum.Simulate(1.0 / 240, g.Is(10)).Start([v[start], v[start]], [0.0, 0.0]);
+    return Animate(run, 15, q =>
+    {
+        var inner = Mass((Math.Sin(q[0]), -Math.Cos(q[0])), ink: Ink.Blue);
+        var outer = Mass((inner.At.X + Math.Sin(q[1]), inner.At.Y - Math.Cos(q[1])), ink: Ink.Green);
+        return [Rod((0, 0), inner), Rod(inner, outer), Trail(outer, 2), inner, outer,
+                Curve("energy error", run.Energy - run.InitialEnergy)];
+    });
+})
+```
+
