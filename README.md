@@ -201,7 +201,7 @@ and create the feed from its sources:
 ```bash
 export MSBUILDDISABLENODEREUSE=1
 cd ../AxiomSharp
-for p in Core AlgebraicStructures LinearAlgebra Units AdvancedFunctions Statistics Optimization Calculus Logic Streaming SignalProcessing Audio Control GraphTheory Combinatorics NumericalAnalysis Geometry NumberTheory Quantum Circuits Antennas Optics Chemistry Physics Formulas Algorithms FunctionalAnalysis NumberSystems.Conversion Topology Visualization Sets Realtime Color; do
+for p in Core AlgebraicStructures LinearAlgebra Units AdvancedFunctions Statistics Optimization Calculus Logic Streaming SignalProcessing Audio Control GraphTheory Combinatorics NumericalAnalysis Geometry NumberTheory Finance Quantum Circuits Antennas Optics Chemistry Physics Formulas Algorithms FunctionalAnalysis NumberSystems.Conversion Topology Visualization Sets Realtime Color; do
   dotnet pack src/AxiomSharp.$p/AxiomSharp.$p.csproj -c Release -nodeReuse:false \
     -p:EnablePackageValidation=false -p:IncludeSymbols=false -o ../AxiomSharp.Playground/local-feed
 done

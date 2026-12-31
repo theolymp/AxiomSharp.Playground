@@ -16,7 +16,7 @@ public class CatalogueTests
     private static readonly string[] Modules =
     [
         "AdvancedFunctions", "AlgebraicStructures", "Algorithms", "Analyzers", "Antennas", "Audio", "Calculus", "Chemistry", "Circuits", "Color", "Combinatorics",
-        "Control", "Core", "Formulas", "FunctionalAnalysis", "Generators", "Geometry", "GraphTheory", "LinearAlgebra", "Logic",
+        "Control", "Core", "Finance", "Formulas", "FunctionalAnalysis", "Generators", "Geometry", "GraphTheory", "LinearAlgebra", "Logic",
         "NumberSystems.Conversion", "NumberTheory", "NumericalAnalysis", "Optics", "Optimization", "Physics", "Quantum", "Realtime", "Sets",
         "SignalProcessing", "Statistics", "Streaming", "Topology", "Units", "Visualization",
     ];
@@ -86,6 +86,7 @@ public class CatalogueTests
             if (e.Mode != "nb") return;
             var code = Regex.Replace(Regex.Replace(e.Text, "\"(?:[^\"\\\\]|\\\\.)*\"", "\"\""), "//.*", "");
             code = Regex.Replace(code, @"(?<=[\w\])])\.[A-Z]\w*", ""); // a member may share its name with a type
+            code = Regex.Replace(code, @"(?<=[{,]\s*)[A-Z]\w*(?=\s*=[^=>])", ""); // so may a member set in an initialiser
             code = Regex.Replace(code, @"(?<!new )\bMass\(", "("); // the shape helper of animations, not the quantity Mass<T>
             var named = Regex.Matches(code, @"\b[A-Z]\w+").Select(m => types.GetValueOrDefault(m.Value)).OfType<string[]>().Distinct();
             // two modules may use the same simple name: one of them has to be listed

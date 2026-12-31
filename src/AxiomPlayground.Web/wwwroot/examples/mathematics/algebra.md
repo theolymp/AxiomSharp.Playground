@@ -300,3 +300,133 @@ expect: math "\ln 3"
 ```csharp
 (Ln(8) + Ln(3) - 3 * Ln(2)).Simplify()
 ```
+
+## Which number has this logarithm
+Ask which number has a given logarithm, to base 2 or base 10.
+level: first
+kinds: interactive plot
+tags: logarithm, inverse, base
+library: Core.Expressions.Expression, Core.Expressions.Fn
+expect: panel "base, logarithm"
+
+```csharp
+var number = Choice("base", "2", "10");
+var side = Knob("logarithm", -3, 6, 3, step: 1);
+Live([number, side], v =>
+{
+    var ten = v.Option(number) == "10";
+    var f = (ten ? Fn.Log10(x) : Fn.Log2(x)) - v.Whole(side);
+    var solved = f.Solve(x);
+    Console.WriteLine($"x = {solved.Solutions[0]}");
+    double end = 2 * solved.Solutions[0].Evaluate(30).ToDouble();
+    return LinePlot("log x minus the chosen value", end / 100, end, ("difference", Numeric(f, x)), ("zero", _ => 0));
+})
+```
+
+## A logarithm meets a line
+Where does a logarithm meet the line c - x? The Lambert W function gives the exact answer.
+level: advanced
+kinds: interactive plot
+tags: logarithm, Lambert W, line
+library: Core.Expressions.Expression, Core.Expressions.Fn
+expect: panel "base, c"
+
+```csharp
+var number = Choice("base", "2", "e");
+var side = Knob("c", 1, 8, 3, step: 1);
+Live([number, side], v =>
+{
+    var log = v.Option(number) == "e" ? Fn.Ln(x) : Fn.Log2(x);
+    var f = log + x - v.Whole(side);
+    var root = f.Solve(x).Solutions[0];
+    Console.WriteLine($"x = {root}");
+    Console.WriteLine($"about {root.Evaluate(30).ToDouble():F6}");
+    return LinePlot("logarithm and c - x", 0.1, v[side] + 1, ("logarithm", Numeric(log, x)), ("line", s => v[side] - s));
+})
+```
+
+## A quadratic in the logarithm
+A quadratic whose unknown is the binary logarithm of x, so each root gives a power of two.
+level: further
+kinds: interactive plot
+tags: logarithm, quadratic, substitution
+library: Core.Expressions.Expression, Core.Expressions.Fn
+expect: panel "first log, second log"
+
+```csharp
+var first = Knob("first log", -3, 4, 1, step: 1);
+var second = Knob("second log", -3, 4, 2, step: 1);
+Live([first, second], v =>
+{
+    var (m, n) = (v.Whole(first), v.Whole(second));
+    var l = Fn.Log2(x);
+    var f = l * l - (m + n) * l + m * n;
+    var roots = f.Solve(x).Solutions.OrderBy(r => r.Evaluate(30).ToDouble()).ToArray();
+    Console.WriteLine($"x = {string.Join(", ", roots.Select(r => r.ToString()))}");
+    double end = 1.3 * Math.Pow(2, Math.Max(m, n));
+    return LinePlot("the quadratic of log2 x", Math.Pow(2, Math.Min(m, n)) / 2, end, ("quadratic", Numeric(f, x)), ("zero", _ => 0));
+})
+```
+
+## A logarithmic inequality
+Which numbers have a logarithm below a bound? Only positive ones can.
+level: further
+kinds: interactive plot
+tags: inequality, logarithm, domain
+library: Core.Expressions.Expression, Core.Expressions.Fn, Core.Solving.InequalitySolver, Core.Solving.InequalityKind
+expect: panel "base, bound"
+
+```csharp
+var number = Choice("base", "10", "2");
+var bound = Knob("bound", -2, 4, 2, step: 1);
+Live([number, bound], v =>
+{
+    var log = v.Option(number) == "10" ? Fn.Log10(x) : Fn.Log2(x);
+    var set = InequalitySolver.Solve(log, InequalityKind.Less, v.Whole(bound), x).Solution;
+    Console.WriteLine($"log x < {v.Whole(bound)} for x in {set}");
+    double end = 1.5 * Math.Pow(v.Option(number) == "10" ? 10 : 2, v[bound]);
+    return LinePlot("logarithm and bound", end / 200, end, ("logarithm", Numeric(log, x)), ("bound", _ => v[bound]));
+})
+```
+
+## A term that is not nothing
+ln x - ln x is zero only where ln x exists, so a negative root is dropped.
+level: further
+kinds: interactive plot
+tags: logarithm, domain, extraneous solution
+library: Core.Expressions.Expression, Core.Expressions.Fn
+expect: panel "root, other root"
+
+```csharp
+var left = Knob("root", -5, -1, -3, step: 1);
+var right = Knob("other root", 1, 5, 1, step: 1);
+Live([left, right], v =>
+{
+    var f = (x - v.Whole(left)) * (x - v.Whole(right)) + Fn.Ln(x) - Fn.Ln(x);
+    var solved = f.Solve(x);
+    Console.WriteLine($"x = {string.Join(", ", solved.Solutions)}");
+    Console.WriteLine(string.Join("\n", solved.TransformationSteps));
+    return LinePlot("the quadratic where the logarithm exists (x > 0)", 0.01, 6, ("f", s => (s - v[left]) * (s - v[right])));
+})
+```
+
+## Two equations with logarithms
+Two numbers a fixed distance apart whose binary logarithms add to a given value.
+level: advanced
+kinds: interactive plot
+tags: system, logarithm, substitution
+library: Core.Expressions.Expression, Core.Expressions.Fn, Core.Solving.EquationSolver, Core.Expressions.VariableList
+expect: panel "sum of logs, x - y"
+
+```csharp
+var sum = Knob("sum of logs", 1, 6, 3, step: 1);
+var gap = Knob("x - y", 0, 6, 2, step: 1);
+Live([sum, gap], v =>
+{
+    var equations = new Expression[] { Fn.Log2(x) + Fn.Log2(y) - v.Whole(sum), x - y - v.Whole(gap) };
+    var solved = new EquationSolver().SolveSystem(equations, VariableList.Of(x, y));
+    var (first, second) = (solved.Solutions[0], solved.Solutions[1]);
+    Console.WriteLine($"x = {first}, y = {second}");
+    return LinePlot("both equations as curves, y over x", 1, 10, ("sum of logarithms", s => Math.Pow(2, v[sum]) / s), ("difference", s => s - v[gap]));
+})
+```

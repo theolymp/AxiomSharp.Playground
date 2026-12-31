@@ -5,15 +5,16 @@ What happens after a switch closes, on a chip, in a wire and on a long line.
 The exact time an RC circuit needs to reach half of a step, with letters.
 level: first
 tags: step response, RC, rise time, delay
-library: Core.Expressions.Expression, Circuits.Circuit, Circuits.VoltageSource, Circuits.Resistor, Circuits.Capacitor
+library: Core.Expressions.Expression, Circuits.Circuit, Circuits.CircuitNode, Circuits.Part
 expect: text "ln(2)"
 
 ```csharp
 var (u, r, c) = (Expression.Variable("U"), Expression.Variable("R"), Expression.Variable("C"));
-Circuit lowPass = [new VoltageSource("U", "in", "0", u), new Resistor("R", "in", "out", r), new Capacitor("C", "out", "0", c)];
+Circuit.Nodes(out var vin, out var vout);
+Circuit lowPass = [vin & Part.VoltageSource(u) & Ground, vin & Part.Resistor(r) & vout & Part.Capacitor(c) & Ground];
 var response = lowPass.SolveTransient(t);
-Console.WriteLine($"from 10 % to 90 %: {response.RiseTime("out")}");
-response.TimeToReach("out", u / 2)
+Console.WriteLine($"from 10 % to 90 %: {response.RiseTime(vout)}");
+response.TimeToReach(vout, u / 2)
 ```
 
 ## Ringing after a switch
@@ -21,7 +22,7 @@ The step answer of a series RLC circuit swings more the smaller the damping rati
 level: further
 kinds: interactive plot
 tags: transient, RLC, overshoot, step response
-library: Circuits.Circuit, Circuits.VoltageSource, Circuits.Resistor, Circuits.Inductor, Circuits.Capacitor, Control.TransferFunction
+library: Circuits.Circuit, Circuits.CircuitNode, Circuits.Part, Control.TransferFunction
 expect: panel "R, L, C"
 
 ```csharp
@@ -31,41 +32,63 @@ var capacitance = Knob("C", 0.2, 4, 1, unit: "F", step: 0.1);
 Live([resistance, inductance, capacitance], v =>
 {
     var (r, l, c) = (v.Exact(resistance), v.Exact(inductance), v.Exact(capacitance));
-    Circuit series =
-    [
-        new VoltageSource("U", "in", "0", 1), new Resistor("R", "in", "a", r),
-        new Inductor("L", "a", "out", l), new Capacitor("C", "out", "0", c),
-    ];
+    Circuit.Nodes(out var vin, out var vout);
+    var supply = Part.VoltageSource(1);
+    Circuit series = [vin & supply & Ground, vin & Part.Resistor(r) & Part.Inductor(l) & vout & Part.Capacitor(c) & Ground];
     Console.WriteLine($"damping ratio {(r / 2 * Expression.Sqrt(c / l)).Simplify()}");
-    return StepPlot(series.TransferFunction("U", "out"), 20);
+    return StepPlot(series.TransferFunction(supply, vout), 20);
 })
 ```
 
 ## Two capacitors share their charge
 Joining a charged and an empty capacitor moves charge in an instant before the slow discharge starts.
 level: advanced
+kinds: interactive plot
 tags: initial value, impulse, charge, capacitor
-library: Circuits.Circuit, Circuits.Capacitor, Circuits.Resistor
-expect: console "voltage right after joining: 1"
+library: Circuits.Circuit, Circuits.CircuitNode, Circuits.Part
+expect: panel "C1, C2, start voltage"
 
 ```csharp
-Circuit sharing = [new Capacitor("C1", "a", "0", 1) { InitialVoltage = 3 }, new Capacitor("C2", "a", "0", 2), new Resistor("R", "a", "0", 1)];
-var response = sharing.SolveTransient(t);
-Console.WriteLine($"voltage right after joining: {response.InitialVoltage("a")}");
-response.Voltage("a")
+var charged = Knob("C1", 0.5, 4, 1, unit: "F", step: 0.5);
+var empty = Knob("C2", 0.5, 4, 2, unit: "F", step: 0.5);
+var before = Knob("start voltage", 1, 12, 3, unit: "V", step: 1);
+Live([charged, empty, before], v =>
+{
+    Circuit.Nodes(out var a);
+    Circuit sharing =
+    [
+        a & Part.Capacitor(v.Exact(charged), initialVoltage: v.Exact(before)) & Ground,
+        a & Part.Capacitor(v.Exact(empty)) & Ground,
+        a & Part.Resistor(1) & Ground,
+    ];
+    var response = sharing.SolveTransient(t);
+    Console.WriteLine($"voltage right after joining: {response.InitialVoltage(a)}");
+    Console.WriteLine($"then: {response.Voltage(a)}");
+    var (c1, c2) = (v[charged], v[empty]);
+    return LinePlot("voltage after joining, over time (s)", 0, 10, ("voltage", s => v[before] * c1 / (c1 + c2) * Math.Exp(-s / (c1 + c2))));
+})
 ```
 
 ## Delay of a long wire
 The Elmore estimate of an RC ladder lies above the time at which half of the step really arrives.
 level: advanced
+kinds: interactive plot
 tags: elmore delay, RC tree, wire, estimate
-library: Circuits.RcTree
-expect: console "Elmore estimate: 3"
+library: Circuits.Circuit, Circuits.CircuitNode, Circuits.RcTree
+expect: panel "R2, C2"
 
 ```csharp
-RcTree wire = [new("a", "in", 1, 1), new("b", "a", 1, 1)];
-Console.WriteLine($"Elmore estimate: {wire.ElmoreDelay("b")}");
-wire.HalfTime("b", digits: 8)
+var resistance = Knob("R2", 1, 10, 1, unit: "ohm", step: 1);
+var capacitance = Knob("C2", 1, 10, 1, unit: "F", step: 1);
+Live([resistance, capacitance], v =>
+{
+    Circuit.Nodes(out var source, out var a, out var b);
+    RcTree wire = [new(a, source, 1.Ohms(), 1.Farads()), new(b, a, v.Exact(resistance).Ohms(), v.Exact(capacitance).Farads())];
+    var half = wire.HalfTime(b, digits: 8);
+    Console.WriteLine($"Elmore estimate: {wire.ElmoreDelay(b)} s");
+    Console.WriteLine($"half of the step arrives after {half.ToDouble():F3} s");
+    return (object)StemPlot("seconds: Elmore estimate at 1, half level at 2", ("delay", [(1, 1 + v[capacitance] + v[resistance] * v[capacitance]), (2, half.ToDouble())]));
+})
 ```
 
 ## Echoes on a cable

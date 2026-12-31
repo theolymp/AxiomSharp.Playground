@@ -226,6 +226,54 @@ tags: logarithm, simplify
 library: Core.Expressions.Expression
 expect: math "\ln 3"
 mode: nb
+## Which number has this logarithm
+Ask which number has a given logarithm, to base 2 or base 10.
+level: first
+kinds: interactive plot
+tags: logarithm, inverse, base
+library: Core.Expressions.Expression, Core.Expressions.Fn
+expect: panel "base, logarithm"
+mode: nb
+## A logarithm meets a line
+Where does a logarithm meet the line c - x? The Lambert W function gives the exact answer.
+level: advanced
+kinds: interactive plot
+tags: logarithm, Lambert W, line
+library: Core.Expressions.Expression, Core.Expressions.Fn
+expect: panel "base, c"
+mode: nb
+## A quadratic in the logarithm
+A quadratic whose unknown is the binary logarithm of x, so each root gives a power of two.
+level: further
+kinds: interactive plot
+tags: logarithm, quadratic, substitution
+library: Core.Expressions.Expression, Core.Expressions.Fn
+expect: panel "first log, second log"
+mode: nb
+## A logarithmic inequality
+Which numbers have a logarithm below a bound? Only positive ones can.
+level: further
+kinds: interactive plot
+tags: inequality, logarithm, domain
+library: Core.Expressions.Expression, Core.Expressions.Fn, Core.Solving.InequalitySolver, Core.Solving.InequalityKind
+expect: panel "base, bound"
+mode: nb
+## A term that is not nothing
+ln x - ln x is zero only where ln x exists, so a negative root is dropped.
+level: further
+kinds: interactive plot
+tags: logarithm, domain, extraneous solution
+library: Core.Expressions.Expression, Core.Expressions.Fn
+expect: panel "root, other root"
+mode: nb
+## Two equations with logarithms
+Two numbers a fixed distance apart whose binary logarithms add to a given value.
+level: advanced
+kinds: interactive plot
+tags: system, logarithm, substitution
+library: Core.Expressions.Expression, Core.Expressions.Fn, Core.Solving.EquationSolver, Core.Expressions.VariableList
+expect: panel "sum of logs, x - y"
+mode: nb
 @ mathematics/calculus
 # Calculus
 Derivatives, integrals, limits, series and sums, with worked steps.
@@ -1481,7 +1529,7 @@ Resistors, capacitors, coils and amplifiers solved exactly.
 Two resistors split a source voltage, and every current and power comes out as an exact fraction.
 level: first
 tags: divider, DC, resistor, power
-library: Circuits.Circuit, Circuits.VoltageSource, Circuits.Resistor
+library: Circuits.Circuit, Circuits.CircuitNode, Circuits.Part
 expect: console "output 8 V"
 mode: nb
 ## Divider with sliders
@@ -1489,29 +1537,38 @@ Drag the resistors and watch how the output voltage follows their ratio.
 level: first
 kinds: interactive plot
 tags: divider, resistor, slider
-library: Circuits.Circuit, Circuits.VoltageSource, Circuits.Resistor
+library: Circuits.Circuit, Circuits.CircuitNode, Circuits.Part
+expect: panel "supply, R1, R2"
+mode: nb
+## Parallel resistors
+Two resistors side by side share the current, the smaller one takes more.
+level: first
+kinds: interactive plot
+tags: parallel, current divider, resistor
+library: Circuits.Circuit, Circuits.CircuitNode, Circuits.Part
 expect: panel "R1, R2"
 mode: nb
 ## The source behind a divider
 A whole network seen from two terminals is one voltage source and one resistance.
 level: further
+kinds: interactive plot
 tags: thevenin, equivalent source, source resistance
-library: Circuits.Circuit, Circuits.VoltageSource, Circuits.Resistor
-expect: text "8 V behind 2000/3 ohms"
+library: Circuits.Circuit, Circuits.CircuitNode, Circuits.Part
+expect: panel "supply, R1, R2"
 mode: nb
 ## A bridge in balance
-When the two sides of a Wheatstone bridge have the same ratio, no current flows across the middle.
+When the two sides of a Wheatstone bridge have the same ratio, no current flows across the middle: here at R4 = 2 R3.
 level: further
 kinds: interactive plot
 tags: wheatstone bridge, measurement, balance
-library: Circuits.Circuit, Circuits.VoltageSource, Circuits.Resistor
-expect: panel "R4"
+library: Circuits.Circuit, Circuits.CircuitNode, Circuits.Part
+expect: panel "R3, R4"
 mode: nb
 ## Low-pass as a formula
 The transfer function and the input impedance of an RC low-pass with letters instead of values.
 level: first
 tags: low-pass, transfer function, letters, RC
-library: Core.Expressions.Expression, Circuits.Circuit, Circuits.VoltageSource, Circuits.Resistor, Circuits.Capacitor, Control.ParametricTransferFunction
+library: Core.Expressions.Expression, Circuits.Circuit, Circuits.CircuitNode, Circuits.Part, Control.ParametricTransferFunction
 expect: console "input impedance"
 mode: nb
 ## RC filter with a slider
@@ -1519,15 +1576,23 @@ The Bode diagram of a low-pass moves with the resistor and the capacitor.
 level: first
 kinds: interactive plot
 tags: low-pass, bode, filter, cutoff
-library: Circuits.Circuit, Circuits.VoltageSource, Circuits.Resistor, Circuits.Capacitor, Control.TransferFunction
+library: Circuits.Circuit, Circuits.CircuitNode, Circuits.Part, Control.TransferFunction
 expect: panel "R, C"
+mode: nb
+## Two filter stages load each other
+Chaining two RC low-passes is not the product of the two; an amplifier in between decouples them.
+level: further
+kinds: interactive plot
+tags: loading, cascade, low-pass, op-amp, follower
+library: Circuits.Circuit, Circuits.CircuitNode, Circuits.Part, Control.TransferFunction
+expect: panel "R2, C2, follower"
 mode: nb
 ## Active second-order filter
 An amplifier stage with two resistors and two capacitors; with C1 = 2 C2 it is a Butterworth low-pass, above that it peaks.
 level: further
 kinds: interactive plot
 tags: op-amp, sallen-key, butterworth, filter
-library: Circuits.Circuit, Circuits.VoltageSource, Circuits.Resistor, Circuits.Capacitor, Core.NumberSystems.Rational, Core.Expressions.Expression, Circuits.IdealOpAmp, Control.TransferFunction
+library: Circuits.Circuit, Circuits.CircuitNode, Circuits.Part, Core.NumberSystems.Rational, Core.Expressions.Expression, Control.TransferFunction
 expect: panel "C1, C2"
 mode: nb
 ## Resonance of a series circuit
@@ -1535,42 +1600,59 @@ A small resistance makes the peak of an RLC circuit high and narrow.
 level: further
 kinds: interactive plot
 tags: resonance, RLC, quality factor, peak
-library: Circuits.Circuit, Circuits.VoltageSource, Circuits.Resistor, Circuits.Inductor, Circuits.Capacitor, Control.TransferFunction
+library: Circuits.Circuit, Circuits.CircuitNode, Circuits.Part, Control.TransferFunction
 expect: panel "R, L, C"
 mode: nb
 ## Power in a coil
 A resistor and a coil on an alternating source take real power and reactive power.
 level: further
+kinds: interactive plot
 tags: AC, phasor, impedance, reactive power
-library: Circuits.Circuit, Circuits.VoltageSource, Circuits.Resistor, Circuits.Inductor, Circuits.AmplitudeScale
-expect: console "real power 6 W, reactive power 8 var"
+library: Circuits.Circuit, Circuits.CircuitNode, Circuits.Part, Circuits.AmplitudeScale
+expect: panel "R, L, frequency"
+mode: nb
+## A transformer by its windings
+An ideal transformer turns the voltage down and the current up by the same ratio.
+level: further
+kinds: interactive plot
+tags: transformer, windings, matching
+library: Circuits.Circuit, Circuits.CircuitNode, Circuits.Part
+expect: panel "ratio, load"
 mode: nb
 ## Tee network as a two-port
 A tee of three resistors is described by a matrix, and two tees in a row by the product.
 level: advanced
 tags: two-port, impedance parameters, cascade, matrix
-library: Circuits.Circuit, Circuits.Resistor, Circuits.TwoPort
+library: Circuits.Circuit, Circuits.CircuitNode, Circuits.Part, Circuits.TwoPort
 expect: console "[[3, 11], [1, 4]]"
+mode: nb
+## The same stage twice
+A circuit becomes a part of another one; nodes and parts inside each copy are read by object.
+level: advanced
+kinds: interactive plot
+tags: block, subcircuit, cascade, op-amp, transfer function
+library: Circuits.Circuit, Circuits.CircuitNode, Circuits.Part, Core.NumberSystems.Rational, Control.TransferFunction
+expect: panel "R, C"
 mode: nb
 ## State space of a resonant circuit
 The differential equations of a series RLC circuit written as three matrices.
 level: advanced
 tags: state space, RLC, matrices
-library: Circuits.Circuit, Circuits.VoltageSource, Circuits.Resistor, Circuits.Inductor, Circuits.Capacitor, Core.NumberSystems.Rational
+library: Circuits.Circuit, Circuits.CircuitNode, Circuits.Part, Core.NumberSystems.Rational
 expect: console "B = [[0], [1]]"
 mode: nb
 ## A netlist for a circuit simulator
 The same circuit written as a SPICE netlist with exact part values.
 level: further
 tags: SPICE, netlist, export
-library: Circuits.Circuit, Circuits.VoltageSource, Circuits.Resistor, Circuits.Capacitor, Core.NumberSystems.Rational
-expect: text "R1 in out 1500"
+library: Core.NumberSystems.Rational, Circuits.Circuit, Circuits.CircuitNode, Circuits.Part
+expect: text "R1 vin vout 1500"
 mode: nb
 ## A transfer function as an analog model
 The exact transfer function of a low-pass becomes a Verilog-A block.
 level: advanced
 tags: verilog-a, export, transfer function
-library: Circuits.Circuit, Circuits.VoltageSource, Circuits.Resistor, Circuits.Capacitor, Core.NumberSystems.Rational, Control.TransferFunction
+library: Core.NumberSystems.Rational, Circuits.Circuit, Circuits.CircuitNode, Circuits.Part, Control.TransferFunction
 expect: text "laplace_nd"
 mode: nb
 @ electronics/transients
@@ -1580,7 +1662,7 @@ What happens after a switch closes, on a chip, in a wire and on a long line.
 The exact time an RC circuit needs to reach half of a step, with letters.
 level: first
 tags: step response, RC, rise time, delay
-library: Core.Expressions.Expression, Circuits.Circuit, Circuits.VoltageSource, Circuits.Resistor, Circuits.Capacitor
+library: Core.Expressions.Expression, Circuits.Circuit, Circuits.CircuitNode, Circuits.Part
 expect: text "ln(2)"
 mode: nb
 ## Ringing after a switch
@@ -1588,22 +1670,24 @@ The step answer of a series RLC circuit swings more the smaller the damping rati
 level: further
 kinds: interactive plot
 tags: transient, RLC, overshoot, step response
-library: Circuits.Circuit, Circuits.VoltageSource, Circuits.Resistor, Circuits.Inductor, Circuits.Capacitor, Control.TransferFunction
+library: Circuits.Circuit, Circuits.CircuitNode, Circuits.Part, Control.TransferFunction
 expect: panel "R, L, C"
 mode: nb
 ## Two capacitors share their charge
 Joining a charged and an empty capacitor moves charge in an instant before the slow discharge starts.
 level: advanced
+kinds: interactive plot
 tags: initial value, impulse, charge, capacitor
-library: Circuits.Circuit, Circuits.Capacitor, Circuits.Resistor
-expect: console "voltage right after joining: 1"
+library: Circuits.Circuit, Circuits.CircuitNode, Circuits.Part
+expect: panel "C1, C2, start voltage"
 mode: nb
 ## Delay of a long wire
 The Elmore estimate of an RC ladder lies above the time at which half of the step really arrives.
 level: advanced
+kinds: interactive plot
 tags: elmore delay, RC tree, wire, estimate
-library: Circuits.RcTree
-expect: console "Elmore estimate: 3"
+library: Circuits.Circuit, Circuits.CircuitNode, Circuits.RcTree
+expect: panel "R2, C2"
 mode: nb
 ## Echoes on a cable
 A step on a mismatched line runs back and forth and creeps towards its final value.
@@ -1638,11 +1722,20 @@ tags: ring oscillator, inverter, delay, period
 library: Circuits.GateNetwork, Circuits.Gate
 expect: panel "gate delay"
 mode: nb
+## A latch remembers a pulse
+Two cross-coupled NOR gates keep what a short set pulse told them; a too short pulse is lost.
+level: first
+kinds: interactive plot
+tags: latch, feedback, memory, NOR
+library: Circuits.GateNetwork, Circuits.Gate, Circuits.Waveform
+expect: panel "pulse width, gate delay"
+mode: nb
 ## The glitch of a multiplexer
 Switching the select line can drop the output for a moment although both data inputs are 1.
 level: further
-tags: hazard, glitch, multiplexer, karnaugh
-library: Logic.BooleanExpression
+kinds: interactive plot
+tags: hazard, glitch, multiplexer, karnaugh, timing diagram
+library: Logic.BooleanExpression, Circuits.GateNetwork, Circuits.Gate, Circuits.Waveform
 expect: console "add (a AND b)"
 mode: nb
 ## Short pulses that a gate swallows
@@ -1650,15 +1743,15 @@ With inertial delay a pulse shorter than the delay disappears, with transport de
 level: further
 kinds: interactive plot
 tags: inertial delay, transport delay, pulse, simulation
-library: Circuits.GateNetwork, Circuits.Gate, Circuits.Waveform, Circuits.SimulationOptions, Circuits.DelayModel
-expect: panel "pulse width"
+library: Circuits.GateNetwork, Circuits.Gate, Circuits.Waveform, Circuits.SimulationOptions, Circuits.DelayModel, Logic.BooleanVariable
+expect: panel "pulse width, gate delay"
 mode: nb
 ## A longest path that is never used
 Two multiplexers share their select line, so the longest path of the drawing can never carry a change.
 level: advanced
 tags: false path, critical path, timing analysis
 library: Circuits.GateNetwork, Circuits.Gate
-expect: console "longest path of the drawing: 14"
+expect: console "longest path of the drawing: 14 ns"
 mode: nb
 ## Critical path with letters
 With letters as delays the longest path stays a maximum until numbers are inserted.
@@ -2016,7 +2109,7 @@ Write down the energies and the equations of motion, the modes and the simulatio
 Two points on two rods: from their positions alone come the two equations of the textbooks.
 level: further
 tags: Lagrange, double pendulum, equations of motion
-library: Physics.Mechanics, Physics.PointMass, Physics.MechanicalSystem, Core.Expressions.Expression, LinearAlgebra.Matrix
+library: Physics.Mechanics, Physics.PointMass, Physics.MechanicalSystem, Core.Expressions.Var, Core.Expressions.Expression, LinearAlgebra.Matrix
 expect: math "sin"
 mode: nb
 ## Chaos from two close starts
@@ -2024,14 +2117,14 @@ Two double pendulums differ by a millionth of a radian and soon have nothing in 
 level: further
 kinds: interactive plot
 tags: chaos, simulation, double pendulum
-library: Physics.Mechanics, Physics.PointMass, Physics.MechanicalSystem
-expect: panel "start angle"
+library: Physics.Mechanics, Physics.PointMass, Physics.MechanicalSystem, Core.Expressions.Var
+expect: panel "start angle, difference"
 mode: nb
 ## Normal modes without rounding
 Frequencies and shapes of two coupled masses, with the masses and springs kept as letters.
 level: further
 tags: normal modes, eigenvalues, coupled oscillators
-library: Physics.Mechanics, Physics.NormalMode, Core.Expressions.Expression
+library: Physics.Mechanics, Physics.NormalMode, Core.Expressions.Var, Core.Expressions.Expression
 expect: console "squared frequency"
 mode: nb
 ## A Kepler orbit from a launch speed
@@ -2039,7 +2132,7 @@ Launch a planet sideways and watch its distance to the sun swing between two val
 level: further
 kinds: interactive plot
 tags: Kepler, orbit, planet, conservation
-library: Physics.Mechanics, Physics.MechanicalSystem, Calculus.FirstIntegral
+library: Physics.Mechanics, Physics.MechanicalSystem, Calculus.FirstIntegral, Core.Expressions.Var
 expect: panel "launch speed"
 mode: nb
 ## The bead on a spinning hoop
@@ -2047,7 +2140,7 @@ Spin the hoop fast enough and the bottom stops being stable: two new resting pla
 level: advanced
 kinds: interactive plot
 tags: equilibrium, stability, bifurcation, potential
-library: Physics.Mechanics, Physics.MechanicalSystem, Physics.NormalMode
+library: Physics.Mechanics, Physics.MechanicalSystem, Physics.NormalMode, Core.Expressions.Var
 expect: panel "spin squared"
 mode: nb
 ## Friction from one extra function
@@ -2055,7 +2148,7 @@ A Rayleigh function adds damping, and the linear equation is solved in closed fo
 level: further
 kinds: interactive plot
 tags: damping, oscillator, Rayleigh
-library: Physics.Mechanics, Physics.MechanicalSystem, Calculus.DifferentialSystemSolution, Core.NumberSystems.Rational
+library: Physics.Mechanics, Physics.MechanicalSystem, Calculus.DifferentialSystemSolution, Core.Expressions.Var, Core.NumberSystems.Rational
 expect: panel "damping"
 mode: nb
 ## The pull in the rod of a pendulum
@@ -2063,8 +2156,24 @@ Write the pendulum in x and y with a constraint: the multiplier is the tension o
 level: advanced
 kinds: interactive plot
 tags: constraint, Lagrange multiplier, pendulum, tension
-library: Physics.Mechanics, Physics.MechanicalSystem, Physics.MechanicalAccelerations
+library: Physics.Mechanics, Physics.MechanicalSystem, Physics.MechanicalAccelerations, Core.Expressions.Var
 expect: panel "launch speed"
+mode: nb
+## Free fall from any height
+The height itself is the coordinate; the simulated points lie on the exact parabola.
+level: first
+kinds: interactive plot
+tags: free fall, throw, lagrangian
+library: Physics.Mechanics, Physics.MechanicalSystem, Core.Expressions.Var
+expect: panel "height, upward speed, gravity"
+mode: nb
+## Pushing a swing at the right time
+A periodic push builds up a large swing only near the oscillator's own frequency of 2 rad/s.
+level: further
+kinds: interactive plot
+tags: resonance, forced oscillation, driven oscillator
+library: Physics.Mechanics, Physics.MechanicalSystem, Core.Expressions.Var, Core.Expressions.Fn
+expect: panel "push frequency"
 mode: nb
 ## A pendulum that moves
 The simulated pendulum beside the small-angle solution, which gets the period wrong once the swing is wide.
@@ -2072,7 +2181,7 @@ level: first
 kinds: interactive plot
 tags: pendulum, animation, small angle, period, elliptic integral
 library: Physics.Mechanics, Physics.MechanicalSystem, AdvancedFunctions.RationalSpecialFunctions, Core.Expressions.Var, Core.NumberSystems.Rational
-expect: panel "start angle"
+expect: panel "start angle, length"
 mode: nb
 ## The double pendulum in motion
 Two rods swing, the outer mass draws its way, and a curve shows how far the energy strays from its true value.
@@ -2080,23 +2189,23 @@ level: further
 kinds: interactive plot
 tags: double pendulum, animation, trail, energy error, chaos
 library: Physics.Mechanics, Physics.PointMass, Physics.MechanicalSystem, Core.Expressions.Var
-expect: panel "start angle"
+expect: panel "upper angle, lower angle"
 mode: nb
 ## Three pendulums from one derivation
 One loop over the angles places the three masses; the equations of motion follow from the places alone.
 level: advanced
 kinds: interactive plot
 tags: triple pendulum, animation, Lagrange, chaos
-library: Physics.Mechanics, Physics.PointMass, Physics.MechanicalSystem
-expect: panel "start angle"
+library: Physics.Mechanics, Physics.PointMass, Physics.MechanicalSystem, Core.Expressions.Var, Core.Expressions.Expression, Core.Expressions.VariableExpression
+expect: panel "first angle, second angle"
 mode: nb
 ## A swarm of double pendulums
 Two dozen starts a millionth of a radian apart move as one, then scatter: chaos without any chance.
 level: further
-kinds: plot
+kinds: interactive plot
 tags: chaos, deterministic chaos, double pendulum, animation
-library: Physics.Mechanics, Physics.PointMass, Physics.MechanicalSystem
-expect: console "starts"
+library: Physics.Mechanics, Physics.PointMass, Physics.MechanicalSystem, Core.Expressions.Var
+expect: panel "start angle, starts"
 mode: nb
 ## Coupled pendulums and their beat
 The swing wanders from one pendulum to the other and back; the simulation is set against the exact normal modes.
@@ -2104,7 +2213,7 @@ level: further
 kinds: interactive plot
 tags: coupled pendulums, beat, normal modes, animation, spring
 library: Physics.Mechanics, Physics.MechanicalSystem, Core.Expressions.Var
-expect: panel "coupling"
+expect: panel "coupling, left angle"
 mode: nb
 @ physics/waves-and-heat
 # Waves, light and heat
@@ -2866,6 +2975,49 @@ level: further
 tags: counting sort, distribution sort, integers
 library: Algorithms.DistributionSort
 expect: text "[18, 21, 21, 34, 34, 34, 65]"
+mode: nb
+@ finance/financing
+# Financing
+Loans, instalments and residual values, solved for any one unknown.
+## The financing calculator
+Choose what you want to know; the other numbers are knobs.
+level: first
+kinds: interactive plot
+tags: loan, instalment, residual value, solve, car
+library: Finance.Financing, Finance.FinancingQuantity, Finance.FinancingException, Finance.RepaymentSchedule, Finance.Commission, Finance.Residual, Finance.CalendarPeriod
+expect: panel "find, price, down, residual, payment, months, rate"
+mode: nb
+## Paying off a card balance
+How long a fixed payment takes; a payment no larger than the interest never ends.
+level: first
+kinds: interactive plot
+tags: card, balance, term, interest, never paid off
+library: Finance.Financing, Finance.FinancingException, Finance.RepaymentSchedule, Finance.Commission, Finance.Residual, Finance.CalendarPeriod
+expect: panel "balance, payment, rate"
+mode: nb
+## In advance or in arrears
+Paying at the start of each month instead of the end changes the payment by exactly one month of interest.
+level: further
+kinds: interactive plot
+tags: payment timing, annuity, exact ratio
+library: Finance.Financing, Finance.PaymentTiming, Core.NumberSystems.Rational, Finance.Commission, Finance.Residual, Finance.CalendarPeriod
+expect: panel "rate, months"
+mode: nb
+## Down payment against monthly payment
+With two unknowns the answers form a straight line.
+level: further
+kinds: interactive plot
+tags: relation, trade-off, down payment
+library: Finance.Financing, Finance.FinancingQuantity, Finance.FinancingRelation, Finance.Commission, Finance.Residual, Finance.CalendarPeriod
+expect: panel "rate, months"
+mode: nb
+## Low rate or low price
+Two offers side by side: which one costs less in total depends on the term.
+level: further
+kinds: interactive plot
+tags: compare offers, total cost
+library: Finance.Financing, Finance.FinancingComparison, Core.NumberSystems.Rational, Finance.Commission, Finance.Residual, Finance.CalendarPeriod
+expect: panel "rate B, price B, months"
 mode: nb
 @ geometry/shapes
 # Polygons and curves

@@ -10,13 +10,36 @@ library: Circuits.GateNetwork, Circuits.Gate
 expect: panel "gate delay"
 
 ```csharp
-var delay = Knob("gate delay", 1, 5, 2, step: 1);
+var delay = Knob("gate delay", 1, 5, 2, unit: "ns", step: 1);
 Live(delay, v =>
 {
-    var d = v.Whole(delay);
-    GateNetwork ring = [new Gate("a", "NOT c", d), new Gate("b", "NOT a", d), new Gate("c", "NOT b", d)];
+    var d = v.Whole(delay).Nanoseconds();
+    GateNetwork.Nets(out var a, out var b, out var c);
+    GateNetwork ring = [new Gate(a, !c, d), new Gate(b, !a, d), new Gate(c, !b, d)];
     var run = ring.Simulate();
-    Console.WriteLine($"period {run.Period}");
+    Console.WriteLine($"period {(run.Period! * 1_000_000_000).Simplify()} ns");
+    return run;
+})
+```
+
+## A latch remembers a pulse
+Two cross-coupled NOR gates keep what a short set pulse told them; a too short pulse is lost.
+level: first
+kinds: interactive plot
+tags: latch, feedback, memory, NOR
+library: Circuits.GateNetwork, Circuits.Gate, Circuits.Waveform
+expect: panel "pulse width, gate delay"
+
+```csharp
+var width = Knob("pulse width", 1, 8, 6, unit: "ns", step: 1);
+var delay = Knob("gate delay", 1, 4, 2, unit: "ns", step: 1);
+Live([width, delay], v =>
+{
+    var d = v.Whole(delay).Nanoseconds();
+    GateNetwork.Nets(out var set, out var reset, out var q, out var p);
+    GateNetwork latch = [new Gate(q, !(reset | p), d), new Gate(p, !(set | q), d)];
+    var run = latch.Simulate((set, Waveform.Pulse(10.Nanoseconds(), v.Whole(width).Nanoseconds())), (reset, Waveform.Constant(false)));
+    Console.WriteLine($"kept: {run[q].At(100.Nanoseconds())}");
     return run;
 })
 ```
@@ -24,14 +47,30 @@ Live(delay, v =>
 ## The glitch of a multiplexer
 Switching the select line can drop the output for a moment although both data inputs are 1.
 level: further
-tags: hazard, glitch, multiplexer, karnaugh
-library: Logic.BooleanExpression
+kinds: interactive plot
+tags: hazard, glitch, multiplexer, karnaugh, timing diagram
+library: Logic.BooleanExpression, Circuits.GateNetwork, Circuits.Gate, Circuits.Waveform
 expect: console "add (a AND b)"
 
 ```csharp
-BooleanExpression mux = "a AND NOT s OR b AND s";
-Console.WriteLine($"hazard: {mux.FindHazards()[0]}");
-mux.RemoveStaticHazards()
+var width = Knob("select pulse", 3, 12, 8, unit: "ns", step: 1);
+var inverter = Knob("inverter delay", 1, 6, 3, unit: "ns", step: 1);
+BooleanExpression choose = "a AND NOT s OR b AND s";
+Console.WriteLine($"hazard: {choose.FindHazards()[0]}");
+Console.WriteLine($"without it: {choose.RemoveStaticHazards()}");
+Live([width, inverter], v =>
+{
+    GateNetwork.Nets(out var a, out var b, out var s, out var na, out var nb, out var ns, out var y);
+    GateNetwork mux =
+    [
+        new Gate(ns, !s, v.Whole(inverter).Nanoseconds()), new Gate(na, a & ns, 2.Nanoseconds()),
+        new Gate(nb, b & s, 2.Nanoseconds()), new Gate(y, na | nb, 2.Nanoseconds()),
+    ];
+    var run = mux.Simulate((s, Waveform.Pulse(10.Nanoseconds(), v.Whole(width).Nanoseconds())),
+        (a, Waveform.Constant(true)), (b, Waveform.Constant(true)));
+    Console.WriteLine($"changes of the output: {run[y].Changes.Length}");
+    return run;
+})
 ```
 
 ## Short pulses that a gate swallows
@@ -39,18 +78,20 @@ With inertial delay a pulse shorter than the delay disappears, with transport de
 level: further
 kinds: interactive plot
 tags: inertial delay, transport delay, pulse, simulation
-library: Circuits.GateNetwork, Circuits.Gate, Circuits.Waveform, Circuits.SimulationOptions, Circuits.DelayModel
-expect: panel "pulse width"
+library: Circuits.GateNetwork, Circuits.Gate, Circuits.Waveform, Circuits.SimulationOptions, Circuits.DelayModel, Logic.BooleanVariable
+expect: panel "pulse width, gate delay"
 
 ```csharp
-var width = Knob("pulse width", 1, 6, 2, step: 1);
-Live(width, v =>
+var width = Knob("pulse width", 1, 8, 2, unit: "ns", step: 1);
+var delay = Knob("gate delay", 1, 6, 3, unit: "ns", step: 1);
+Live([width, delay], v =>
 {
-    GateNetwork buffer = [new Gate("y", "a", 3)];
-    var pulse = Waveform.Pulse(1, v.Whole(width));
-    Console.WriteLine($"inertial: {buffer.Simulate(("a", pulse))["y"]}");
-    var transport = buffer.Simulate(new SimulationOptions { Model = DelayModel.Transport }, ("a", pulse));
-    Console.WriteLine($"transport: {transport["y"]}");
+    GateNetwork.Nets(out var a, out var y);
+    GateNetwork buffer = [new Gate(y, a, v.Whole(delay).Nanoseconds())];
+    (BooleanVariable, Waveform) pulse = (a, Waveform.Pulse(1.Nanoseconds(), v.Whole(width).Nanoseconds()));
+    Console.WriteLine($"inertial: {buffer.Simulate(pulse)[y]}");
+    var transport = buffer.Simulate(new SimulationOptions { Model = DelayModel.Transport }, pulse);
+    Console.WriteLine($"transport: {transport[y]}");
     return transport;
 })
 ```
@@ -60,15 +101,16 @@ Two multiplexers share their select line, so the longest path of the drawing can
 level: advanced
 tags: false path, critical path, timing analysis
 library: Circuits.GateNetwork, Circuits.Gate
-expect: console "longest path of the drawing: 14"
+expect: console "longest path of the drawing: 14 ns"
 
 ```csharp
+GateNetwork.Nets(out var a, out var s, out var slow, out var m, out var late, out var y);
 GateNetwork net =
 [
-    new Gate("slow", "a", 6), new Gate("m", "slow AND s OR a AND NOT s", 1),
-    new Gate("late", "m", 6), new Gate("y", "m AND s OR late AND NOT s", 1),
+    new Gate(slow, a, 6.Nanoseconds()), new Gate(m, slow & s | a & !s, 1.Nanoseconds()),
+    new Gate(late, m, 6.Nanoseconds()), new Gate(y, m & s | late & !s, 1.Nanoseconds()),
 ];
-Console.WriteLine($"longest path of the drawing: {net.AnalyzeTiming().Delay}");
+Console.WriteLine($"longest path of the drawing: {net.AnalyzeTiming().Delay.ToDuration().ToUnit(DurationUnit.Nanosecond).Value} ns");
 net.TrueDelay()
 ```
 
@@ -81,7 +123,8 @@ expect: text "max(d + 1, e + 1)"
 
 ```csharp
 var (d, e) = (Expression.Variable("d"), Expression.Variable("e"));
-GateNetwork net = [new Gate("u", "a", d), new Gate("v", "b", e), new Gate("y", "u AND v", 1)];
+GateNetwork.Nets(out var a, out var b, out var u, out var w, out var y);
+GateNetwork net = [new Gate(u, a, d), new Gate(w, b, e), new Gate(y, u & w, 1)];
 var report = net.AnalyzeTiming();
 Console.WriteLine($"for d = 2 and e = 5: {report.Delay.For(d.Is(2), e.Is(5))}");
 report.Delay
@@ -96,14 +139,18 @@ library: Circuits.GateNetwork, Circuits.Gate, Circuits.Register
 expect: panel "setup, logic"
 
 ```csharp
-var setup = Knob("setup", 0, 4, 1, step: 1);
-var logic = Knob("logic", 1, 8, 4, step: 1);
+var setup = Knob("setup", 0, 4, 1, unit: "ns", step: 1);
+var logic = Knob("logic", 1, 8, 4, unit: "ns", step: 1);
 Live([setup, logic], v =>
 {
-    GateNetwork net = [new Gate("d", "NOT q", v.Whole(logic))];
-    var clock = net.AnalyzeClock(new Register("r", "d", "q") { Setup = v.Whole(setup), Hold = 1, ClockToOutput = 2 });
-    Console.WriteLine($"smallest period {clock.MinimumPeriod}");
-    return LinePlot("smallest period over the logic delay", 1, 8, ("period", gate => 2 + gate + v[setup]), ("chosen", _ => 2 + v[logic] + v[setup]));
+    GateNetwork.Nets(out var q, out var d);
+    GateNetwork net = [new Gate(d, !q, v.Whole(logic).Nanoseconds())];
+    var register = new Register("r", d, q) { ClockToOutput = 2.Nanoseconds() }
+        .WithTiming(setup: v.Whole(setup).Nanoseconds(), hold: 1.Nanoseconds());
+    var clock = net.AnalyzeClock(register);
+    Console.WriteLine($"smallest period {(clock.MinimumPeriod.Value * 1_000_000_000).Simplify()} ns");
+    Console.WriteLine($"highest frequency {(clock.MaximumFrequency! / 1_000_000).Simplify()} MHz");
+    return LinePlot("smallest period (ns) over the logic delay (ns)", 1, 8, ("period", gate => 2 + gate + v.Whole(setup)), ("chosen", _ => 2 + v.Whole(logic) + v.Whole(setup)));
 })
 ```
 
@@ -115,7 +162,8 @@ library: Circuits.GateNetwork, Circuits.Gate
 expect: text "module mux"
 
 ```csharp
-GateNetwork mux = [new Gate("n", "NOT s", 1), new Gate("u", "a AND s", 2), new Gate("v", "b AND n", 2), new Gate("y", "u OR v", 1)];
+GateNetwork.Nets(out var a, out var b, out var s, out var n, out var u, out var w, out var y);
+GateNetwork mux = [new Gate(n, !s, 1.Nanoseconds()), new Gate(u, a & s, 2.Nanoseconds()), new Gate(w, b & n, 2.Nanoseconds()), new Gate(y, u | w, 1.Nanoseconds())];
 mux.ToVerilog(new() { ModuleName = "mux", Delays = true }).Code
 ```
 
@@ -127,8 +175,15 @@ library: Circuits.GateNetwork, Circuits.Gate, Circuits.Register
 expect: text "entity counter"
 
 ```csharp
-GateNetwork next = [new Gate("d0", "q0 XOR en", 1), new Gate("d1", "q1 XOR (q0 AND en)", 2)];
-next.ToVhdl(new() { ModuleName = "counter", Registers = [new Register("r0", "d0", "q0"), new Register("r1", "d1", "q1")], Outputs = ["q0", "q1"], Reset = "rst" }).Code
+GateNetwork.Nets(out var en, out var q0, out var q1, out var d0, out var d1);
+GateNetwork next = [new Gate(d0, q0 ^ en, 1.Nanoseconds()), new Gate(d1, q1 ^ (q0 & en), 2.Nanoseconds())];
+next.ToVhdl(new()
+{
+    ModuleName = "counter",
+    Registers = [new Register("r0", d0, q0), new Register("r1", d1, q1)],
+    Outputs = [q0.Name, q1.Name],
+    Reset = "rst",
+}).Code
 ```
 
 ## A test bench from the simulation
@@ -139,7 +194,8 @@ library: Circuits.GateNetwork, Circuits.Gate, Logic.HdlLanguage, Circuits.Wavefo
 expect: text "entity mux_tb"
 
 ```csharp
-GateNetwork mux = [new Gate("n", "NOT s", 1), new Gate("u", "a AND s", 2), new Gate("v", "b AND n", 2), new Gate("y", "u OR v", 1)];
+GateNetwork.Nets(out var a, out var b, out var s, out var n, out var u, out var w, out var y);
+GateNetwork mux = [new Gate(n, !s, 1.Nanoseconds()), new Gate(u, a & s, 2.Nanoseconds()), new Gate(w, b & n, 2.Nanoseconds()), new Gate(y, u | w, 1.Nanoseconds())];
 mux.ToTestBench(HdlLanguage.Vhdl, new() { ModuleName = "mux", Delays = true },
-    ("a", Waveform.Constant(true)), ("b", Waveform.Constant(true)), ("s", Waveform.Toggle(true, 10, 20))).Code
+    (a, Waveform.Constant(true)), (b, Waveform.Constant(true)), (s, Waveform.Toggle(true, 10.Nanoseconds(), 20.Nanoseconds()))).Code
 ```

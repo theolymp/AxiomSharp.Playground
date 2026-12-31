@@ -5,15 +5,20 @@ Resistors, capacitors, coils and amplifiers solved exactly.
 Two resistors split a source voltage, and every current and power comes out as an exact fraction.
 level: first
 tags: divider, DC, resistor, power
-library: Circuits.Circuit, Circuits.VoltageSource, Circuits.Resistor
+library: Circuits.Circuit, Circuits.CircuitNode, Circuits.Part
 expect: console "output 8 V"
 
 ```csharp
-Circuit divider = [new VoltageSource("U", "in", "0", 12), new Resistor("R1", "in", "out", 1000), new Resistor("R2", "out", "0", 2000)];
+Circuit.Nodes(out var vin, out var vout);
+var u = Part.VoltageSource(12);
+var r1 = Part.Resistor(1000);   // ohms
+var r2 = Part.Resistor(2000);
+// & puts parts in series, the chain reads like the drawing
+Circuit divider = [vin & u & Ground, vin & r1 & vout & r2 & Ground];
 var dc = divider.SolveDc();
-Console.WriteLine($"output {dc.Voltage("out")} V, source current {dc.Current("R1")} A");
-Console.WriteLine($"power of the source {dc.Power("U")} W");
-dc.Voltage("out")
+Console.WriteLine($"output {dc.Voltage(vout)} V, source current {dc.Current(r1)} A");
+Console.WriteLine($"power of the source {dc.Power(u)} W");
+dc.Voltage(vout)
 ```
 
 ## Divider with sliders
@@ -21,55 +26,96 @@ Drag the resistors and watch how the output voltage follows their ratio.
 level: first
 kinds: interactive plot
 tags: divider, resistor, slider
-library: Circuits.Circuit, Circuits.VoltageSource, Circuits.Resistor
+library: Circuits.Circuit, Circuits.CircuitNode, Circuits.Part
+expect: panel "supply, R1, R2"
+
+```csharp
+var supply = Knob("supply", 1, 24, 12, unit: "V", step: 1);
+var top = Knob("R1", 100, 10000, 1000, unit: "ohm", step: 100);
+var bottom = Knob("R2", 100, 10000, 2000, unit: "ohm", step: 100);
+Live([supply, top, bottom], v =>
+{
+    Circuit.Nodes(out var vin, out var vout);
+    var r1 = Part.Resistor(v.Exact(top));
+    Circuit divider = [vin & Part.VoltageSource(v.Exact(supply)) & Ground, vin & r1 & vout & Part.Resistor(v.Exact(bottom)) & Ground];
+    var dc = divider.SolveDc();
+    Console.WriteLine($"output {dc.Voltage(vout)} V at {dc.Current(r1)} A");
+    return LinePlot("output voltage over R2 (ohms)", 100, 10000, ("output", ohms => v[supply] * ohms / (ohms + v[top])), ("chosen", _ => v[supply] * v[bottom] / (v[top] + v[bottom])));
+})
+```
+
+## Parallel resistors
+Two resistors side by side share the current, the smaller one takes more.
+level: first
+kinds: interactive plot
+tags: parallel, current divider, resistor
+library: Circuits.Circuit, Circuits.CircuitNode, Circuits.Part
 expect: panel "R1, R2"
 
 ```csharp
-var top = Knob("R1", 100, 10000, 1000, unit: "ohm", step: 100);
-var bottom = Knob("R2", 100, 10000, 2000, unit: "ohm", step: 100);
-Live([top, bottom], v =>
+var left = Knob("R1", 1, 20, 6, unit: "ohm", step: 1);
+var right = Knob("R2", 1, 20, 3, unit: "ohm", step: 1);
+Live([left, right], v =>
 {
-    Circuit divider = [new VoltageSource("U", "in", "0", 12), new Resistor("R1", "in", "out", v.Exact(top)), new Resistor("R2", "out", "0", v.Exact(bottom))];
-    var dc = divider.SolveDc();
-    Console.WriteLine($"output {dc.Voltage("out")} V at {dc.Current("R1")} A");
-    return LinePlot("output voltage over R2 (ohms)", 100, 10000, ("output", ohms => 12 * ohms / (ohms + v[top])), ("chosen", _ => 12 * v[bottom] / (v[top] + v[bottom])));
+    Circuit.Nodes(out var vin);
+    var r1 = Part.Resistor(v.Exact(left));
+    var r2 = Part.Resistor(v.Exact(right));
+    // | puts parts in parallel
+    Circuit both = [vin & Part.VoltageSource(12) & Ground, vin & (r1 | r2) & Ground];
+    var dc = both.SolveDc();
+    Console.WriteLine($"through R1: {dc.Current(r1)} A, through R2: {dc.Current(r2)} A");
+    Console.WriteLine($"together like one resistor of {v.Exact(left) * v.Exact(right) / (v.Exact(left) + v.Exact(right))} ohms");
+    return StemPlot("current (A) through R1 and R2", ("current", [(1, 12 / v[left]), (2, 12 / v[right])]));
 })
 ```
 
 ## The source behind a divider
 A whole network seen from two terminals is one voltage source and one resistance.
 level: further
+kinds: interactive plot
 tags: thevenin, equivalent source, source resistance
-library: Circuits.Circuit, Circuits.VoltageSource, Circuits.Resistor
-expect: text "8 V behind 2000/3 ohms"
+library: Circuits.Circuit, Circuits.CircuitNode, Circuits.Part
+expect: panel "supply, R1, R2"
 
 ```csharp
-Circuit divider = [new VoltageSource("U", "in", "0", 12), new Resistor("R1", "in", "out", 1000), new Resistor("R2", "out", "0", 2000)];
-var source = divider.TheveninDc("out", "0");
-$"{source.Voltage} V behind {source.Impedance} ohms"
+var supply = Knob("supply", 1, 24, 12, unit: "V", step: 1);
+var top = Knob("R1", 100, 5000, 1000, unit: "ohm", step: 100);
+var bottom = Knob("R2", 100, 5000, 2000, unit: "ohm", step: 100);
+Live([supply, top, bottom], v =>
+{
+    Circuit.Nodes(out var vin, out var vout);
+    Circuit divider = [vin & Part.VoltageSource(v.Exact(supply)) & Ground, vin & Part.Resistor(v.Exact(top)) & vout & Part.Resistor(v.Exact(bottom)) & Ground];
+    var source = divider.TheveninDc(vout, Ground);
+    Console.WriteLine($"{source.Voltage} V behind {source.Impedance} ohms");
+    double volts = v[supply] * v[bottom] / (v[top] + v[bottom]), inner = v[top] * v[bottom] / (v[top] + v[bottom]);
+    return LinePlot("voltage at the output over the load (ohms)", 100, 20000, ("with a load", load => volts * load / (load + inner)), ("without a load", _ => volts));
+})
 ```
 
 ## A bridge in balance
-When the two sides of a Wheatstone bridge have the same ratio, no current flows across the middle.
+When the two sides of a Wheatstone bridge have the same ratio, no current flows across the middle: here at R4 = 2 R3.
 level: further
 kinds: interactive plot
 tags: wheatstone bridge, measurement, balance
-library: Circuits.Circuit, Circuits.VoltageSource, Circuits.Resistor
-expect: panel "R4"
+library: Circuits.Circuit, Circuits.CircuitNode, Circuits.Part
+expect: panel "R3, R4"
 
 ```csharp
+var third = Knob("R3", 50, 600, 150, unit: "ohm", step: 10);
 var across = Knob("R4", 100, 600, 150, unit: "ohm", step: 10);
-Live(across, v =>
+Live([third, across], v =>
 {
+    Circuit.Nodes(out var top, out var a, out var b);
+    var meter = Part.Resistor(50);
     Circuit bridge =
     [
-        new VoltageSource("U", "top", "0", 10),
-        new Resistor("R1", "top", "a", 100), new Resistor("R2", "a", "0", 200),
-        new Resistor("R3", "top", "b", 150), new Resistor("R4", "b", "0", v.Exact(across)),
-        new Resistor("M", "a", "b", 50),
+        top & Part.VoltageSource(10) & Ground,
+        top & Part.Resistor(100) & a & Part.Resistor(200) & Ground,
+        top & Part.Resistor(v.Exact(third)) & b & Part.Resistor(v.Exact(across)) & Ground,
+        a & meter & b,
     ];
-    Console.WriteLine($"current through the meter: {bridge.SolveDc().Current("M")} A");
-    return LinePlot("voltage of both sides over R4 (ohms)", 100, 600, ("right side without meter", ohms => 10 * ohms / (150 + ohms)), ("left side without meter", _ => 20.0 / 3), ("chosen", _ => 10 * v[across] / (150 + v[across])));
+    Console.WriteLine($"current through the meter: {bridge.SolveDc().Current(meter)} A");
+    return LinePlot("voltage of both sides over R4 (ohms)", 100, 600, ("right side without meter", ohms => 10 * ohms / (v[third] + ohms)), ("left side without meter", _ => 20.0 / 3), ("chosen", _ => 10 * v[across] / (v[third] + v[across])));
 })
 ```
 
@@ -77,14 +123,16 @@ Live(across, v =>
 The transfer function and the input impedance of an RC low-pass with letters instead of values.
 level: first
 tags: low-pass, transfer function, letters, RC
-library: Core.Expressions.Expression, Circuits.Circuit, Circuits.VoltageSource, Circuits.Resistor, Circuits.Capacitor, Control.ParametricTransferFunction
+library: Core.Expressions.Expression, Circuits.Circuit, Circuits.CircuitNode, Circuits.Part, Control.ParametricTransferFunction
 expect: console "input impedance"
 
 ```csharp
 var (u, r, c) = (Expression.Variable("U"), Expression.Variable("R"), Expression.Variable("C"));
-Circuit lowPass = [new VoltageSource("U", "in", "0", u), new Resistor("R", "in", "out", r), new Capacitor("C", "out", "0", c)];
-Console.WriteLine($"input impedance {lowPass.InputImpedance("U")}");
-lowPass.ParametricTransferFunction("U", "out")
+Circuit.Nodes(out var vin, out var vout);
+var supply = Part.VoltageSource(u);
+Circuit lowPass = [vin & supply & Ground, vin & Part.Resistor(r) & vout & Part.Capacitor(c) & Ground];
+Console.WriteLine($"input impedance {lowPass.InputImpedance(supply)}");
+lowPass.ParametricTransferFunction(supply, vout)
 ```
 
 ## RC filter with a slider
@@ -92,7 +140,7 @@ The Bode diagram of a low-pass moves with the resistor and the capacitor.
 level: first
 kinds: interactive plot
 tags: low-pass, bode, filter, cutoff
-library: Circuits.Circuit, Circuits.VoltageSource, Circuits.Resistor, Circuits.Capacitor, Control.TransferFunction
+library: Circuits.Circuit, Circuits.CircuitNode, Circuits.Part, Control.TransferFunction
 expect: panel "R, C"
 
 ```csharp
@@ -100,14 +148,48 @@ var resistance = Knob("R", 1, 100, 10, unit: "kohm", log: true, step: 1);
 var capacitance = Knob("C", 1, 1000, 100, unit: "nF", log: true, step: 1);
 Live([resistance, capacitance], v =>
 {
-    Circuit lowPass =
-    [
-        new VoltageSource("U", "in", "0", 1), new Resistor("R", "in", "out", v.Exact(resistance)),
-        new Capacitor("C", "out", "0", v.Exact(capacitance)),
-    ];
+    Circuit.Nodes(out var vin, out var vout);
+    var supply = Part.VoltageSource(1);
+    Circuit lowPass = [vin & supply & Ground, vin & Part.Resistor(v.Exact(resistance)) & vout & Part.Capacitor(v.Exact(capacitance)) & Ground];
     var corner = 1 / (v.Exact(resistance) * v.Exact(capacitance));
     Console.WriteLine($"corner at {corner.ToDouble():F0} rad/s ({corner.ToDouble() / (2 * Math.PI):F0} Hz)");
-    return BodePlot(lowPass.TransferFunction("U", "out"), 10, 1000000);
+    return BodePlot(lowPass.TransferFunction(supply, vout), 10, 1000000);
+})
+```
+
+## Two filter stages load each other
+Chaining two RC low-passes is not the product of the two; an amplifier in between decouples them.
+level: further
+kinds: interactive plot
+tags: loading, cascade, low-pass, op-amp, follower
+library: Circuits.Circuit, Circuits.CircuitNode, Circuits.Part, Control.TransferFunction
+expect: panel "R2, C2, follower"
+
+```csharp
+var resistor = Knob("R2", 0.25, 8, 1, unit: "ohm", log: true, step: 0.25);
+var capacitor = Knob("C2", 0.25, 8, 1, unit: "F", log: true, step: 0.25);
+var buffer = Switch("follower");
+Live([resistor, capacitor, buffer], v =>
+{
+    // one stage: series resistor, capacitor to ground
+    Circuit.Nodes(out var i, out var o);
+    Circuit first = [i & Part.Resistor(1) & o & Part.Capacitor(1) & Ground];
+    Circuit second = [i & Part.Resistor(v.Exact(resistor)) & o & Part.Capacitor(v.Exact(capacitor)) & Ground];
+
+    Circuit.Nodes(out var vin, out var vout);
+    var supply = Part.VoltageSource(1);
+    var s1 = Part.Block(first, i, o);
+    var s2 = Part.Block(second, i, o);
+    Circuit chain;
+    if (v.On(buffer))
+    {
+        var op = Part.IdealOpAmp();
+        chain = [vin & supply & Ground, vin & s1 & op.Plus, op.Minus & op.Out & s2.A, s2.B & vout];
+    }
+    else chain = [vin & supply & Ground, vin & s1 & s2 & vout];
+    var h = chain.TransferFunction(supply, vout);
+    Console.WriteLine($"H(s) = {h}");
+    return BodePlot(h, 0.01, 100);
 })
 ```
 
@@ -116,7 +198,7 @@ An amplifier stage with two resistors and two capacitors; with C1 = 2 C2 it is a
 level: further
 kinds: interactive plot
 tags: op-amp, sallen-key, butterworth, filter
-library: Circuits.Circuit, Circuits.VoltageSource, Circuits.Resistor, Circuits.Capacitor, Core.NumberSystems.Rational, Core.Expressions.Expression, Circuits.IdealOpAmp, Control.TransferFunction
+library: Circuits.Circuit, Circuits.CircuitNode, Circuits.Part, Core.NumberSystems.Rational, Core.Expressions.Expression, Control.TransferFunction
 expect: panel "C1, C2"
 
 ```csharp
@@ -124,13 +206,17 @@ var first = Knob("C1", 0.25, 4, 2, unit: "F", step: 0.25);
 var second = Knob("C2", 0.25, 4, 1, unit: "F", step: 0.25);
 Live([first, second], v =>
 {
+    Circuit.Nodes(out var vin, out var mid, out var vout);
+    var supply = Part.VoltageSource(1);
+    var op = Part.IdealOpAmp();
     Circuit sallenKey =
     [
-        new VoltageSource("U", "in", "0", 1), new Resistor("R1", "in", "a", 1), new Resistor("R2", "a", "b", 1),
-        new Capacitor("C1", "a", "out", v.Exact(first)), new Capacitor("C2", "b", "0", v.Exact(second)),
-        new IdealOpAmp("A", "b", "out", "out"),
+        vin & supply & Ground,
+        vin & Part.Resistor(1) & mid & Part.Resistor(1) & op.Plus & Part.Capacitor(v.Exact(second)) & Ground,
+        mid & Part.Capacitor(v.Exact(first)) & vout,
+        op.Minus & op.Out & vout,
     ];
-    var h = sallenKey.TransferFunction("U", "out");
+    var h = sallenKey.TransferFunction(supply, vout);
     var q = Expression.Sqrt(v.Exact(first) / v.Exact(second)) / 2;
     Console.WriteLine($"H(s) = {h}");
     Console.WriteLine($"Q = {q.Simplify()}, Butterworth at C1 = 2 C2");
@@ -143,7 +229,7 @@ A small resistance makes the peak of an RLC circuit high and narrow.
 level: further
 kinds: interactive plot
 tags: resonance, RLC, quality factor, peak
-library: Circuits.Circuit, Circuits.VoltageSource, Circuits.Resistor, Circuits.Inductor, Circuits.Capacitor, Control.TransferFunction
+library: Circuits.Circuit, Circuits.CircuitNode, Circuits.Part, Control.TransferFunction
 expect: panel "R, L, C"
 
 ```csharp
@@ -153,58 +239,132 @@ var capacitance = Knob("C", 0.2, 4, 1, unit: "F", step: 0.1);
 Live([resistance, inductance, capacitance], v =>
 {
     var (r, l, c) = (v.Exact(resistance), v.Exact(inductance), v.Exact(capacitance));
-    Circuit series =
-    [
-        new VoltageSource("U", "in", "0", 1), new Resistor("R", "in", "a", r),
-        new Inductor("L", "a", "out", l), new Capacitor("C", "out", "0", c),
-    ];
+    Circuit.Nodes(out var vin, out var vout);
+    var supply = Part.VoltageSource(1);
+    Circuit series = [vin & supply & Ground, vin & Part.Resistor(r) & Part.Inductor(l) & vout & Part.Capacitor(c) & Ground];
     Console.WriteLine($"resonance at {Expression.Sqrt(1 / (l * c)).Simplify()} rad/s, gain there {(Expression.Sqrt(l / c) / r).Simplify()}");
-    return BodePlot(series.TransferFunction("U", "out"), 0.1, 10);
+    return BodePlot(series.TransferFunction(supply, vout), 0.1, 10);
 })
 ```
 
 ## Power in a coil
 A resistor and a coil on an alternating source take real power and reactive power.
 level: further
+kinds: interactive plot
 tags: AC, phasor, impedance, reactive power
-library: Circuits.Circuit, Circuits.VoltageSource, Circuits.Resistor, Circuits.Inductor, Circuits.AmplitudeScale
-expect: console "real power 6 W, reactive power 8 var"
+library: Circuits.Circuit, Circuits.CircuitNode, Circuits.Part, Circuits.AmplitudeScale
+expect: panel "R, L, frequency"
 
 ```csharp
-Circuit coil = [new VoltageSource("U", "in", "0", 10), new Resistor("R", "in", "a", 3), new Inductor("L", "a", "0", 4)];
-var ac = coil.SolveAc(1, AmplitudeScale.Peak);
-Console.WriteLine($"current {ac.Current("R")} A, real power {ac.ActivePower("R")} W, reactive power {ac.ReactivePower("L")} var");
-ac.InputImpedance("U")
+var resistance = Knob("R", 1, 10, 3, unit: "ohm", step: 1);
+var reactance = Knob("L", 1, 10, 4, unit: "H", step: 1);
+var frequency = Knob("frequency", 0.25, 3, 1, unit: "rad/s", step: 0.25);
+Live([resistance, reactance, frequency], v =>
+{
+    Circuit.Nodes(out var vin, out var a);
+    var supply = Part.VoltageSource(10);
+    var r = Part.Resistor(v.Exact(resistance));
+    var l = Part.Inductor(v.Exact(reactance));
+    Circuit coil = [vin & supply & Ground, vin & r & a & l & Ground];
+    var ac = coil.SolveAc(v.Exact(frequency), AmplitudeScale.Peak);
+    Console.WriteLine($"current {ac.Current(r)} A, real power {ac.ActivePower(r)} W, reactive power {ac.ReactivePower(l)} var");
+    var (ohms, henry) = (v[resistance], v[reactance]);
+    return LinePlot("power over the frequency (rad/s), 10 V peak", 0.25, 3,
+        ("real (W)", w => 50 * ohms / (ohms * ohms + w * w * henry * henry)),
+        ("reactive (var)", w => 50 * w * henry / (ohms * ohms + w * w * henry * henry)));
+})
+```
+
+## A transformer by its windings
+An ideal transformer turns the voltage down and the current up by the same ratio.
+level: further
+kinds: interactive plot
+tags: transformer, windings, matching
+library: Circuits.Circuit, Circuits.CircuitNode, Circuits.Part
+expect: panel "ratio, load"
+
+```csharp
+var turns = Knob("ratio", 1, 10, 2, step: 1);
+var load = Knob("load", 1, 20, 2, unit: "ohm", step: 1);
+Live([turns, load], v =>
+{
+    Circuit.Nodes(out var vin, out var vout);
+    var supply = Part.VoltageSource(8);
+    var tr = Part.IdealTransformer(v.Exact(turns));
+    Circuit circuit = [vin & supply & Ground, vin & tr.Primary & Ground, vout & tr.Secondary & Ground, vout & Part.Resistor(v.Exact(load)) & Ground];
+    var dc = circuit.SolveDc();
+    var n = v.Exact(turns);
+    Console.WriteLine($"output {dc.Voltage(vout)} V");
+    Console.WriteLine($"the source sees {n * n * v.Exact(load)} ohms and delivers {(-1 * dc.Current(supply)).Simplify()} A");
+    return LinePlot("power in the load (W) over the ratio", 1, 10, ("power", r => 64 / (r * r * v[load])), ("chosen", _ => 64 / (v[turns] * v[turns] * v[load])));
+})
 ```
 
 ## Tee network as a two-port
 A tee of three resistors is described by a matrix, and two tees in a row by the product.
 level: advanced
 tags: two-port, impedance parameters, cascade, matrix
-library: Circuits.Circuit, Circuits.Resistor, Circuits.TwoPort
+library: Circuits.Circuit, Circuits.CircuitNode, Circuits.Part, Circuits.TwoPort
 expect: console "[[3, 11], [1, 4]]"
 
 ```csharp
-Circuit tee = [new Resistor("R1", "a", "m", 1), new Resistor("R2", "b", "m", 2), new Resistor("R3", "m", "0", 3)];
-var two = tee.TwoPort(("a", "0"), ("b", "0"));
+Circuit.Nodes(out var a, out var b, out var m);
+Circuit tee = [a & Part.Resistor(1) & m & Part.Resistor(2) & b, m & Part.Resistor(3) & Ground];
+var two = tee.TwoPort((a, Ground), (b, Ground));
 Console.WriteLine($"chain matrix of two in a row: {two.Cascade(two).Abcd().Values}");
 two.Z().Values
+```
+
+## The same stage twice
+A circuit becomes a part of another one; nodes and parts inside each copy are read by object.
+level: advanced
+kinds: interactive plot
+tags: block, subcircuit, cascade, op-amp, transfer function
+library: Circuits.Circuit, Circuits.CircuitNode, Circuits.Part, Core.NumberSystems.Rational, Control.TransferFunction
+expect: panel "R, C"
+
+```csharp
+var resistance = Knob("R", 0.5, 4, 1, unit: "ohm", step: 0.5);
+var capacitance = Knob("C", 0.5, 4, 2, unit: "F", step: 0.5);
+Live([resistance, capacitance], v =>
+{
+    // one second-order stage, built around an amplifier as a follower
+    Circuit.Nodes(out var i, out var mid, out var o);
+    var op = Part.IdealOpAmp();
+    var r1 = Part.Resistor(v.Exact(resistance));
+    Circuit stage =
+    [
+        i & r1 & mid & Part.Resistor(v.Exact(resistance)) & op.Plus & Part.Capacitor(new Rational(1, 2)) & Ground,
+        mid & Part.Capacitor(v.Exact(capacitance)) & o,
+        op.Minus & op.Out & o,
+    ];
+
+    Circuit.Nodes(out var vin, out var vout);
+    var supply = Part.VoltageSource(1);
+    var s1 = Part.Block(stage, i, o);
+    var s2 = Part.Block(stage, i, o);
+    Circuit filter = [vin & supply & Ground, vin & s1 & s2 & vout];
+    Console.WriteLine($"after the first copy: {filter.TransferFunction(supply, s1.B)}");
+    Console.WriteLine($"voltage across r1 of the second copy at DC: {filter.SolveDc().Voltage(s2[r1])}");
+    return BodePlot(filter.TransferFunction(supply, vout), 0.05, 20);
+})
 ```
 
 ## State space of a resonant circuit
 The differential equations of a series RLC circuit written as three matrices.
 level: advanced
 tags: state space, RLC, matrices
-library: Circuits.Circuit, Circuits.VoltageSource, Circuits.Resistor, Circuits.Inductor, Circuits.Capacitor, Core.NumberSystems.Rational
+library: Circuits.Circuit, Circuits.CircuitNode, Circuits.Part, Core.NumberSystems.Rational
 expect: console "B = [[0], [1]]"
 
 ```csharp
+Circuit.Nodes(out var vin, out var vout);
 Circuit series =
 [
-    new VoltageSource("U", "in", "0", 1), new Resistor("R", "in", "a", 2),
-    new Inductor("L", "a", "out", 1), new Capacitor("C", "out", "0", new Rational(1, 5)),
+    vin & Part.VoltageSource(1) & Ground,
+    vin & Part.Resistor(2) & Part.Inductor(1) & vout & Part.Capacitor(new Rational(1, 5)) & Ground,
 ];
-var model = series.ToStateSpace(voltages: ["out"]);
+var model = series.ToStateSpace(voltages: [vout]);
 Console.WriteLine($"B = {model.Model.B}, C = {model.Model.C}");
 model.Model.A
 ```
@@ -213,11 +373,13 @@ model.Model.A
 The same circuit written as a SPICE netlist with exact part values.
 level: further
 tags: SPICE, netlist, export
-library: Circuits.Circuit, Circuits.VoltageSource, Circuits.Resistor, Circuits.Capacitor, Core.NumberSystems.Rational
-expect: text "R1 in out 1500"
+library: Core.NumberSystems.Rational, Circuits.Circuit, Circuits.CircuitNode, Circuits.Part
+expect: text "R1 vin vout 1500"
 
 ```csharp
-Circuit lowPass = [new VoltageSource("V1", "in", "0", 5), new Resistor("R1", "in", "out", 1500), new Capacitor("C1", "out", "0", new Rational(1, 1000000))];
+Circuit.Nodes(out var vin, out var vout);
+Circuit lowPass = [vin & Part.VoltageSource(5) & Ground, vin & Part.Resistor(1500) & vout & Part.Capacitor(new Rational(1, 1_000_000)) & Ground];
+// 1.5 kilo-ohm and 1 microfarad
 lowPass.ToSpice(new() { Analyses = [".ac dec 10 1 100k"] }).Code
 ```
 
@@ -225,10 +387,12 @@ lowPass.ToSpice(new() { Analyses = [".ac dec 10 1 100k"] }).Code
 The exact transfer function of a low-pass becomes a Verilog-A block.
 level: advanced
 tags: verilog-a, export, transfer function
-library: Circuits.Circuit, Circuits.VoltageSource, Circuits.Resistor, Circuits.Capacitor, Core.NumberSystems.Rational, Control.TransferFunction
+library: Core.NumberSystems.Rational, Circuits.Circuit, Circuits.CircuitNode, Circuits.Part, Control.TransferFunction
 expect: text "laplace_nd"
 
 ```csharp
-Circuit lowPass = [new VoltageSource("V1", "in", "0", 5), new Resistor("R1", "in", "out", 1500), new Capacitor("C1", "out", "0", new Rational(1, 1000000))];
-lowPass.TransferFunction("V1", "out").ToVerilogA("lowpass")
+Circuit.Nodes(out var vin, out var vout);
+var supply = Part.VoltageSource(5);
+Circuit lowPass = [vin & supply & Ground, vin & Part.Resistor(1500) & vout & Part.Capacitor(new Rational(1, 1_000_000)) & Ground];
+lowPass.TransferFunction(supply, vout).ToVerilogA("lowpass")
 ```

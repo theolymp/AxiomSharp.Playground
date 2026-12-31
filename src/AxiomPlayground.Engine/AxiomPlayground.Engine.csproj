@@ -46,5 +46,6 @@
     <PackageReference Include="AxiomSharp.Topology" />
     <PackageReference Include="AxiomSharp.Visualization" />
     <PackageReference Include="AxiomSharp.Sets" />
+    <PackageReference Include="AxiomSharp.Finance" />
   </ItemGroup>
 </Project>
