@@ -7,7 +7,11 @@
         }
     </ul>
 }
-@if (Picture.Live is not null)
+@if (Picture.Motion is not null)
+{
+    <AnimationView Motion="Picture.Motion" Still="@Picture.Svg" />
+}
+else if (Picture.Live is not null)
 {
     <InteractivePlot @key="Picture.Live" Plot="Picture.Live" />
 }

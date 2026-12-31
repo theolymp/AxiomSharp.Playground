@@ -151,6 +151,11 @@ the frame time, nothing is summed up.
   only places and curve values change.
 * At most 3601 frames, 500 shapes and 600000 numbers a run. With `Live(controls, v => Animate(...))` a control computes the
   whole run again.
+* The page plays it on a canvas: play and pause, one frame back and forward, a time slider, speed 1/8 to 4 and loop; on the
+  focused animation Space, the arrow keys and Home/End do the same. Places are interpolated between frames, so a slow device
+  drops frames and never slows the motion. It starts paused when the system asks for reduced motion or a page has several
+  animations; only one plays at a time. A knob computes a new run and keeps the current time; the previous run stays visible,
+  pale, while the knob is held. Printing shows a still picture.
 
 ## Plots and pictures
 
@@ -224,6 +229,7 @@ Chromium: the equaliser example plays and follows its knob, and `Analyze(piano)`
 `PLAYWRIGHT=<path of playwright-core> node tools/check-examples.js http://127.0.0.1:8000/` opens every example of the
 catalogue, runs its cells and lists errors, missing results and pages that scroll sideways; a part of a title as the
 second argument limits it. `tools/check-layout.js` takes the same address and checks the layout of the tabs.
+`tools/check-animation.js` takes the address and a folder for screenshots and checks the player of animations.
 
 ### Loading and caching
 

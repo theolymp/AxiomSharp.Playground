@@ -106,6 +106,20 @@ details summary { cursor: pointer; color: var(--accent); }
 /* the drawing is 640 units wide and scales down on a phone, so its text has to grow */
 @media (max-width: 600px) { .plot-tick, .plot-legend { font-size: 17px; } .plot-title { font-size: 18px; } }
 .picture .plot-svg { display: block; width: 100%; max-width: 42rem; }
+/* animations: the player on screen, the still picture on paper */
+.anim { max-width: 42rem; }
+.anim-title { margin: .2rem 0; font-weight: 600; }
+.anim canvas { display: block; width: 100%; background: var(--plot-frame); border: 1px solid var(--line); border-radius: .4rem; }
+.anim-curves figure { margin: .4rem 0 0; }
+.anim-curves figcaption { color: var(--muted); font-size: .85rem; }
+.anim-bar { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; margin-top: .4rem; }
+.anim-bar .btn { min-width: 2.4rem; }
+.anim-scrubber { flex: 1 1 8rem; min-width: 0; accent-color: var(--accent); }
+.anim-time { min-width: 4.5rem; text-align: right; font-variant-numeric: tabular-nums; }
+.anim-speed { font: inherit; font-size: .85rem; padding: .2rem; border: 1px solid var(--line); border-radius: .4rem; background: var(--panel); color: var(--ink); }
+.anim-loop { display: inline-flex; align-items: center; gap: .25rem; font-size: .85rem; }
+.anim-still { display: none; }
+@media print { .anim-host { display: none; } .anim-still { display: block; } }
 .field-mark { stroke: var(--muted); stroke-width: 1.2; fill: none; }
 .graph-svg { display: block; width: 100%; max-width: 36rem; }
 .graph-edge { stroke: var(--plot-axis); stroke-width: 1.5; fill: none; }

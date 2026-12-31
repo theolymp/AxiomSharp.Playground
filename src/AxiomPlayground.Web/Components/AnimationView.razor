@@ -1,0 +1,29 @@
+@using AxiomPlayground.Engine
+@implements IAsyncDisposable
+@inject IJSRuntime Js
+
+@* the still picture stays for print; the player takes its place on screen *@
+<div class="anim-host" @ref="_host"></div>
+<div class="picture anim-still">@((MarkupString)Still)</div>
+
+@code {
+    [Parameter, EditorRequired] public Motion Motion { get; set; } = default!;
+    [Parameter, EditorRequired] public string Still { get; set; } = "";
+
+    private ElementReference _host;
+    private Motion? _shown;
+    private bool _mounted;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (ReferenceEquals(_shown, Motion)) return;
+        _shown = Motion;
+        await Js.InvokeVoidAsync(_mounted ? "axiomAnimation.update" : "axiomAnimation.mount", _host, Motion);
+        _mounted = true;
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (_mounted) await Js.InvokeVoidAsync("axiomAnimation.dispose", _host);
+    }
+}
