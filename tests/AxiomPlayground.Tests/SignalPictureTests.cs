@@ -99,4 +99,19 @@ public class SignalPictureTests
         for (int y = 0; y < height; y++) Array.Copy(rows.GetBuffer(), y * (width + 1) + 1, pixels, y * width, width);
         return (width, height, pixels);
     }
+
+    [Theory]
+    [InlineData(-6, -2)] // only negative values once gave an empty picture
+    [InlineData(-3, 5)]
+    [InlineData(2, 7)]
+    public void StemsShowEveryValueInsideThePicture(double a, double b)
+    {
+        var svg = SignalPictures.Stems("levels", [("s", [(1, a), (2, b)])]).Svg;
+        var stems = System.Text.RegularExpressions.Regex.Matches(svg, "<line x1=\"([\\d.-]+)\" y1=\"([\\d.-]+)\" x2=\"[\\d.-]+\" y2=\"([\\d.-]+)\" style=\"stroke:[^\"]*\" stroke-width=\"3\"");
+        Assert.Equal(2, stems.Count);
+        double Y(int stem, int end) => double.Parse(stems[stem].Groups[end].Value, System.Globalization.CultureInfo.InvariantCulture);
+        Assert.All([Y(0, 2), Y(0, 3), Y(1, 2), Y(1, 3)], y => Assert.InRange(y, 0, 260)); // the picture is 260 high
+        // up is a smaller y; the lengths have the ratio of the values
+        Assert.Equal(a / b, (Y(0, 2) - Y(0, 3)) / (Y(1, 2) - Y(1, 3)), 0.02);
+    }
 }

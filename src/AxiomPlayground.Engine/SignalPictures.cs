@@ -299,13 +299,16 @@ internal static class SignalPictures
         var all = series.SelectMany(s => s.Points).ToList();
         if (all.Count == 0) throw new ArgumentException("There is nothing to draw.");
         if (all.Any(p => !double.IsFinite(p.X) || !double.IsFinite(p.Y))) throw new PlainMessageException("The points must be finite numbers.");
-        double from = Math.Min(0, all.Min(p => p.X)), to = all.Max(p => p.X) * 1.05, top = all.Max(p => p.Y) * 1.15;
+        // the x axis starts at 0 unless that would leave most of the picture empty; the stems always stand on y = 0
+        double first = all.Min(p => p.X), last = all.Max(p => p.X), width = last - first;
+        double from = width > 0 && first > width ? first - width * 0.05 : Math.Min(0, first), to = last + (last - from) * 0.05;
         if (!(to > from)) to = from + 1;
-        if (!(top > 0)) top = 1;
+        double bottom = Math.Min(0, all.Min(p => p.Y)) * 1.15, top = Math.Max(0, all.Max(p => p.Y)) * 1.15;
+        if (!(top > bottom)) top = 1;
 
         // empty curves give the legend and the colours, the lines themselves are drawn on top
         var legend = series.Select(s => new Curve(s.Label, _ => double.NaN)).ToList();
-        return new(SvgPlot.Render(legend, from, to, height: 260, samples: 1, yRange: (0, top), title: title,
+        return new(SvgPlot.Render(legend, from, to, height: 260, samples: 1, yRange: (bottom, top), title: title,
             overlay: (svg, sx, sy) =>
             {
                 for (int k = 0; k < series.Count; k++)
