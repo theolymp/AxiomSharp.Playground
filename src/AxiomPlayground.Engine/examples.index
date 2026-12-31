@@ -617,6 +617,14 @@ tags: integral, Riemann sum, area, limit
 library: Core.NumberSystems.Rational
 expect: panel "n, height at"
 mode: nb
+## Where may the pole lie?
+An integral with a letter for the pole says for which values its formula holds.
+level: further
+kinds: interactive plot
+tags: definite integral, pole, condition, logarithm
+library: Calculus.DefiniteIntegral, Core.Expressions.Var
+expect: panel "from, to"
+mode: nb
 @ mathematics/variations
 # Calculus of variations
 Which curve makes a quantity as small as possible.
@@ -851,6 +859,30 @@ level: advanced
 tags: poisson equation, partial differential equation, disk
 library: Core.Expressions.Expression, Calculus.BoundaryValueProblems
 expect: math "ot \sin \theta = r^{2} + r \cdot \sin \theta - 1"
+mode: nb
+## Two species competing
+Each species slows the other down: find where both can rest, and whether they can live together.
+level: further
+kinds: interactive plot
+tags: dynamical system, fixed points, competition, biology
+library: Dynamics.DynamicalSystem
+expect: panel "second harms first"
+mode: nb
+## How much friction stops the swinging
+A damped spring: with little friction it spirals into rest, with much it creeps there.
+level: further
+kinds: interactive plot
+tags: dynamical system, damping, focus, node, oscillator
+library: Dynamics.DynamicalSystem
+expect: panel "friction, stiffness"
+mode: nb
+## When rest turns into a cycle
+As the growth passes zero the resting point stops attracting and a circle takes over.
+level: further
+kinds: interactive plot
+tags: dynamical system, limit cycle, bifurcation, stability
+library: Dynamics.DynamicalSystem
+expect: panel "growth, turning"
 mode: nb
 @ mathematics/field-equations
 # Equations in space and time
@@ -2663,6 +2695,14 @@ level: further
 tags: empirical formula, analysis, molar mass, glucose
 library: Chemistry.Stoichiometry
 expect: console "C6H12O6"
+mode: nb
+## Weighing in the gases
+Two gases are weighed in grams: see which one runs out and what is on the scales afterwards.
+level: first
+kinds: interactive plot
+tags: stoichiometry, limiting reactant, grams, molar mass
+library: Chemistry.Reaction
+expect: panel "hydrogen"
 mode: nb
 @ chemistry/equilibrium
 # Equilibrium, acids and solubility

@@ -578,3 +578,27 @@ Live([bars, side], v =>
     }));
 })
 ```
+
+## Where may the pole lie?
+An integral with a letter for the pole says for which values its formula holds.
+level: further
+kinds: interactive plot
+tags: definite integral, pole, condition, logarithm
+library: Calculus.DefiniteIntegral, Core.Expressions.Var
+expect: panel "from, to"
+
+```csharp
+var lowerEnd = Knob("from", -2, 0, 0, step: 1);
+var upperEnd = Knob("to", 1, 4, 1, step: 1);
+Live([lowerEnd, upperEnd], v =>
+{
+    var moving = Var.New();
+    var singular = Var.New();
+    int from = v.Whole(lowerEnd), to = v.Whole(upperEnd);
+    var integral = new DefiniteIntegral(1 / (moving - singular), moving, from, to);
+    Console.WriteLine($"value: {integral.Compute()}");
+    Console.WriteLine($"needed: {integral.Continuity().Requirements[0].Condition}");
+    return LinePlot("integral over position of the pole", from - 2, to + 2,
+        ("integral", p => p > from && p < to ? double.NaN : Math.Log(Math.Abs(to - p)) - Math.Log(Math.Abs(from - p))));
+})
+```

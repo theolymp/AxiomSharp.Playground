@@ -61,3 +61,28 @@ Console.WriteLine($"simplest formula {found.Formula}");
 // the molar mass, measured separately, tells how many of these units make a molecule
 Console.WriteLine($"with 180 g/mol it is {found.Molecular(180.GramsPerMole())}");
 ```
+
+## Weighing in the gases
+Two gases are weighed in grams: see which one runs out and what is on the scales afterwards.
+level: first
+kinds: interactive plot
+tags: stoichiometry, limiting reactant, grams, molar mass
+library: Chemistry.Reaction
+expect: panel "hydrogen"
+
+```csharp
+var hydrogenGrams = Knob("hydrogen", 1, 10, 4, unit: "g", step: 1);
+var oxygenGrams = Knob("oxygen", 4, 64, 16, unit: "g", step: 4);
+Live([hydrogenGrams, oxygenGrams], v =>
+{
+    var burning = Reaction.Parse("H2 + O2 -> H2O");
+    var run = burning.React(("H2", v.Whole(hydrogenGrams).Grams()), ("O2", v.Whole(oxygenGrams).Grams()));
+    double Grams(string name) => run.Mass(name).Value.EvaluateDouble() * 1000;
+    Console.WriteLine($"used up first: {string.Join(" and ", run.Limiting)}");
+    Console.WriteLine($"left over: hydrogen {Grams("H2"):0.00} g, oxygen {Grams("O2"):0.00} g");
+    Console.WriteLine($"water: {Grams("H2O"):0.00} g");
+    return StemPlot("grams", ["hydrogen", "oxygen", "water"],
+        ("weighed in", [(0.9, v.Whole(hydrogenGrams)), (1.9, v.Whole(oxygenGrams))]),
+        ("afterwards", [(1.1, Grams("H2")), (2.1, Grams("O2")), (3, Grams("H2O"))]));
+})
+```

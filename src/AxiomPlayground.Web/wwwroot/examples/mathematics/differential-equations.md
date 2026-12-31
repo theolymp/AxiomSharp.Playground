@@ -152,3 +152,71 @@ var theta = Expression.Variable("θ");
 var u = BoundaryValueProblems.PoissonDisk(4, Sin(theta), theta, r, 1, terms: 3);
 u.PartialSum
 ```
+
+## Two species competing
+Each species slows the other down: find where both can rest, and whether they can live together.
+level: further
+kinds: interactive plot
+tags: dynamical system, fixed points, competition, biology
+library: Dynamics.DynamicalSystem
+expect: panel "second harms first"
+
+```csharp
+var onFirst = Knob("second harms first", 0.5, 2.5, 2, step: 0.5);
+var onSecond = Knob("first harms second", 0.25, 1.5, 1, step: 0.25);
+Live([onFirst, onSecond], v =>
+{
+    var harmFirst = v.Exact(onFirst);
+    var harmSecond = v.Exact(onSecond);
+    var species = new DynamicalSystem((x, x * (3 - x - harmFirst * y)), (y, y * (2 - harmSecond * x - y)));
+    foreach (var rest in species.FixedPoints().Points) Console.WriteLine(rest);
+    return PhasePlot(x * (3 - x - harmFirst * y), y * (2 - harmSecond * x - y),
+        [(0.2, 0.5), (0.5, 0.2), (3.5, 2.5), (2, 3)], 0, 4, 0, 3);
+})
+```
+
+## How much friction stops the swinging
+A damped spring: with little friction it spirals into rest, with much it creeps there.
+level: further
+kinds: interactive plot
+tags: dynamical system, damping, focus, node, oscillator
+library: Dynamics.DynamicalSystem
+expect: panel "friction, stiffness"
+
+```csharp
+var friction = Knob("friction", 0, 5, 1, step: 0.5);
+var stiffness = Knob("stiffness", 1, 4, 1, step: 1);
+Live([friction, stiffness], v =>
+{
+    var push = -v.Exact(stiffness) * x - v.Exact(friction) * y;
+    var rest = new DynamicalSystem((x, y), (y, push)).FixedPoints().Points[0];
+    Console.WriteLine($"at rest: {rest.Shape}, {rest.Stability}");
+    Console.WriteLine($"eigenvalues: {string.Join(" and ", rest.Eigenvalues)}");
+    return PhasePlot(y, push, [(-3, 0), (3, 0)], -4, 4, -4, 4);
+})
+```
+
+## When rest turns into a cycle
+As the growth passes zero the resting point stops attracting and a circle takes over.
+level: further
+kinds: interactive plot
+tags: dynamical system, limit cycle, bifurcation, stability
+library: Dynamics.DynamicalSystem
+expect: panel "growth, turning"
+
+```csharp
+var growth = Knob("growth", -1, 2, 1, step: 0.25);
+var turning = Knob("turning", 0.5, 3, 1, step: 0.5);
+Live([growth, turning], v =>
+{
+    var rate = v.Exact(growth);
+    var spin = v.Exact(turning);
+    var square = x * x + y * y;
+    var right = rate * x - spin * y - x * square;
+    var up = spin * x + rate * y - y * square;
+    var origin = new DynamicalSystem((x, right), (y, up)).At((x, 0), (y, 0));
+    Console.WriteLine($"the origin: {origin.Shape}, {origin.Stability}");
+    Console.WriteLine(rate > 0 ? $"circle of radius {Math.Sqrt(rate.ToDouble()):0.###}" : "no circle");
+    return PhasePlot(right, up, [(0.1, 0), (2, 1.5), (-2, -1.5)], -2.5, 2.5, -2, 2);
+})
+```
