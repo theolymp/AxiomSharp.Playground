@@ -2044,6 +2044,14 @@ tags: chaos, deterministic chaos, double pendulum, animation
 library: Physics.Mechanics, Physics.PointMass, Physics.MechanicalSystem
 expect: console "starts"
 mode: nb
+## Coupled pendulums and their beat
+The swing wanders from one pendulum to the other and back; the simulation is set against the exact normal modes.
+level: further
+kinds: interactive plot
+tags: coupled pendulums, beat, normal modes, animation, spring
+library: Physics.Mechanics, Physics.MechanicalSystem, Core.Expressions.Var
+expect: panel "coupling"
+mode: nb
 @ physics/waves-and-heat
 # Waves, light and heat
 Laws of optics, sound and gases with exact numbers.

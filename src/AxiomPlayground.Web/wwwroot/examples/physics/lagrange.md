@@ -280,3 +280,38 @@ Animate(runs, 12, all => [.. all.SelectMany((q, i) =>
 })], framesPerSecond: 30)
 ```
 
+## Coupled pendulums and their beat
+The swing wanders from one pendulum to the other and back; the simulation is set against the exact normal modes.
+level: further
+kinds: interactive plot
+tags: coupled pendulums, beat, normal modes, animation, spring
+library: Physics.Mechanics, Physics.MechanicalSystem, Core.Expressions.Var
+expect: panel "coupling"
+
+```csharp
+// two pendulums of 1 m with small swings (the sine of an angle is taken as the angle), joined by a weak spring
+var coupling = Var.New();
+var pair = Mechanics.Lagrangian(["a", "b"], (q, v) => (v[0] * v[0] + v[1] * v[1]) / 2
+    - (10 * (q[0] * q[0] + q[1] * q[1]) + coupling * (q[1] - q[0]) * (q[1] - q[0])) / 2);
+var strength = Knob("coupling", 0.5, 4, 1.5, step: 0.5);
+Live(strength, v =>
+{
+    // the two normal modes: both angles together, and against each other
+    double together = Math.Sqrt(10), against = Math.Sqrt(10 + 2 * v[strength]);
+    Console.WriteLine($"the swing returns to the left pendulum after {2 * Math.PI / (against - together):F1} s");
+    var run = pair.Simulate(1.0 / 240, coupling.Is(v[strength])).Start([0.4, 0.0], [0.0, 0.0]);
+    return Animate(run, 20, q =>
+    {
+        // the start is half of each mode, so the exact motion is the sum of two cosines
+        double exact = 0.2 * (Math.Cos(together * run.Time) + Math.Cos(against * run.Time));
+        ScenePoint first = (-0.6, 0), second = (0.6, 0);
+        var left = Mass((first.X + Math.Sin(q[0]), -Math.Cos(q[0])), 0.09, Ink.Blue);
+        var right = Mass((second.X + Math.Sin(q[1]), -Math.Cos(q[1])), 0.09, Ink.Green);
+        // pale orange: where the exact solution puts the left pendulum
+        var ghost = Mass((first.X + Math.Sin(exact), -Math.Cos(exact)), 0.12, Ink.Orange, pale: true);
+        return [Rod((-1.2, 0), (1.2, 0)), Rod(first, left), Rod(second, right), Spring(left, right), ghost, left, right,
+                Curve("left angle", q[0], Ink.Blue), Curve("right angle", q[1], Ink.Green),
+                Curve("simulation minus exact, left", q[0] - exact)];
+    });
+})
+```
