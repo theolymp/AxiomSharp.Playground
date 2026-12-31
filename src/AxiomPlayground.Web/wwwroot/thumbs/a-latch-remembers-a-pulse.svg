@@ -1,18 +1,24 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 733.5 228" width="733.5" height="228" font-family="sans-serif" font-size="12" fill="currentColor"><style>:root{--f:#ffffff;--g:#dde8e5;--a:#5b7478;--i:#10292e;--c:#0e3b43}svg{color:var(--i)}@media(prefers-color-scheme:dark){:root{--f:#0e333b;--g:#1c454e;--a:#9dbbbb;--i:#e9f1ef;--c:#f0a202;--s0:#6cb4f0;--s1:#fb923c;--s2:#4ade80;--s3:#c99bff;--s4:#fbbf24;--s5:#2dd4bf}[stroke='#0072B2']{stroke:#56b4e9}[stroke='#D55E00']{stroke:#ff8a3d}[stroke='#009E73']{stroke:#2fd3a5}}.plot-frame{fill:var(--f);stroke:var(--a)}.plot-grid{stroke:var(--g)}.plot-axis{stroke:var(--a);stroke-width:2}.plot-tick,.plot-legend,.plot-title{display:none}.field-mark{stroke:var(--a);stroke-width:2;fill:none}.graph-edge{stroke:var(--a);stroke-width:2;fill:none}.graph-head{fill:var(--a)}.graph-edge.hi{stroke:var(--c);stroke-width:5}.graph-head.hi{fill:var(--c)}.graph-node{fill:var(--f);stroke:var(--c);stroke-width:2}.spectro-dark{display:none}@media(prefers-color-scheme:dark){.spectro-light{display:none}.spectro-dark{display:inline}}.face{stroke:var(--f);stroke-width:.5}.graph-label{fill:var(--i);font:600 18px system-ui}.graph-weight{fill:var(--i);font:16px system-ui}svg[preserveAspectRatio=none] :is(path,line){vector-effect:non-scaling-stroke}svg[preserveAspectRatio=none] path[stroke-width='2']{stroke-width:2.6px}</style>
 <line x1="77.5" y1="6" x2="77.5" y2="190" stroke="currentColor" stroke-opacity="0.18"/>
 <text x="77.5" y="205" text-anchor="middle">0</text>
-<line x1="184.167" y1="6" x2="184.167" y2="190" stroke="currentColor" stroke-opacity="0.18"/>
-<text x="184.167" y="205" text-anchor="middle">2</text>
+<line x1="148.611" y1="6" x2="148.611" y2="190" stroke="currentColor" stroke-opacity="0.18"/>
+<text x="148.611" y="205" text-anchor="middle">2</text>
+<line x1="219.722" y1="6" x2="219.722" y2="190" stroke="currentColor" stroke-opacity="0.18"/>
+<text x="219.722" y="205" text-anchor="middle">4</text>
 <line x1="290.833" y1="6" x2="290.833" y2="190" stroke="currentColor" stroke-opacity="0.18"/>
-<text x="290.833" y="205" text-anchor="middle">4</text>
-<line x1="397.5" y1="6" x2="397.5" y2="190" stroke="currentColor" stroke-opacity="0.18"/>
-<text x="397.5" y="205" text-anchor="middle">6</text>
+<text x="290.833" y="205" text-anchor="middle">6</text>
+<line x1="361.944" y1="6" x2="361.944" y2="190" stroke="currentColor" stroke-opacity="0.18"/>
+<text x="361.944" y="205" text-anchor="middle">8</text>
+<line x1="433.056" y1="6" x2="433.056" y2="190" stroke="currentColor" stroke-opacity="0.18"/>
+<text x="433.056" y="205" text-anchor="middle">10</text>
 <line x1="504.167" y1="6" x2="504.167" y2="190" stroke="currentColor" stroke-opacity="0.18"/>
-<text x="504.167" y="205" text-anchor="middle">8</text>
-<line x1="610.833" y1="6" x2="610.833" y2="190" stroke="currentColor" stroke-opacity="0.18"/>
-<text x="610.833" y="205" text-anchor="middle">10</text>
+<text x="504.167" y="205" text-anchor="middle">12</text>
+<line x1="575.278" y1="6" x2="575.278" y2="190" stroke="currentColor" stroke-opacity="0.18"/>
+<text x="575.278" y="205" text-anchor="middle">14</text>
+<line x1="646.389" y1="6" x2="646.389" y2="190" stroke="currentColor" stroke-opacity="0.18"/>
+<text x="646.389" y="205" text-anchor="middle">16</text>
 <line x1="717.5" y1="6" x2="717.5" y2="190" stroke="currentColor" stroke-opacity="0.18"/>
-<text x="717.5" y="205" text-anchor="middle">12</text>
+<text x="717.5" y="205" text-anchor="middle">18</text>
 <text x="50.5" y="205" text-anchor="end" font-style="italic">t</text>
 <text x="717.5" y="221" text-anchor="end">× 10<tspan dy="-4" font-size="9">-9</tspan></text>
 <text x="50.5" y="30" text-anchor="end" font-size="14">reset</text>
@@ -26,17 +32,17 @@
 <text x="69.5" y="91.5" text-anchor="end" font-size="10" fill-opacity="0.75">0</text>
 <line x1="77.5" y1="58" x2="717.5" y2="58" stroke="currentColor" stroke-opacity="0.15" stroke-dasharray="3 3"/>
 <text x="69.5" y="61.5" text-anchor="end" font-size="10" fill-opacity="0.75">1</text>
-<path d="M77.5 88 H610.833 V58 H610.833 V88 H717.5" fill="none" stroke="#2b7bd6" stroke-width="2" stroke-linejoin="miter"/>
+<path d="M77.5 88 H433.056 V58 H646.389 V88 H717.5" fill="none" stroke="#2b7bd6" stroke-width="2" stroke-linejoin="miter"/>
 <text x="50.5" y="126" text-anchor="end" font-size="14">q</text>
 <line x1="77.5" y1="136" x2="717.5" y2="136" stroke="currentColor" stroke-opacity="0.4" stroke-dasharray="3 3"/>
 <text x="69.5" y="139.5" text-anchor="end" font-size="10" fill-opacity="0.75">0</text>
 <line x1="77.5" y1="106" x2="717.5" y2="106" stroke="currentColor" stroke-opacity="0.15" stroke-dasharray="3 3"/>
 <text x="69.5" y="109.5" text-anchor="end" font-size="10" fill-opacity="0.75">1</text>
-<path d="M77.5 136 H610.833 V106 H717.5" fill="none" stroke="#2b7bd6" stroke-width="2" stroke-linejoin="miter"/>
+<path d="M77.5 136 H575.278 V106 H717.5" fill="none" stroke="#2b7bd6" stroke-width="2" stroke-linejoin="miter"/>
 <text x="50.5" y="174" text-anchor="end" font-size="14">p</text>
 <line x1="77.5" y1="184" x2="717.5" y2="184" stroke="currentColor" stroke-opacity="0.4" stroke-dasharray="3 3"/>
 <text x="69.5" y="187.5" text-anchor="end" font-size="10" fill-opacity="0.75">0</text>
 <line x1="77.5" y1="154" x2="717.5" y2="154" stroke="currentColor" stroke-opacity="0.15" stroke-dasharray="3 3"/>
 <text x="69.5" y="157.5" text-anchor="end" font-size="10" fill-opacity="0.75">1</text>
-<path d="M77.5 154 H610.833 V184 H717.5" fill="none" stroke="#2b7bd6" stroke-width="2" stroke-linejoin="miter"/>
+<path d="M77.5 154 H504.167 V184 H717.5" fill="none" stroke="#2b7bd6" stroke-width="2" stroke-linejoin="miter"/>
 </svg>
