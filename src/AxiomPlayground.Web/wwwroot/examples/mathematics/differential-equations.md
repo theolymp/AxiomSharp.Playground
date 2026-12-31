@@ -201,23 +201,34 @@ As the growth passes zero the resting point stops attracting and a circle takes 
 level: further
 kinds: interactive plot
 tags: dynamical system, limit cycle, bifurcation, stability
-library: Dynamics.DynamicalSystem
+library: Dynamics.DynamicalSystem, Dynamics.CompiledFlow-1, Dynamics.Trajectory-1, Core.Expressions.Var, Calculus.IntegrationOptions-1
 expect: panel "growth, turning"
 
 ```csharp
 var growth = Knob("growth", -1, 2, 1, step: 0.25);
 var turning = Knob("turning", 0.5, 3, 1, step: 0.5);
+var g = Var.New();
+var w = Var.New();
+var square = x * x + y * y;
+var flowing = new DynamicalSystem((x, g * x - w * y - x * square), (y, w * x + g * y - y * square));
 Live([growth, turning], v =>
 {
     var rate = v.Exact(growth);
     var spin = v.Exact(turning);
-    var square = x * x + y * y;
-    var right = rate * x - spin * y - x * square;
-    var up = spin * x + rate * y - y * square;
-    var origin = new DynamicalSystem((x, right), (y, up)).At((x, 0), (y, 0));
+    var origin = new DynamicalSystem((x, rate * x - spin * y - x * square), (y, spin * x + rate * y - y * square)).At((x, 0), (y, 0));
     Console.WriteLine($"the origin: {origin.Shape}, {origin.Stability}");
     Console.WriteLine(rate > 0 ? $"circle of radius {Math.Sqrt(rate.ToDouble()):0.###}" : "no circle");
-    return PhasePlot(right, up, [(0.1, 0), (2, 1.5), (-2, -1.5)], -2.5, 2.5, -2, 2);
+    var flow = flowing.Compile<double>((g, v[growth]), (w, v[turning])).With(new IntegrationOptions<double> { RelativeTolerance = 1e-4 });
+    var paths = new[] { (0.1, 0.0), (2.0, 1.5) }
+        .Select(from => flow.Trajectory(10, (x, from.Item1), (y, from.Item2)).Phase(x, y, 101)).ToArray();
+    ScenePoint[][] curves = [.. paths.Select(path => path.Select(p => (ScenePoint)(p.X, p.Y)).ToArray())];
+    return Animate(6, t =>
+    {
+        var i = Math.Min(100, (int)(20 * t));
+        return [Path([(-2.5, 0), (2.5, 0)], pale: true), Path([(0, -2), (0, 2)], pale: true),
+            .. curves.Select(curve => Path(curve, Ink.Blue)), .. curves.Select(curve => Mass(curve[i], 0.07, Ink.Orange)),
+            Mass((0, 0), 0.04, rate > 0 ? Ink.Violet : Ink.Blue)];
+    }, title: "phase plane", framesPerSecond: 8);
 })
 ```
 

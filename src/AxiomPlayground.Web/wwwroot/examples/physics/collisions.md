@@ -91,9 +91,9 @@ Live([release, lifted], v =>
         .Select(i => u[swing[i]] * u[swing[i]] / 2 + 10 * Cos(swing[i])).Aggregate((sum, term) => sum + term));
     // neighbours cannot pass each other: at equal angles the balls just touch
     for (var i = 1; i < count; i++) cradle = cradle.WithContact(Contact.Elastic(swing[i] - swing[i - 1]));
-    var run = cradle.Simulate(1.0 / 240).Start([.. Enumerable.Range(0, count)
+    var run = cradle.Simulate(1.0 / 120).Start([.. Enumerable.Range(0, count)
         .Select(i => (swing[i], i < v.Whole(lifted) ? -v[release] : 0.0))]);
-    return Animate(run, 6, q =>
+    return Animate(run, 4, q =>
     {
         var shapes = new List<SceneShape> { Rod((-0.2, 0), (1, 0)) };
         for (var i = 0; i < count; i++)
@@ -103,7 +103,7 @@ Live([release, lifted], v =>
         }
         shapes.Add(Curve("energy error", run.Energy - run.InitialEnergy));
         return [.. shapes];
-    }, title: "Newton's cradle");
+    }, title: "Newton's cradle", framesPerSecond: 30);
 })
 ```
 

@@ -881,7 +881,7 @@ As the growth passes zero the resting point stops attracting and a circle takes 
 level: further
 kinds: interactive plot
 tags: dynamical system, limit cycle, bifurcation, stability
-library: Dynamics.DynamicalSystem
+library: Dynamics.DynamicalSystem, Dynamics.CompiledFlow-1, Dynamics.Trajectory-1, Core.Expressions.Var, Calculus.IntegrationOptions-1
 expect: panel "growth, turning"
 mode: nb
 ## A map of all oscillators
