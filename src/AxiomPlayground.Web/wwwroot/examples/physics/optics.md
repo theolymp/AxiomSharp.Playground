@@ -255,3 +255,49 @@ var deflection = Numeric(Prism.MinimumDeviation(glass.Index(x), Pi / 3), x);
 LinePlot("smallest deflection (degrees) over wavelength (nm), prism of 60 degrees", 400, 700,
     ("crown glass", nm => deflection(nm) * 180 / Math.PI))
 ```
+
+## A grating in nanometres
+A line spacing in micrometres and a wavelength in nanometres give an exact sine and an exact angle.
+level: first
+kinds: interactive plot
+tags: grating, diffraction, units, exact
+library: Optics.Grating
+expect: panel "line spacing, wavelength"
+
+```csharp
+var spacing = Knob("line spacing", 1, 10, 2, unit: "um", step: 1);
+var wavelength = Knob("wavelength", 400, 700, 500, unit: "nm", step: 50);
+Live([spacing, wavelength], v =>
+{
+    var grating = new Grating(v.Quantity(spacing));
+    Console.WriteLine($"sine {grating.Sine(1, v.Quantity(wavelength))}, angle {grating.Angle(1, v.Quantity(wavelength))}");
+    Console.WriteLine($"{grating.Orders(v.Quantity(wavelength)).Count} bright lines");
+    double d = v[spacing];
+    return LinePlot("angle of the first line (degrees) over wavelength (nm)", 400, 700,
+        ("first order", nm => Math.Asin(nm * 1e-9 / d) * 180 / Math.PI));
+})
+```
+
+## Two lenses in a row
+The image of the first lens is the object of the second, and every distance keeps its unit.
+level: first
+kinds: interactive plot
+tags: lens, imaging, units, chain
+library: Optics.Lens
+expect: panel "object, second focal length"
+
+```csharp
+var distance = Knob("object", 150, 600, 300, unit: "mm", step: 50);
+var focal = Knob("second focal length", 20, 100, 100, unit: "mm", step: 10);
+Live([distance, focal], v =>
+{
+    var first = Lens.Image(100.Millimeters(), v.Quantity(distance));
+    Console.WriteLine($"first image at {first.Distance}, magnification {first.Magnification}");
+    // the second lens stands where its object distance equals the first image distance
+    Console.WriteLine($"second image at {Lens.Image(v.Quantity(focal), first.Distance).Distance}");
+    double f = v.Shown(focal);
+    double Second(double o) => 1 / (1 / f - (1.0 / 100 - 1 / o));
+    return LinePlot("distance of the second image (mm) over object distance (mm)", 150, 600,
+        ("second image", Second), ("chosen", _ => Second(v.Shown(distance))));
+})
+```

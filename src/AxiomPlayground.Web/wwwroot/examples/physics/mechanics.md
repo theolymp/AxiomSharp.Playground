@@ -5,25 +5,29 @@ Formulas that solve for any of their quantities, and vectors with units.
 The same law gives the speed, the time or a rearranged expression, exactly.
 level: first
 tags: kinematics, formula, solve, velocity
-library: Physics.PhysicsFormulas, Physics.PhysicsFormulas+Kinematics
+library: Physics.PhysicsFormulas, Physics.PhysicsFormulas+Kinematics, Physics.PhysicsVariables
 expect: console "speed 11 m/s"
 
 ```csharp
+var (speed, start) = (PhysicsVariables.Velocity, PhysicsVariables.InitialVelocity);
+var (gain, time) = (PhysicsVariables.Acceleration, PhysicsVariables.Time);
 var law = PhysicsFormulas.Kinematics.VelocityTime;
-Console.WriteLine($"speed {law.Solve("v", ("v0", 5), ("a", 3.Over(2)), ("t", 4))} m/s");
-Console.WriteLine($"time to reach 20 m/s: {law.Solve("t", ("v", 20), ("v0", 5), ("a", 3.Over(2)))} s");
-law.SolveFor("t")
+// a plain number counts in the SI unit of the variable
+Console.WriteLine($"speed {law.Solve(speed, start.Is(5), gain.Is(3.Over(2)), time.Is(4.Seconds()))}");
+Console.WriteLine($"time to reach 20 m/s: {law.Solve(time, speed.Is(20), start.Is(5), gain.Is(3.Over(2)))}");
+law.SolveFor(time)
 ```
 
 ## Two moments for the same place
 A thrown stone passes a height twice, and both times come out exactly.
 level: first
 tags: kinematics, quadratic, two solutions
-library: Physics.PhysicsFormulas, Physics.PhysicsFormulas+Kinematics
-expect: text "[1, 2]"
+library: Physics.PhysicsFormulas, Physics.PhysicsFormulas+Kinematics, Physics.PhysicsVariables
+expect: text "[1 s, 2 s]"
 
 ```csharp
-PhysicsFormulas.Kinematics.Displacement.SolveAll("t", ("s", 10), ("v0", 15), ("a", -10))
+PhysicsFormulas.Kinematics.Displacement.SolveAll(PhysicsVariables.Time,
+    PhysicsVariables.Displacement.Is(10.Meters()), PhysicsVariables.InitialVelocity.Is(15), PhysicsVariables.Acceleration.Is(-10))
 ```
 
 ## Newton with every step
@@ -31,11 +35,12 @@ The second law is rearranged, filled in and given its unit, one line at a time.
 level: first
 kinds: steps
 tags: newton, steps, acceleration
-library: Core.Expressions.Steps, Physics.PhysicsFormulas, Physics.PhysicsFormulas+Dynamics
+library: Core.Expressions.Steps, Physics.PhysicsFormulas, Physics.PhysicsFormulas+Dynamics, Physics.PhysicsVariables
 expect: text "Newton"
 
 ```csharp
-var solution = Steps.Capture(() => PhysicsFormulas.Dynamics.NewtonSecondLaw.Solve("a", ("F", 3000), ("m", 1200)));
+var solution = Steps.Capture(() => PhysicsFormulas.Dynamics.NewtonSecondLaw.Solve(PhysicsVariables.Acceleration,
+    PhysicsVariables.Force.Is(3.Kilonewtons()), PhysicsVariables.Mass.Is(1200.Kilograms())));
 solution.Steps
 ```
 
@@ -139,4 +144,25 @@ var fall = new PhysicalFormula("Fall speed", "Kinematics", v, Expression.Sqrt(2 
 Console.WriteLine($"height for +14 m/s: {string.Join(", ", fall.SolveAll("h", ("v", 14), ("g", 49.Over(5))))}");
 Console.WriteLine($"heights for -14 m/s: {fall.SolveAll("h", ("v", -14), ("g", 49.Over(5))).Count}");
 fall.SolveFor("h")
+```
+
+## How fast from how high
+All the energy of height turns into speed: change the mass and see that it does not matter.
+level: first
+kinds: interactive plot
+tags: energy, free fall, mass, speed
+library: Physics.PhysicsFormulas, Physics.PhysicsFormulas+WorkEnergy, Physics.PhysicsVariables
+expect: panel "mass, height"
+
+```csharp
+var mass = Knob("mass", 1, 100, 70, unit: "kg", step: 1);
+var height = Knob("height", 1, 50, 10, unit: "m", step: 1);
+Live([mass, height], v =>
+{
+    var (m, h) = (PhysicsVariables.Mass, PhysicsVariables.Height);
+    var energy = PhysicsFormulas.WorkEnergy.PotentialEnergy.Solve(PhysicsVariables.Energy, m.Is(v.Quantity(mass)), h.Is(v.Quantity(height)));
+    var speeds = PhysicsFormulas.WorkEnergy.KineticEnergy.SolveAll(PhysicsVariables.Velocity, PhysicsVariables.Energy.Is(energy), m.Is(v.Quantity(mass)));
+    Console.WriteLine($"energy {energy}, speed {Math.Abs(speeds[0].EvaluateDouble()):F2} m/s");
+    return LinePlot("speed (m/s) over height (m)", 0, 50, ("any mass", d => Math.Sqrt(2 * 9.80665 * d)), ("chosen height", _ => Math.Sqrt(2 * 9.80665 * v[height])));
+})
 ```
