@@ -233,3 +233,70 @@ expect: text "{≈ 0.6190612867359451, ≈ 1.5121345516578424}"
 Console.WriteLine("ln x = x: " + CertifiedRoots.Find(Ln(x) - x, x));
 CertifiedRoots.Find(Exp(x) - 3 * x, x)
 ```
+
+## A logarithm to base two
+An equation with a quotient inside the logarithm, solved exactly.
+level: further
+tags: equation, logarithm, domain
+library: Core.Expressions.Expression, Core.Expressions.Fn
+expect: text "1/2"
+
+```csharp
+Fn.Log((1 - x) / x, 2).Solve(x)
+```
+
+## The root that is not one
+Combining two logarithms gives a second candidate outside their domain, and the solver discards it.
+level: further
+kinds: interactive
+tags: equation, logarithm, extraneous solution, domain
+library: Core.Expressions.Expression, Core.Expressions.Fn
+expect: panel "n"
+
+```csharp
+var rhs = Knob("n", 1, 6, 3, step: 1);
+Live(rhs, v =>
+{
+    var f = Fn.Log(x, 2) + Fn.Log(x - 2, 2) - v.Whole(rhs);
+    var solved = f.Solve(x);
+    Console.WriteLine($"x = {string.Join(", ", solved.Solutions)}");
+    Console.WriteLine(string.Join("\n", solved.TransformationSteps));
+    var end = 1.5 * solved.Solutions[0].Evaluate(30).ToDouble();
+    return LinePlot("log2 x + log2(x - 2) - n", 2.01, end, ("left side", Numeric(f, x)), ("zero", _ => 0));
+})
+```
+
+## True for every positive x
+ln(x^2) equals 2 ln x wherever both sides exist, and the answer lists that condition.
+level: further
+tags: equation, logarithm, identity, domain
+library: Core.Expressions.Expression
+expect: console "Identity"
+
+```csharp
+var all = (Ln(x * x) - 2 * Ln(x)).Solve(x);
+Console.WriteLine(all.Method);
+Console.WriteLine(all.TransformationSteps[^1]);
+```
+
+## Logarithms that cancel
+ln 6 - ln 2 - ln 3 is not merely close to zero: Simplify proves it.
+level: further
+tags: logarithm, simplify, exact zero test
+library: Core.Expressions.Expression
+expect: math "0"
+
+```csharp
+(Ln(6) - Ln(2) - Ln(3)).Simplify()
+```
+
+## A shorter sum of logarithms
+ln 8 + ln 3 - 3 ln 2 is rewritten because the result is shorter.
+level: further
+tags: logarithm, simplify
+library: Core.Expressions.Expression
+expect: math "\ln 3"
+
+```csharp
+(Ln(8) + Ln(3) - 3 * Ln(2)).Simplify()
+```

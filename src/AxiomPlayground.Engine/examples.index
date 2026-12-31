@@ -190,6 +190,42 @@ tags: roots, numerical, interval
 library: Core.Solving.CertifiedRoots
 expect: text "{≈ 0.6190612867359451, ≈ 1.5121345516578424}"
 mode: nb
+## A logarithm to base two
+An equation with a quotient inside the logarithm, solved exactly.
+level: further
+tags: equation, logarithm, domain
+library: Core.Expressions.Expression, Core.Expressions.Fn
+expect: text "1/2"
+mode: nb
+## The root that is not one
+Combining two logarithms gives a second candidate outside their domain, and the solver discards it.
+level: further
+kinds: interactive
+tags: equation, logarithm, extraneous solution, domain
+library: Core.Expressions.Expression, Core.Expressions.Fn
+expect: panel "n"
+mode: nb
+## True for every positive x
+ln(x^2) equals 2 ln x wherever both sides exist, and the answer lists that condition.
+level: further
+tags: equation, logarithm, identity, domain
+library: Core.Expressions.Expression
+expect: console "Identity"
+mode: nb
+## Logarithms that cancel
+ln 6 - ln 2 - ln 3 is not merely close to zero: Simplify proves it.
+level: further
+tags: logarithm, simplify, exact zero test
+library: Core.Expressions.Expression
+expect: math "0"
+mode: nb
+## A shorter sum of logarithms
+ln 8 + ln 3 - 3 ln 2 is rewritten because the result is shorter.
+level: further
+tags: logarithm, simplify
+library: Core.Expressions.Expression
+expect: math "\ln 3"
+mode: nb
 @ mathematics/calculus
 # Calculus
 Derivatives, integrals, limits, series and sums, with worked steps.
@@ -2452,6 +2488,35 @@ level: further
 tags: error correction, hamming code
 library: AlgebraicStructures.LinearCode-1, AlgebraicStructures.FiniteField
 expect: text "1 0 1 1 0 1 0"
+mode: nb
+## How much does an answer tell
+One answer is right a times as often as the other: the entropy stays exact, with its logarithms.
+level: further
+tags: entropy, bits, logarithm
+library: Core.NumberSystems.Rational, Statistics.InformationMeasures
+expect: math "\frac{\ln 3}{\ln 2} - \frac{2}{3}"
+mode: nb
+## Coding two readings at once
+One of k readings is rare: coding pairs brings the mean length per reading down towards the entropy.
+level: further
+tags: source coding, blocks, huffman, entropy
+library: Core.NumberSystems.Rational, Statistics.InformationMeasures
+expect: text "53/72"
+mode: nb
+## The best input for a noisy channel
+A channel flips one bit in m: the curve of the mutual information peaks where both inputs are equally likely.
+level: advanced
+kinds: interactive
+tags: channel capacity, mutual information, derivative, logarithm
+library: Core.Expressions.Expression, Core.Expressions.Fn, Core.NumberSystems.Rational, Statistics.ChannelCapacity
+expect: panel "m"
+mode: nb
+## A wider band has a ceiling
+With noise in proportion to the bandwidth W, the capacity of a channel stays finite as W grows.
+level: advanced
+tags: channel capacity, gaussian noise, bandwidth, limit
+library: Core.Expressions.Expression, Core.Expressions.Fn, Core.NumberSystems.Rational, Calculus.Limits
+expect: console "2705053"
 mode: nb
 @ data/chance
 # Chance
