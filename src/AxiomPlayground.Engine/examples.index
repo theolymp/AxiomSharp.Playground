@@ -2410,8 +2410,8 @@ Five points turn with two bodies; below a level of the Jacobi constant the curve
 level: further
 kinds: interactive plot
 tags: Lagrange points, three bodies, zero-velocity curve, Jacobi constant, astronomy
-library: Astronomy.RestrictedThreeBody, Astronomy.LagrangePoint, Core.NumberSystems.Rational
-expect: panel "smaller body, Jacobi constant"
+library: Astronomy.RestrictedThreeBody, Astronomy.LagrangePoint, Astronomy.LagrangePointName, Core.NumberSystems.Rational
+expect: panel "bodies, Jacobi constant"
 mode: nb
 ## From speed and direction to an orbit
 Start beside the planet and see whether the path closes, escapes or falls.
@@ -3281,6 +3281,49 @@ tags: counting sort, distribution sort, integers
 library: Algorithms.DistributionSort
 expect: text "[18, 21, 21, 34, 34, 34, 65]"
 mode: nb
+@ biology/genetics
+# Genes and sequences
+Crosses, chance in small populations and comparing sequences of letters.
+## Cross two plants
+Two genes, each parent with none, one or two dominant copies: the shares of the offspring, exactly.
+level: first
+kinds: interactive plot
+tags: Mendel, cross, genotype, phenotype, probability
+library: Biology.Gene, Biology.GenePair, Biology.Parent, Biology.Cross, Biology.Allele
+expect: panel "mother shape, mother colour, father shape, father colour"
+mode: nb
+## Genes on the same chromosome
+Linked genes travel together unless recombination parts them; half is as good as unlinked.
+level: further
+kinds: interactive plot
+tags: linkage, recombination, test cross, genetics
+library: Biology.Gene, Biology.GenePair, Biology.Parent, Biology.Cross, Biology.Allele, Core.Expressions.Expression, Core.NumberSystems.Rational
+expect: panel "recombination"
+mode: nb
+## Will one mutant take over?
+In a small population chance decides; a fitter newcomer only shifts the odds.
+level: further
+kinds: interactive plot
+tags: Moran model, genetic drift, fixation probability, selection
+library: Biology.Moran, Core.NumberSystems.Rational, Core.Expressions.Expression
+expect: panel "population, fitness"
+mode: nb
+## Line up two sequences
+Scores for matches, mismatches and gaps decide which alignment wins, and how many tie.
+level: further
+kinds: interactive plot
+tags: alignment, DNA, gaps, score, local
+library: Biology.Alignment, Biology.AlignmentResult-1, Biology.PairwiseAlignment-1, Biology.Scoring, Biology.AlignmentKind, Biology.Dna, Biology.DnaBase
+expect: panel "match, mismatch, gap, kind"
+mode: nb
+## One letter changes a protein
+Change a single base and read the message again: nothing, another amino acid or an early stop.
+level: first
+kinds: interactive plot
+tags: DNA, RNA, protein, mutation, genetic code
+library: Biology.Dna, Biology.Rna, Biology.Protein, Biology.DnaBase, Biology.GeneticCode
+expect: panel "position, new base"
+mode: nb
 @ finance/financing
 # Financing
 Loans, instalments and residual values, solved for any one unknown.
@@ -3323,6 +3366,49 @@ kinds: interactive plot
 tags: compare offers, total cost
 library: Finance.Financing, Finance.FinancingComparison, Core.NumberSystems.Rational, Finance.Commission, Finance.Residual, Finance.CalendarPeriod
 expect: panel "rate B, price B, months"
+mode: nb
+@ computer-science/languages
+# Machines and patterns
+Finite automata and regular expressions: what they accept, how they count and when two of them agree.
+## A word walks through the machine
+Binary digits go in one by one; the state is the remainder, and the double ring says yes.
+level: first
+kinds: interactive plot
+tags: finite automaton, divisibility, binary, state, time
+library: Languages.AutomatonBuilder-1, Languages.FiniteAutomaton-1, Languages.State, Languages.AutomatonRun-1
+expect: panel "divisor, number"
+mode: nb
+## From a pattern to the smallest machine
+The k-th letter from the end: easy to guess for a machine with choices, expensive without them.
+level: further
+kinds: interactive plot
+tags: regular expression, subset construction, minimisation, state diagram
+library: Languages.Regular, Languages.RegularExpression-1, Languages.FiniteAutomaton-1, Languages.Minimization-1
+expect: panel "from the end"
+mode: nb
+## Are two patterns the same?
+If not, the machine names the shortest word that only one of them accepts.
+level: further
+kinds: interactive plot
+tags: regular expression, equivalence, counterexample
+library: Languages.Regular, Languages.RegularExpression-1, Languages.FiniteAutomaton-1, Languages.LanguageComparison-1
+expect: panel "left, right"
+mode: nb
+## Words without a long run of ones
+Count them exactly, however long, and see by which factor they grow with every letter.
+level: further
+kinds: interactive plot
+tags: counting words, Fibonacci, generating function, growth rate
+library: Languages.AutomatonBuilder-1, Languages.FiniteAutomaton-1, Languages.State, Languages.WordGeneratingFunction, Core.Expressions.Expression
+expect: panel "longest run, length"
+mode: nb
+## A random word that never stutters
+Every word of the wanted length is equally likely: the machine counts before it chooses.
+level: first
+kinds: interactive plot
+tags: random word, password, uniform, counting
+library: Languages.AutomatonBuilder-1, Languages.FiniteAutomaton-1, Languages.State
+expect: panel "length, seed"
 mode: nb
 @ geometry/shapes
 # Polygons and curves

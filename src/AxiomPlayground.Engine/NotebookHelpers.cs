@@ -1,3 +1,4 @@
+using AxiomSharp.Languages;
 using AxiomSharp.Core.NumberSystems;
 using AxiomSharp.Colors;
 using System.Text.RegularExpressions;
@@ -84,6 +85,11 @@ public static partial class NotebookHelpers
     /// <summary>Drawing of a graph; edges in <paramref name="highlight"/> (a spanning tree, a path) are emphasised.</summary>
     public static Picture GraphPlot<T>(Graph<T> graph, IEnumerable<Graph<T>.Edge<T>>? highlight = null) where T : IEquatable<T>
         => GraphDrawing.Draw(graph, highlight);
+
+    /// <summary>The state diagram of a finite automaton, in the colours of the page.</summary>
+    public static Picture StateDiagram<T>(FiniteAutomaton<T> machine) where T : notnull
+        => new(machine.ToSvg().Replace("<svg ", "<svg class=\"graph-svg\" ").Replace("stroke=\"black\"", "stroke=\"currentColor\"")
+            .Replace("<text ", "<text fill=\"currentColor\" ").Replace("<path d=\"M0 0L10 5L0 10z\"/>", "<path d=\"M0 0L10 5L0 10z\" fill=\"currentColor\"/>"));
 
     /// <summary>Values of the top-level variables of the running cell, collected by the code the runner appends to the cell.</summary>
     /// <summary>Power spectra in dB below the strongest bin, over a logarithmic frequency axis.</summary>

@@ -19,7 +19,7 @@ public static class Examples
     private static readonly (string Slug, string Name)[] AreaNames =
     [
         ("mathematics", "Mathematics"), ("signals", "Signals and sound"), ("electronics", "Electronics"), ("control", "Control"),
-        ("physics", "Physics"), ("chemistry", "Chemistry"), ("finance", "Finance"), ("data", "Data and chance"), ("computer-science", "Computer science"), ("geometry", "Geometry"),
+        ("physics", "Physics"), ("chemistry", "Chemistry"), ("biology", "Biology"), ("finance", "Finance"), ("data", "Data and chance"), ("computer-science", "Computer science"), ("geometry", "Geometry"),
     ];
 
     public static IReadOnlyList<ExampleTopic> Topics { get; } = ExampleFile.ParseIndex(ReadIndex());
