@@ -24,6 +24,13 @@ const SLOW = 400; // ms from the movement to the new picture
     await page.evaluate(to => { location.hash = to; }, address.slice(address.indexOf('#')));
     await page.waitForTimeout(150);
   };
+  const empty = async () => {
+    await page.keyboard.press('Control+k');
+    await page.locator('#command-search input').first().fill('Start an empty notebook');
+    await page.waitForTimeout(150);
+    await page.keyboard.press('Enter');
+    await page.waitForFunction(() => document.querySelectorAll('.live-out, .controls').length === 0, null, { timeout: 20000 });
+  };
   const settle = () => page.waitForFunction(() => {
     const busy = document.querySelector('.computing-line, .stale, [aria-busy="true"]');
     window.quiet = busy ? 0 : (window.quiet || 0) + 1;
@@ -68,6 +75,7 @@ const SLOW = 400; // ms from the movement to the new picture
       if (state.latency > SLOW) slow.push({ title, where, ms: state.latency });
     };
     try {
+      await empty(); // Open appends to the notebook: without this the knobs of earlier examples would be turned as well
       await page.getByRole('tab', { name: 'Examples' }).click();
       await show(address);
       await page.getByRole('button', { name: 'Open', exact: true }).click({ timeout: 20000 });
