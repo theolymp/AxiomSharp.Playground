@@ -182,7 +182,10 @@ internal sealed class MotionBuilder
                     sb.Append($"<circle cx=\"{F(SX(now[0]))}\" cy=\"{F(SY(now[1]))}\" r=\"{F(Math.Max(shape.Size * scale, 2))}\" fill=\"{colour}\"{pale}/>");
                     break;
                 case "note":
-                    sb.Append($"<text x=\"{F(SX(now[0]))}\" y=\"{F(SY(now[1]))}\" fill=\"{colour}\" text-anchor=\"middle\" font-size=\"16\"{pale}>{System.Net.WebUtility.HtmlEncode(shape.Text)}</text>");
+                    // on a phone the class makes the text 24 units high (about 13 px); a note near a side is moved inside
+                    double half = 6.5 * shape.Text!.Length, at0 = SX(now[0]);
+                    if (2 * half < width) at0 = Math.Clamp(at0, half, width - half);
+                    sb.Append($"<text x=\"{F(at0)}\" y=\"{F(SY(now[1]))}\" class=\"scene-note\" fill=\"{colour}\" text-anchor=\"middle\" font-size=\"16\"{pale}>{System.Net.WebUtility.HtmlEncode(shape.Text)}</text>");
                     break;
                 case "trail":
                     var path = new StringBuilder();
