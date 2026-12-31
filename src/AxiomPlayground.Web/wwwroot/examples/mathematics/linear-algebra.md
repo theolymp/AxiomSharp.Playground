@@ -200,6 +200,7 @@ Live([mixed, square], v =>
     var axes = Spectral.PrincipalAxes(x * x + v.Exact(mixed) * x * y + v.Exact(square) * y * y, [x, y]);
     Console.WriteLine($"normal form {axes.NormalForm}, {axes.Definiteness}");
     double b = v[mixed], c = v[square];
+    if (b == 0 && c == 0) Console.WriteLine("two upright lines, x = 1 and x = -1: no function of x, so only the axes are drawn");
     double Inside(double value) => Math.Abs(value) <= 3 ? value : double.NaN;
     double Branch(double u, int sign)
     {

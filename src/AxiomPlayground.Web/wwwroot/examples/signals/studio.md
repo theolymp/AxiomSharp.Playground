@@ -104,7 +104,7 @@ RackStage[] Stages(string name, int n)
 {
     if (name == "Chebyshev I") return [ChebyshevI.Sections(n, 1, edge)];
     if (name == "Chebyshev II") return [ChebyshevII.Sections(n, 40, stop)];
-    if (name == "elliptic") return [EllipticFilter.Sections(n, 1, 40, edge)];
+    if (name == "elliptic") return [EllipticFilter.LowPassSections(n, 1, 40, new Rational(1, 24))];
     // Butterworth: second-order low-passes with the pole qualities of that order
     var stages = Enumerable.Range(1, n / 2)
         .Select(k => (RackStage)EqualizerBand.LowPass(2000, new Rational((int)Math.Round(1e6 / (2 * Math.Sin((2 * k - 1) * Math.PI / (2 * n)))), 1000000))).ToList();
@@ -121,7 +121,7 @@ Live(n, v =>
     (string Name, DigitalFilter Filter)[] four =
     [
         ("Butterworth", Butterworth.LowPassAt(k, 1.0 / 24)), ("Chebyshev I", ChebyshevI.LowPassAt(k, 1, 1.0 / 24)),
-        ("Chebyshev II", ChebyshevII.LowPassAt(k, 40, 1.0 / 16)), ("elliptic", EllipticFilter.LowPassAt(1.0, 40, 1.0 / 24, 1.0 / 16)),
+        ("Chebyshev II", ChebyshevII.LowPassAt(k, 40, 1.0 / 16)), ("elliptic", EllipticFilter.LowPassOfOrder(k, 1.0, 40, 1.0 / 24)),
     ];
     System.Numerics.Complex At(DigitalFilter f, double hertz)
     {
