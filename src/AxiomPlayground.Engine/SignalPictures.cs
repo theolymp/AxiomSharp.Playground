@@ -294,7 +294,7 @@ internal static class SignalPictures
             }));
     }
 
-    public static Picture Stems(string title, IReadOnlyList<(string Label, (double X, double Y)[] Points)> series)
+    public static Picture Stems(string title, IReadOnlyList<(string Label, (double X, double Y)[] Points)> series, string[]? names = null)
     {
         var all = series.SelectMany(s => s.Points).ToList();
         if (all.Count == 0) throw new ArgumentException("There is nothing to draw.");
@@ -303,12 +303,13 @@ internal static class SignalPictures
         double first = all.Min(p => p.X), last = all.Max(p => p.X), width = last - first;
         double from = width > 0 && first > width ? first - width * 0.05 : Math.Min(0, first), to = last + (last - from) * 0.05;
         if (!(to > from)) to = from + 1;
+        if (names is not null) (from, to) = (Math.Min(0.5, first - 0.5), Math.Max(names.Length + 0.5, last + 0.3));
         double bottom = Math.Min(0, all.Min(p => p.Y)) * 1.15, top = Math.Max(0, all.Max(p => p.Y)) * 1.15;
         if (!(top > bottom)) top = 1;
 
         // empty curves give the legend and the colours, the lines themselves are drawn on top
         var legend = series.Select(s => new Curve(s.Label, _ => double.NaN)).ToList();
-        return new(SvgPlot.Render(legend, from, to, height: 260, samples: 1, yRange: (bottom, top), title: title,
+        return new(SvgPlot.Render(legend, from, to, height: 260, samples: 1, yRange: (bottom, top), title: title, xNames: names,
             overlay: (svg, sx, sy) =>
             {
                 for (int k = 0; k < series.Count; k++)

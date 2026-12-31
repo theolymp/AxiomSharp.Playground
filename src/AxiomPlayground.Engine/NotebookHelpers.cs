@@ -253,6 +253,10 @@ public static partial class NotebookHelpers
     public static Picture StemPlot(string title, params (string Label, (double X, double Y)[] Points)[] series)
         => SignalPictures.Stems(title, series);
 
+    /// <summary>The same with names on the axis: the first name stands at x = 1, the second at x = 2, and so on.</summary>
+    public static Picture StemPlot(string title, string[] names, params (string Label, (double X, double Y)[] Points)[] series)
+        => SignalPictures.Stems(title, series, names);
+
     /// <summary>Filled fields with a label below each: colours to look at. Values outside sRGB are clipped for the screen.</summary>
     public static Picture Swatches(params (string Label, Srgb<double> Colour)[] fields) => ColourPictures.Swatches(fields);
 

@@ -17,7 +17,8 @@ public static class SvgPlot
 
     public static string Render(IReadOnlyList<Curve> curves, double xMin, double xMax, int width = 640, int height = 380, int samples = 600,
         bool logX = false, (double Min, double Max)? yRange = null, double? yTickStep = null, string? title = null,
-        Action<StringBuilder, Func<double, double>, Func<double, double>>? overlay = null, bool logY = false, int right = 14)
+        Action<StringBuilder, Func<double, double>, Func<double, double>>? overlay = null, bool logY = false, int right = 14,
+        IReadOnlyList<string>? xNames = null)
     {
         if (!(xMax > xMin)) throw new ArgumentException("The plot range must have xMax > xMin.");
         var series = new List<List<(double X, double Y)>>();
@@ -72,7 +73,8 @@ public static class SvgPlot
         sb.Append($"<rect x=\"{left}\" y=\"{top}\" width=\"{F(pw)}\" height=\"{F(ph)}\" class=\"plot-frame\"/>");
 
         // on a logarithmic axis x is the decimal exponent; one tick per decade, thinned for wide ranges
-        var xTicks = logX
+        var xTicks = xNames is not null ? [.. Enumerable.Range(1, xNames.Count).Select(k => (double)k)]
+            : logX
             ? Ticks(xMin, xMax, 8).Where(t => Math.Abs(t - Math.Round(t)) < 1e-9).ToList()
             : Ticks(xMin, xMax, 8);
         foreach (double t in xTicks)
@@ -81,7 +83,7 @@ public static class SvgPlot
             sb.Append($"<line x1=\"{F(px)}\" y1=\"{top}\" x2=\"{F(px)}\" y2=\"{F(top + ph)}\" class=\"plot-grid\"/>");
             // a label at the right edge ends there, or half of it would be cut off
             var (tx, anchor) = px > width - 36 && right < 36 ? (width - 1.0, "end") : (px, "middle");
-            sb.Append($"<text x=\"{F(tx)}\" y=\"{F(top + ph + 18)}\" class=\"plot-tick\" text-anchor=\"{anchor}\">{Label(logX ? Math.Pow(10, t) : t)}</text>");
+            sb.Append($"<text x=\"{F(tx)}\" y=\"{F(top + ph + 18)}\" class=\"plot-tick\" text-anchor=\"{anchor}\">{(xNames is null ? Label(logX ? Math.Pow(10, t) : t) : System.Net.WebUtility.HtmlEncode(xNames[(int)t - 1]))}</text>");
         }
         foreach (double t in yTicks)
         {

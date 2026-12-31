@@ -154,7 +154,7 @@ Live([red, green, blue, blackShare, paperWhite, inkLimit], v =>
     Console.WriteLine($"cyan {inks.C:P0}, magenta {inks.M:P0}, yellow {inks.Y:P0}, black {inks.K:P0}");
     Console.WriteLine($"total ink {inks.TotalInk():P0}: {(inks.IsWithinInkLimit(v[inkLimit]) ? "within" : "over")} the limit of {v[inkLimit]:P0}");
     return Stack(Swatches(("on the screen", wanted), ("soft proof", proof)),
-        StemPlot("ink in percent: cyan, magenta, yellow, black, total (limit in orange)",
+        StemPlot("ink in percent (limit in orange)", ["cyan", "magenta", "yellow", "black", "total"],
             ("ink", [(1, 100 * inks.C), (2, 100 * inks.M), (3, 100 * inks.Y), (4, 100 * inks.K), (5, 100 * inks.TotalInk())]),
             ("limit", [(5.15, 100 * v[inkLimit])])));
 })
