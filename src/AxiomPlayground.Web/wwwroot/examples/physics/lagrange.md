@@ -157,3 +157,33 @@ Live(speed, v =>
     return LinePlot("height of the bob over time (s), starting at the bottom", 0, 4, ("y", t => height[(int)(t * 100)]));
 })
 ```
+
+## A pendulum that moves
+The simulated pendulum beside the small-angle solution, which gets the period wrong once the swing is wide.
+level: first
+kinds: interactive plot
+tags: pendulum, animation, small angle, period, elliptic integral
+library: Physics.Mechanics, Physics.MechanicalSystem, Physics.MechanicalSimulator, AdvancedFunctions.RationalSpecialFunctions
+expect: panel "start angle"
+
+```csharp
+var g = Var.New();
+var pendulum = Mechanics.Lagrangian((q, u) => u * u / 2 + g * Cos(q));   // length 1 m, angle from below
+var angle = Knob("start angle", 0.1, 3.0, 2.0, step: 0.1);                // in radians
+Live(angle, v =>
+{
+    double start = v[angle], w = Math.Sqrt(10);
+    // the exact period is 4 K(sin(start / 2)) / w, with the complete elliptic integral K
+    var k = AxiomSharp.AdvancedFunctions.RationalSpecialFunctions.EllipticK(Rational.FromDouble(Math.Sin(start / 2)), 12);
+    Console.WriteLine($"exact period {4 * k.ToDouble() / w:F3} s, small-angle formula {2 * Math.PI / w:F3} s");
+    // blue: simulated in steps of 1/240 s. Pale orange: start * cos(w t), right only for small swings
+    var run = pendulum.Simulate(1.0 / 240, g.Is(10)).Start([start], [0.0]);
+    return Animate(run, 10, q =>
+    {
+        var bob = Mass((Math.Sin(q[0]), -Math.Cos(q[0])), ink: Ink.Blue);
+        var small = start * Math.Cos(w * run.Time);
+        var guess = Mass((Math.Sin(small), -Math.Cos(small)), ink: Ink.Orange, pale: true);
+        return [Rod((0, 0), guess, Ink.Orange, pale: true), guess, Rod((0, 0), bob, Ink.Blue), bob];
+    });
+})
+```

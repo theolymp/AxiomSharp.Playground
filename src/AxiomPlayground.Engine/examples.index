@@ -2012,6 +2012,14 @@ tags: constraint, Lagrange multiplier, pendulum, tension
 library: Physics.Mechanics, Physics.MechanicalSystem, Physics.MechanicalAccelerations
 expect: panel "launch speed"
 mode: nb
+## A pendulum that moves
+The simulated pendulum beside the small-angle solution, which gets the period wrong once the swing is wide.
+level: first
+kinds: interactive plot
+tags: pendulum, animation, small angle, period, elliptic integral
+library: Physics.Mechanics, Physics.MechanicalSystem, Physics.MechanicalSimulator, AdvancedFunctions.RationalSpecialFunctions
+expect: panel "start angle"
+mode: nb
 @ physics/waves-and-heat
 # Waves, light and heat
 Laws of optics, sound and gases with exact numbers.
