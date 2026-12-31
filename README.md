@@ -134,6 +134,29 @@ entirely client-side (Blazor WebAssembly, .NET 10): no server, so it can be host
   (`js/rack-meters.js`) and tests compare it with `LiveLoudness`, `LevelMeter`, `StereoMeter` and the gain reduction of the
   library. A press on the integrated value starts it again.
 
+## Animations
+
+A cell whose value is `Animate(...)` is a moving scene. Everything is sampled with a fixed step: the time of frame k is k times
+the frame time, nothing is summed up.
+
+* `Animate(10, t => [Rod((0, 0), (Math.Sin(t), -Math.Cos(t))), Mass((Math.Sin(t), -Math.Cos(t)))])` evaluates a closed
+  solution at the time of each frame (60 a second, `framesPerSecond:` changes it).
+* `Animate(run, 10, q => [...])` runs a `MechanicalSimulator<double>` that was just started: whole steps per frame (the frame
+  time is the nearest multiple of the step), `q` are the coordinates. A list of simulators runs in step, `q[i]` are those of
+  the i-th. The result names the method, the step and the largest energy drift; a run that leaves the finite numbers ends
+  there and says so.
+* Shapes: `Rod(a, b)`, `Mass(at, size)`, `Spring(a, b)`, `Path(points)`, `Trail(mass, seconds)`, `Arrow(a, b)`,
+  `Note(at, text)`, and `Curve("energy error", value)` for a quantity plotted over time below the scene. A mass is a value
+  that `Rod` and `Trail` take as a place. `Ink.Blue`, `Ink.Orange`, ... colour a shape. Every frame has the same shapes;
+  only places and curve values change.
+* At most 3601 frames, 500 shapes and 600000 numbers a run. With `Live(controls, v => Animate(...))` a control computes the
+  whole run again.
+* The page plays it on a canvas: play and pause, one frame back and forward, a time slider, speed 1/8 to 4 and loop; on the
+  focused animation Space, the arrow keys and Home/End do the same. Places are interpolated between frames, so a slow device
+  drops frames and never slows the motion. It starts paused when the system asks for reduced motion or a page has several
+  animations; only one plays at a time. A knob computes a new run and keeps the current time; the previous run stays visible,
+  pale, while the knob is held. Printing shows a still picture.
+
 ## Plots and pictures
 
 The formula line draws as well as computes:
@@ -206,6 +229,7 @@ Chromium: the equaliser example plays and follows its knob, and `Analyze(piano)`
 `PLAYWRIGHT=<path of playwright-core> node tools/check-examples.js http://127.0.0.1:8000/` opens every example of the
 catalogue, runs its cells and lists errors, missing results and pages that scroll sideways; a part of a title as the
 second argument limits it. `tools/check-layout.js` takes the same address and checks the layout of the tabs.
+`tools/check-animation.js` takes the address and a folder for screenshots and checks the player of animations.
 
 ### Loading and caching
 

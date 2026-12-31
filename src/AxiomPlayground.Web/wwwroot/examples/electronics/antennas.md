@@ -126,12 +126,12 @@ expect: console "gain forward 6.94"
 
 ```csharp
 var radius = new Rational(1, 500);
-ParallelWire Rod(Rational length, Rational position) => new(length, radius) { X = position };
+ParallelWire Wire(Rational length, Rational position) => new(length, radius) { X = position };
 var yagi = new NumericalWireModel(
 [
-    Rod(new Rational(495, 1000), new Rational(-1, 5)),
-    Rod(new Rational(47, 100), 0) with { Voltage = 1 },
-    Rod(new Rational(43, 100), new Rational(1, 5)),
+    Wire(new Rational(495, 1000), new Rational(-1, 5)),
+    Wire(new Rational(47, 100), 0) with { Voltage = 1 },
+    Wire(new Rational(43, 100), new Rational(1, 5)),
 ], 16);
 var side = RationalMath.Pi(20) / 2;
 Console.WriteLine($"gain forward {yagi.Gain(side, 0).ToDecimal():F2}");

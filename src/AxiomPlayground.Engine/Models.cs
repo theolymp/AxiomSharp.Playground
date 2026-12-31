@@ -10,9 +10,10 @@ public sealed record StepView(int Depth, string Description, string? Latex);
 /// object (the Karnaugh map itself; the formula behind a Bode, response or field plot; none for a graph). <see cref="Live"/>
 /// is set where the page can redraw the picture. <see cref="Clips"/> are sounds with a player each, <see cref="Notes"/> are
 /// lines of text above the drawing.
+/// <see cref="Motion"/> is an animation the page plays; <see cref="Svg"/> is then its still picture.
 /// </summary>
 public sealed record Picture(string Svg, string? Typst = null, string? Latex = null, LivePlot? Live = null,
-    IReadOnlyList<AudioClip>? Clips = null, IReadOnlyList<string>? Notes = null, PanelView? Panel = null);
+    IReadOnlyList<AudioClip>? Clips = null, IReadOnlyList<string>? Notes = null, PanelView? Panel = null, Motion? Motion = null);
 
 /// <summary>A sound to play: its waveform, a WAV file in base64 and what the card has to say about it.</summary>
 public sealed record AudioClip(string Label, string Svg, string Wav, IReadOnlyList<string> Notes);

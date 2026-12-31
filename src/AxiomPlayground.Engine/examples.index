@@ -2048,6 +2048,46 @@ tags: constraint, Lagrange multiplier, pendulum, tension
 library: Physics.Mechanics, Physics.MechanicalSystem, Physics.MechanicalAccelerations
 expect: panel "launch speed"
 mode: nb
+## A pendulum that moves
+The simulated pendulum beside the small-angle solution, which gets the period wrong once the swing is wide.
+level: first
+kinds: interactive plot
+tags: pendulum, animation, small angle, period, elliptic integral
+library: Physics.Mechanics, Physics.MechanicalSystem, AdvancedFunctions.RationalSpecialFunctions, Core.Expressions.Var, Core.NumberSystems.Rational
+expect: panel "start angle"
+mode: nb
+## The double pendulum in motion
+Two rods swing, the outer mass draws its way, and a curve shows how far the energy strays from its true value.
+level: further
+kinds: interactive plot
+tags: double pendulum, animation, trail, energy error, chaos
+library: Physics.Mechanics, Physics.PointMass, Physics.MechanicalSystem, Core.Expressions.Var
+expect: panel "start angle"
+mode: nb
+## Three pendulums from one derivation
+One loop over the angles places the three masses; the equations of motion follow from the places alone.
+level: advanced
+kinds: interactive plot
+tags: triple pendulum, animation, Lagrange, chaos
+library: Physics.Mechanics, Physics.PointMass, Physics.MechanicalSystem
+expect: panel "start angle"
+mode: nb
+## A swarm of double pendulums
+Two dozen starts a millionth of a radian apart move as one, then scatter: chaos without any chance.
+level: further
+kinds: plot
+tags: chaos, deterministic chaos, double pendulum, animation
+library: Physics.Mechanics, Physics.PointMass, Physics.MechanicalSystem
+expect: console "starts"
+mode: nb
+## Coupled pendulums and their beat
+The swing wanders from one pendulum to the other and back; the simulation is set against the exact normal modes.
+level: further
+kinds: interactive plot
+tags: coupled pendulums, beat, normal modes, animation, spring
+library: Physics.Mechanics, Physics.MechanicalSystem, Core.Expressions.Var
+expect: panel "coupling"
+mode: nb
 @ physics/waves-and-heat
 # Waves, light and heat
 Laws of optics, sound and gases with exact numbers.
