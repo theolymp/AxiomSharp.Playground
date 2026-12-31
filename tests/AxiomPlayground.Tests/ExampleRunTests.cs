@@ -14,6 +14,19 @@ namespace AxiomPlayground.Tests;
 /// </summary>
 public class ExampleRunTests(ITestOutputHelper output)
 {
+    // an unnamed variable is shown as #n: in a text, a formula (\#n), the label of a picture or the symbol table;
+    // hex colours and the delays of Verilog are not that
+    private static readonly Regex Unnamed = new(@"(?<![&\w])(?<!assign )#(?!\d{6})\d", RegexOptions.Compiled);
+
+    private static IEnumerable<string> Shown(CellResult cell)
+    {
+        var output = cell.Picture?.Panel?.Output;
+        return new[] { cell.Latex, cell.Text, cell.Console, Words(cell.Picture?.Svg), output?.Latex, output?.Text, output?.Console, Words(output?.Picture?.Svg) }
+            .Concat(cell.Symbols.SelectMany(s => new[] { s.Name, s.Text, s.Latex }))
+            .Concat(cell.Steps.SelectMany(s => new[] { s.Description, s.Latex }))
+            .OfType<string>();
+    }
+
     private static IEnumerable<(string Kind, string Value)> Results(Example e)
     {
         if (e.Mode == "ask")
@@ -27,7 +40,9 @@ public class ExampleRunTests(ITestOutputHelper output)
             }
             yield break;
         }
-        var cell = ExampleRun.Of(e);
+        var every = new List<CellResult>();
+        var cell = ExampleRun.InSession(e, every).Result;
+        foreach (var shown in every.SelectMany(Shown).Where(s => Unnamed.IsMatch(s))) yield return ("unnamed", shown);
         if (cell.Latex is { Length: > 0 }) yield return ("math", cell.Latex);
         if (cell.Text is { Length: > 0 }) yield return ("text", cell.Text);
         if (cell.Console is { Length: > 0 }) yield return ("console", cell.Console);
@@ -50,6 +65,8 @@ public class ExampleRunTests(ITestOutputHelper output)
             try
             {
                 var results = actual[e.Title] = Results(e).ToList();
+                foreach (var (_, value) in results.Where(r => r.Item1 == "unnamed" || (e.Mode == "ask" && Unnamed.IsMatch(r.Item2))))
+                    failures.Add($"{e.Title}: shows an unnamed variable: {value}");
                 var expect = Regex.Match(e.Expect ?? "", "^(\\w+) \"(.*)\"$");
                 if (!expect.Success) failures.Add($"{e.Title}: no expect line");
                 else if (!results.Any(r => r.Item1 == expect.Groups[1].Value && r.Item2.ReplaceLineEndings(" ").Contains(expect.Groups[2].Value, StringComparison.Ordinal)))

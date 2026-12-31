@@ -21,7 +21,7 @@ public static class ExampleRun
     public static CellResult Of(Example example) => InSession(example).Result;
 
     /// <summary>The session too, for controls that move afterwards; the id of the code cell is <c>code</c>.</summary>
-    public static (PlaygroundSession Session, CellResult Result) InSession(Example example)
+    public static (PlaygroundSession Session, CellResult Result) InSession(Example example, ICollection<CellResult>? every = null)
     {
         var session = new PlaygroundSession();
         string[] order = ["code"];
@@ -39,6 +39,7 @@ public static class ExampleRun
         for (int i = 0; i < cells.Count; i++)
         {
             result = session.RunCellAsync(ids[ids.Length - cells.Count + i], cells[i], ids).Result;
+            every?.Add(result);
             Assert.True(result.Succeeded, $"{example.Title}, cell {i + 1}: {string.Join("; ", result.Errors)}");
             Assert.Null(result.Picture?.Panel?.Output.Error);
         }

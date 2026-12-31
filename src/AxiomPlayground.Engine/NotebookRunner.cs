@@ -573,6 +573,13 @@ public sealed class NotebookRunner
                     nullableContextOptions: NullableContextOptions.Disable, allowUnsafe: false,
                     concurrentBuild: false));
             using var stream = new MemoryStream();
+            // `var x = Var.New();` takes the name x; errors are always those of the cell as written
+            var named = NameCapture.Apply(compilation, tree);
+            if (named != tree)
+            {
+                if (compilation.ReplaceSyntaxTree(tree, named).Emit(stream).Success) return (stream.ToArray(), [], []);
+                stream.SetLength(0);
+            }
             var emit = compilation.Emit(stream);
             if (emit.Success) return (stream.ToArray(), [], []);
             var failures = emit.Diagnostics.Where(d => d.Severity == DiagnosticSeverity.Error).ToList();
