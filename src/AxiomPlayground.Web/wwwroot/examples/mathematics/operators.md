@@ -38,16 +38,3 @@ expect: text "6 * x"
 var second = new DifferentialOperator(order: 2);
 second.Apply(x * x * x)
 ```
-
-
-## Area under a curve, and the constant
-The definite integral is an exact number, the indefinite one carries a free constant.
-level: first
-tags: integral, area, constant of integration
-library: Formulas.Calculus.CalculusExtensions, Core.Expressions.Expression, Calculus.DefiniteIntegral
-expect: text "9"
-
-```csharp
-Console.WriteLine(Expression.Pow(x, 2).IntegrateStrict("x"));
-Expression.Pow(x, 2).DefiniteIntegral("x", 0, 3)
-```

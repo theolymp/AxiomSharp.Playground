@@ -37,7 +37,7 @@ tags: surface, three dimensions
 expect: plot "x, y: -6.283 to 6.283, z: -0.985 to 0.985"
 mode: ask
 ## Level lines
-Contours of a saddle with two hills.
+Contours around a saddle between two hills and two hollows.
 level: further
 kinds: plot
 tags: contour, two variables
@@ -112,7 +112,7 @@ tags: equation, square root
 expect: text "Quadratic formula (exact)"
 mode: ask
 ## Cubic with three roots
-Exact roots found from rational candidates.
+One root is found among the rational candidates, the other two from the quadratic that is left.
 level: further
 kinds: steps
 tags: equation, cubic, roots
@@ -538,6 +538,29 @@ tags: fourier transform, integral
 library: Core.Expressions.Expression, Calculus.Transforms, Calculus.Transforms+Fourier
 expect: math "i \cdot \left|w\right| \cdot e^{-\left|w\right|}"
 mode: nb
+## Area under a curve, and the constant
+The definite integral is an exact number, the indefinite one carries a free constant.
+level: first
+tags: integral, area, constant of integration
+library: Formulas.Calculus.CalculusExtensions, Core.Expressions.Expression, Calculus.DefiniteIntegral
+expect: text "9"
+mode: nb
+## From secant to tangent
+The difference quotient, computed exactly, closes in on the derivative as the step h shrinks.
+level: first
+kinds: interactive plot
+tags: derivative, limit, secant, tangent, difference quotient
+library: Core.NumberSystems.Rational
+expect: panel "h, x0"
+mode: nb
+## Riemann sums
+Bars under x squared add up to an exact fraction that approaches the area 8/3.
+level: first
+kinds: interactive plot
+tags: integral, Riemann sum, area, limit
+library: Core.NumberSystems.Rational
+expect: panel "n, height at"
+mode: nb
 @ mathematics/variations
 # Calculus of variations
 Which curve makes a quantity as small as possible.
@@ -583,14 +606,14 @@ mode: ask
 det of a 2x2 matrix: 1*4 - 2*3 = -2.
 level: first
 tags: matrix, determinant
-expect: math "A^{T} = \begin{pmatrix} 1 & 3 \\ 2 & 4 \end{pmatrix}"
+expect: math "\det A = -2"
 mode: ask
 ## Inverse matrix
 The inverse of [[1, 2], [3, 4]] with its steps.
 level: first
 kinds: steps
 tags: matrix, inverse
-expect: math "A^{T} = \begin{pmatrix} 1 & 3 \\ 2 & 4 \end{pmatrix}"
+expect: math "A^{-1} = \begin{pmatrix} -2 & 1 \\ \frac{3}{2} & -\frac{1}{2} \end{pmatrix}"
 mode: ask
 ## Matrix arithmetic
 Products, powers and inverses of matrix literals.
@@ -734,7 +757,7 @@ mode: ask
 Characteristic roots plus a particular solution for the driving term.
 level: advanced
 kinds: plot
-tags: oscillation, resonance, forcing
+tags: oscillation, forcing
 expect: plot "−0.4"
 mode: ask
 ## A boundary value problem
@@ -768,8 +791,8 @@ mode: nb
 @ mathematics/field-equations
 # Equations in space and time
 Heat and waves computed step by step on a grid.
-## A plucked string
-After half a period the string hangs on the other side.
+## A vibrating string
+A string let go in the shape of half a sine hangs on the other side after half a period.
 level: advanced
 kinds: plot
 tags: wave equation, finite differences, string
@@ -807,13 +830,6 @@ level: further
 tags: differential operator, derivative
 library: FunctionalAnalysis.DifferentialOperator
 expect: text "6 * x"
-mode: nb
-## Area under a curve, and the constant
-The definite integral is an exact number, the indefinite one carries a free constant.
-level: first
-tags: integral, area, constant of integration
-library: Formulas.Calculus.CalculusExtensions, Core.Expressions.Expression, Calculus.DefiniteIntegral
-expect: text "9"
 mode: nb
 @ mathematics/pictures
 # Formulas as markup
@@ -885,19 +901,20 @@ library: SignalProcessing.PitchScales, Audio.ToneGenerator, Audio.AudioBuffer-1
 expect: plot "frequency (Hz)"
 mode: nb
 ## Aliasing
-Sampled 8000 times a second, a 7000 Hz sine gives the same numbers as a 1000 Hz sine turned upside down.
+Sampled 8000 times a second, a 7000 Hz sine gives the same numbers as a 1000 Hz sine turned upside down; turn both knobs to see where a tone folds to.
 level: further
-kinds: plot
+kinds: interactive plot
 tags: sampling, nyquist
-expect: plot "amplitude"
+library: Core.NumberSystems.Rational
+expect: panel "signal, sample rate"
 mode: nb
 ## Spectral leakage and windows
 A tone between two bins smears over the whole spectrum; Hann and Blackman windows keep the skirt down.
 level: advanced
-kinds: plot
+kinds: interactive plot
 tags: window, leakage, fourier transform
 library: Audio.ToneGenerator, SignalProcessing.PowerSpectrum, SignalProcessing.WindowType, SignalProcessing.SpectralEstimation
-expect: plot "frequency (Hz)"
+expect: panel "tone"
 mode: nb
 ## Two years of temperature
 Hourly values with a yearly and a daily rhythm: in the spectrum both are peaks, on an axis that counts cycles a day.
@@ -907,7 +924,7 @@ tags: temperature, periodic, spectrum, measured data
 expect: plot "frequency (1/day)"
 mode: nb
 ## A machine that starts up
-The vibration follows the speed of the shaft up to 25 turns a second, and its second harmonic shows an unbalanced coupling.
+The vibration follows the speed of the shaft up to 25 turns a second, and its second harmonic is the usual sign of a misaligned coupling.
 level: further
 kinds: plot
 tags: vibration, order analysis, spectrogram, chirp
@@ -949,7 +966,7 @@ One value a day with a yearly and a weekly rhythm: the spectrum finds the week.
 level: further
 kinds: plot
 tags: time series, weekly cycle, resampling, sensors, no sound
-library: SignalProcessing.SignalGenerator, SignalProcessing.SpectralEstimation, SignalProcessing.Resampler-1, SignalProcessing.ResampleFilter, Core.NumberSystems.Rational, Units.Quantities.Power-1, Units.Quantities.Length-1
+library: SignalProcessing.SignalGenerator, SignalProcessing.SpectralEstimation, SignalProcessing.Resampler-1, SignalProcessing.ResampleFilter, Core.NumberSystems.Rational
 expect: console "7.0 days"
 mode: nb
 ## Ripple of a rail
@@ -1044,12 +1061,12 @@ library: Core.NumberSystems.Rational, SignalProcessing.Butterworth, SignalProces
 expect: plot "frequency (Hz)"
 mode: nb
 ## Poles, zeros and stability
-A digital filter is stable when all poles lie inside the unit circle; the second recursion has them outside.
+A digital filter is stable when its poles lie inside the unit circle: move a pole pair and watch gain and impulse response.
 level: advanced
-kinds: plot
+kinds: interactive plot
 tags: poles, zeros, stability, filter
-library: SignalProcessing.EllipticFilter, SignalProcessing.DigitalFilter, Core.NumberSystems.Rational
-expect: plot "z plane: poles &#215;, zeros ○"
+library: SignalProcessing.DigitalFilter, Core.NumberSystems.Rational
+expect: panel "radius, angle"
 mode: nb
 ## Elliptic band-pass filter
 1 dB ripple from 0.2 to 0.3 cycles per sample, 40 dB attenuation below 0.15 and above 0.35.
@@ -1186,7 +1203,7 @@ The cell adds 50 Hz mains hum to the recording; a notch filter takes it out agai
 level: further
 kinds: plot
 tags: hum, noise, notch filter, piano
-library: Audio.ToneGenerator, Units.Quantities.Length-1, SignalProcessing.EqualizerBand, Audio.AudioBuffer-1
+library: Audio.ToneGenerator, SignalProcessing.EqualizerBand, Audio.AudioBuffer-1
 file: piano
 expect: plot "frequency (Hz)"
 mode: nb
@@ -1213,7 +1230,7 @@ The strongest partials of a struck bell are not whole multiples of the lowest on
 level: further
 kinds: plot
 tags: bell, partials, spectrum, pitch
-library: SignalProcessing.SpectralEstimation, SignalProcessing.WindowType, Units.Quantities.Power-1, Units.Quantities.Length-1
+library: SignalProcessing.SpectralEstimation, SignalProcessing.WindowType
 file: bell
 expect: plot "frequency (Hz)"
 mode: nb
@@ -1222,7 +1239,6 @@ Every stroke is a sudden rise of level and a vertical line in the spectrogram.
 level: further
 kinds: plot
 tags: onsets, rhythm, drum
-library: Units.Quantities.Length-1
 file: drum
 expect: plot "frequency (Hz)"
 mode: nb
@@ -1419,7 +1435,7 @@ Seven basic responses, then four filter families of the same order. Listen for h
 level: further
 kinds: interactive sound plot
 tags: filter types, low-pass, high-pass
-library: SignalProcessing.EqualizerBand, Core.NumberSystems.Rational, SignalProcessing.ChebyshevI, SignalProcessing.ChebyshevII, SignalProcessing.EllipticFilter, SignalProcessing.Butterworth, SignalProcessing.DigitalFilter, Units.Quantities.Length-1
+library: SignalProcessing.EqualizerBand, Core.NumberSystems.Rational, SignalProcessing.ChebyshevI, SignalProcessing.ChebyshevII, SignalProcessing.EllipticFilter, SignalProcessing.Butterworth, SignalProcessing.DigitalFilter
 file: piano
 expect: plot "group delay (samples)"
 mode: nb
@@ -1507,11 +1523,12 @@ library: Circuits.Circuit, Circuits.VoltageSource, Circuits.Resistor, Circuits.C
 expect: panel "R, C"
 mode: nb
 ## Active second-order filter
-An amplifier stage with two resistors and two capacitors gives the Butterworth low-pass exactly.
+An amplifier stage with two resistors and two capacitors; with C1 = 2 C2 it is a Butterworth low-pass, above that it peaks.
 level: further
+kinds: interactive plot
 tags: op-amp, sallen-key, butterworth, filter
-library: Circuits.Circuit, Circuits.VoltageSource, Circuits.Resistor, Circuits.Capacitor, Core.NumberSystems.Rational, Circuits.IdealOpAmp, Control.TransferFunction
-expect: math "\frac{1}{s^{2} + s + 1}"
+library: Circuits.Circuit, Circuits.VoltageSource, Circuits.Resistor, Circuits.Capacitor, Core.NumberSystems.Rational, Core.Expressions.Expression, Circuits.IdealOpAmp, Control.TransferFunction
+expect: panel "C1, C2"
 mode: nb
 ## Resonance of a series circuit
 A small resistance makes the peak of an RLC circuit high and narrow.
@@ -1519,7 +1536,7 @@ level: further
 kinds: interactive plot
 tags: resonance, RLC, quality factor, peak
 library: Circuits.Circuit, Circuits.VoltageSource, Circuits.Resistor, Circuits.Inductor, Circuits.Capacitor, Control.TransferFunction
-expect: panel "R"
+expect: panel "R, L, C"
 mode: nb
 ## Power in a coil
 A resistor and a coil on an alternating source take real power and reactive power.
@@ -1567,12 +1584,12 @@ library: Core.Expressions.Expression, Circuits.Circuit, Circuits.VoltageSource, 
 expect: text "ln(2)"
 mode: nb
 ## Ringing after a switch
-The step answer of a series RLC circuit swings more the smaller the resistance is.
+The step answer of a series RLC circuit swings more the smaller the damping ratio R/2 sqrt(C/L) is.
 level: further
 kinds: interactive plot
 tags: transient, RLC, overshoot, step response
 library: Circuits.Circuit, Circuits.VoltageSource, Circuits.Resistor, Circuits.Inductor, Circuits.Capacitor, Control.TransferFunction
-expect: panel "R"
+expect: panel "R, L, C"
 mode: nb
 ## Two capacitors share their charge
 Joining a charged and an empty capacitor moves charge in an instant before the slow discharge starts.
@@ -1593,14 +1610,14 @@ A step on a mismatched line runs back and forth and creeps towards its final val
 level: further
 kinds: interactive plot
 tags: transmission line, reflection, bounce diagram
-library: Circuits.TransmissionLine, Audio.Drive-1, Core.Expressions.Expression
+library: Circuits.TransmissionLine, Core.Expressions.Expression
 expect: panel "source, load"
 mode: nb
 ## Terminating a line at the source
 A source matched to the line sends half the step, and the open end doubles it at once.
 level: further
 tags: series termination, matching, transmission line
-library: Circuits.TransmissionLine, Audio.Drive-1, Circuits.LineEnd
+library: Circuits.TransmissionLine, Circuits.LineEnd
 expect: console "33 ohms"
 mode: nb
 ## Quarter wave matching
@@ -1676,7 +1693,7 @@ mode: nb
 The expected values of the bench are the events that the exact simulation computes.
 level: advanced
 tags: test bench, VHDL, simulation
-library: Circuits.GateNetwork, Circuits.Gate, Logic.HdlLanguage, Circuits.Waveform, Core.Expressions.Condition+Constant
+library: Circuits.GateNetwork, Circuits.Gate, Logic.HdlLanguage, Circuits.Waveform
 expect: text "entity mux_tb"
 mode: nb
 @ electronics/antennas
@@ -1690,7 +1707,7 @@ library: Antennas.Antenna
 expect: console "73.08 ohms"
 mode: nb
 ## Longer is not always sharper
-The beam of a dipole gets narrower with its length, until more lobes appear.
+The beam of a dipole gets narrower up to one wavelength; beyond that side lobes appear and grow past the main one.
 level: first
 kinds: interactive plot
 tags: dipole, beam width, length
@@ -1702,7 +1719,7 @@ Four radiators with a phase step between them point the beam without moving.
 level: further
 kinds: interactive plot
 tags: array, beam steering, phase, pattern
-library: Antennas.LinearArray, Units.Quantities.Power-1, Core.Expressions.Expression, Core.Expressions.Condition+Constant, Core.NumberSystems.RationalMath, Core.Expressions.EvaluationContext
+library: Antennas.LinearArray, Core.Expressions.Expression, Core.NumberSystems.RationalMath, Core.Expressions.EvaluationContext
 expect: panel "spacing (eighths)"
 mode: nb
 ## Directions without any signal
@@ -1863,9 +1880,10 @@ mode: nb
 ## Where the root locus leaves the axis
 The branches meet on the real axis and leave it at a point with a square root.
 level: advanced
+kinds: interactive plot
 tags: root locus, breakaway, centroid
 library: Core.Expressions.Expression, Control.TransferFunction
-expect: console "asymptotes meet at -1"
+expect: panel "K"
 mode: nb
 ## Choosing where the observer looks
 The observer gain is computed so that the error poles sit at -3 and -4.
@@ -1895,10 +1913,10 @@ mode: nb
 ## Room modes
 The resonances of a room of 5 m by 4 m by 2.5 m up to 120 Hz; the first one lies at 34.3 Hz.
 level: further
-kinds: plot
+kinds: interactive plot
 tags: room, resonance, standing waves
 library: SignalProcessing.RectangularRoom, Core.NumberSystems.Rational, SignalProcessing.RoomAcoustics, SignalProcessing.RoomMode
-expect: plot "modes (Hz): the taller, the stronger"
+expect: panel "length, width, height"
 mode: nb
 @ physics/quantum
 # Quantum
@@ -2106,8 +2124,8 @@ tags: doppler, sound, frequency
 library: Physics.PhysicsFormulas, Physics.PhysicsFormulas+Waves
 expect: console "935/2 Hz"
 mode: nb
-## A litre of gas at rest
-The ideal gas law gives the temperature without any rounding.
+## 22.4 litres of gas at rest
+One mole at one atmosphere in 22.4 litres is just below 273 kelvin; the ideal gas law says how far.
 level: further
 tags: gas law, temperature, exact constants
 library: Physics.PhysicsFormulas, Physics.PhysicsFormulas+Thermodynamics, Physics.PhysicalConstants
@@ -2586,9 +2604,10 @@ mode: nb
 ## Learning from trials
 Seven successes in ten trials shift a flat belief towards two thirds.
 level: further
-tags: bayes, beta, posterior
+kinds: interactive plot
+tags: bayes, beta, posterior, prior
 library: Statistics.BayesianInference
-expect: text "2/3"
+expect: panel "successes, failures, prior a, prior b"
 mode: nb
 ## Where 95 percent end
 The familiar factor 1.96 comes from the quantile of the normal curve.
@@ -2675,7 +2694,7 @@ mode: nb
 Battle of the sexes: two pure equilibria and a mixed one, all exact.
 level: further
 tags: game theory, equilibrium
-library: Optimization.GameTheory, Core.NumberSystems.Rational, Units.Quantities.Length-1
+library: Optimization.GameTheory, Core.NumberSystems.Rational
 expect: text "3"
 mode: nb
 @ computer-science/numbers
@@ -2685,7 +2704,7 @@ Counting and number theory questions.
 1 + 1/2 + ... + 1/60 as one exact fraction.
 level: first
 tags: harmonic number, fractions
-library: Core.NumberSystems.Rational, Core.Expressions.Expression, Core.Expressions.Condition+Constant
+library: Core.NumberSystems.Rational, Core.Expressions.Expression
 expect: math "\frac{15117092380124150817026911}{3230237388259077233637600}"
 mode: nb
 ## Ways to pay an amount
@@ -2703,12 +2722,12 @@ library: NumberTheory.Representations
 expect: text "43"
 mode: nb
 ## An exact orbit of a chaotic map
-Fractions never round: the denominator of the logistic map doubles its length at every step.
+At r = 3.5 the logistic map runs through four values, near 4 it never settles; as fractions its denominators about double in length at every step.
 level: further
 kinds: interactive plot
 tags: chaos, logistic map, big numbers, fractions
 library: Core.NumberSystems.Rational
-expect: panel "steps"
+expect: panel "r, start, steps"
 mode: nb
 ## Walking down the tree of fractions
 Start between 0 and infinity and take the mediant until you hit 355/113, close to pi.
@@ -2855,7 +2874,7 @@ Polygons and curves computed exactly.
 A square minus a smaller square leaves a ring with a hole and area 12.
 level: further
 tags: polygon, area, clipping
-library: Geometry.Shapes.Point, Geometry.PolygonBoolean, Units.Quantities.Area-1
+library: Geometry.Shapes.Point, Geometry.PolygonBoolean
 expect: text "12"
 mode: nb
 ## Implicit equation of a Bezier curve
@@ -2886,7 +2905,7 @@ library: Geometry.Triangle
 expect: console "right angled: True"
 mode: nb
 ## Triples of whole numbers
-Three parameters produce whole-numbered right triangles.
+Euclid's formula has three parameters; here r runs from 2 to 5 and gives whole-numbered right triangles.
 level: first
 tags: pythagorean triple, integers
 library: Geometry.Triangle
@@ -2896,7 +2915,7 @@ mode: nb
 The area of a circle stays a multiple of pi until a number is asked for.
 level: first
 tags: circle, pi, sector, exact
-library: Geometry.Circle, Units.Quantities.Area-1
+library: Geometry.Circle
 expect: text "pi * 4"
 mode: nb
 ## Is the point inside
@@ -2911,14 +2930,14 @@ mode: nb
 The sides may be letters, and the results are formulas.
 level: further
 tags: rectangle, letters, formula
-library: Core.Expressions.Expression, Geometry.Rectangle, Geometry.Shapes.Point, Units.Quantities.Area-1
+library: Core.Expressions.Expression, Geometry.Rectangle, Geometry.Shapes.Point
 expect: console "perimeter"
 mode: nb
 ## A tilted square in space
 A quadrilateral in three dimensions is tested for flatness and for a point inside.
 level: advanced
 tags: space, planar, containment, 3d
-library: Geometry.Shapes.Polygon, Geometry.Shapes.Point, Core.NumberSystems.Rational, Core.Expressions.Expression, Core.Expressions.Condition+Constant
+library: Geometry.Shapes.Polygon, Geometry.Shapes.Point, Core.NumberSystems.Rational, Core.Expressions.Expression
 expect: console "middle inside: True"
 mode: nb
 @ geometry/spaces

@@ -58,7 +58,7 @@ library: Circuits.Circuit, Circuits.VoltageSource, Circuits.Resistor
 expect: panel "R4"
 
 ```csharp
-var across = Knob("R4", 100, 600, 300, unit: "ohm", step: 10);
+var across = Knob("R4", 100, 600, 150, unit: "ohm", step: 10);
 Live(across, v =>
 {
     Circuit bridge =
@@ -69,7 +69,7 @@ Live(across, v =>
         new Resistor("M", "a", "b", 50),
     ];
     Console.WriteLine($"current through the meter: {bridge.SolveDc().Current("M")} A");
-    return LinePlot("voltage of both sides over R4 (ohms)", 100, 600, ("right side", ohms => 10 * ohms / (150 + ohms)), ("left side", _ => 20.0 / 3), ("chosen", _ => 10 * v[across] / (150 + v[across])));
+    return LinePlot("voltage of both sides over R4 (ohms)", 100, 600, ("right side without meter", ohms => 10 * ohms / (150 + ohms)), ("left side without meter", _ => 20.0 / 3), ("chosen", _ => 10 * v[across] / (150 + v[across])));
 })
 ```
 
@@ -105,25 +105,37 @@ Live([resistance, capacitance], v =>
         new VoltageSource("U", "in", "0", 1), new Resistor("R", "in", "out", v.Exact(resistance)),
         new Capacitor("C", "out", "0", v.Exact(capacitance)),
     ];
-    Console.WriteLine($"corner at {1 / (2 * Math.PI * v[resistance] * v[capacitance]):F0} Hz");
+    var corner = 1 / (v.Exact(resistance) * v.Exact(capacitance));
+    Console.WriteLine($"corner at {corner.ToDouble():F0} rad/s ({corner.ToDouble() / (2 * Math.PI):F0} Hz)");
     return BodePlot(lowPass.TransferFunction("U", "out"), 10, 1000000);
 })
 ```
 
 ## Active second-order filter
-An amplifier stage with two resistors and two capacitors gives the Butterworth low-pass exactly.
+An amplifier stage with two resistors and two capacitors; with C1 = 2 C2 it is a Butterworth low-pass, above that it peaks.
 level: further
+kinds: interactive plot
 tags: op-amp, sallen-key, butterworth, filter
-library: Circuits.Circuit, Circuits.VoltageSource, Circuits.Resistor, Circuits.Capacitor, Core.NumberSystems.Rational, Circuits.IdealOpAmp, Control.TransferFunction
-expect: math "\frac{1}{s^{2} + s + 1}"
+library: Circuits.Circuit, Circuits.VoltageSource, Circuits.Resistor, Circuits.Capacitor, Core.NumberSystems.Rational, Core.Expressions.Expression, Circuits.IdealOpAmp, Control.TransferFunction
+expect: panel "C1, C2"
 
 ```csharp
-Circuit sallenKey =
-[
-    new VoltageSource("U", "in", "0", 1), new Resistor("R1", "in", "a", 1), new Resistor("R2", "a", "b", 1),
-    new Capacitor("C1", "a", "out", 2), new Capacitor("C2", "b", "0", new Rational(1, 2)), new IdealOpAmp("A", "b", "out", "out"),
-];
-sallenKey.TransferFunction("U", "out")
+var first = Knob("C1", 0.25, 4, 2, unit: "F", step: 0.25);
+var second = Knob("C2", 0.25, 4, 1, unit: "F", step: 0.25);
+Live([first, second], v =>
+{
+    Circuit sallenKey =
+    [
+        new VoltageSource("U", "in", "0", 1), new Resistor("R1", "in", "a", 1), new Resistor("R2", "a", "b", 1),
+        new Capacitor("C1", "a", "out", v.Exact(first)), new Capacitor("C2", "b", "0", v.Exact(second)),
+        new IdealOpAmp("A", "b", "out", "out"),
+    ];
+    var h = sallenKey.TransferFunction("U", "out");
+    var q = Expression.Sqrt(v.Exact(first) / v.Exact(second)) / 2;
+    Console.WriteLine($"H(s) = {h}");
+    Console.WriteLine($"Q = {q.Simplify()}, Butterworth at C1 = 2 C2");
+    return BodePlot(h, 0.05, 20);
+})
 ```
 
 ## Resonance of a series circuit
@@ -132,18 +144,21 @@ level: further
 kinds: interactive plot
 tags: resonance, RLC, quality factor, peak
 library: Circuits.Circuit, Circuits.VoltageSource, Circuits.Resistor, Circuits.Inductor, Circuits.Capacitor, Control.TransferFunction
-expect: panel "R"
+expect: panel "R, L, C"
 
 ```csharp
 var resistance = Knob("R", 0.1, 5, 0.5, unit: "ohm", log: true, step: 0.1);
-Live(resistance, v =>
+var inductance = Knob("L", 0.2, 4, 1, unit: "H", step: 0.1);
+var capacitance = Knob("C", 0.2, 4, 1, unit: "F", step: 0.1);
+Live([resistance, inductance, capacitance], v =>
 {
+    var (r, l, c) = (v.Exact(resistance), v.Exact(inductance), v.Exact(capacitance));
     Circuit series =
     [
-        new VoltageSource("U", "in", "0", 1), new Resistor("R", "in", "a", v.Exact(resistance)),
-        new Inductor("L", "a", "out", 1), new Capacitor("C", "out", "0", 1),
+        new VoltageSource("U", "in", "0", 1), new Resistor("R", "in", "a", r),
+        new Inductor("L", "a", "out", l), new Capacitor("C", "out", "0", c),
     ];
-    Console.WriteLine($"gain at resonance: {1 / v.Exact(resistance)}");
+    Console.WriteLine($"resonance at {Expression.Sqrt(1 / (l * c)).Simplify()} rad/s, gain there {(Expression.Sqrt(l / c) / r).Simplify()}");
     return BodePlot(series.TransferFunction("U", "out"), 0.1, 10);
 })
 ```

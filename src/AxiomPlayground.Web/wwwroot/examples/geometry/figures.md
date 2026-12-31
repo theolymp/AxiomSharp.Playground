@@ -15,7 +15,7 @@ triangle.AreaHeron()
 ```
 
 ## Triples of whole numbers
-Three parameters produce whole-numbered right triangles.
+Euclid's formula has three parameters; here r runs from 2 to 5 and gives whole-numbered right triangles.
 level: first
 tags: pythagorean triple, integers
 library: Geometry.Triangle
@@ -29,7 +29,7 @@ for (var r = 2; r <= 5; r++) Console.WriteLine(AxiomSharp.Geometry.Triangle.Gene
 The area of a circle stays a multiple of pi until a number is asked for.
 level: first
 tags: circle, pi, sector, exact
-library: Geometry.Circle, Units.Quantities.Area-1
+library: Geometry.Circle
 expect: text "pi * 4"
 
 ```csharp
@@ -53,7 +53,9 @@ Live([px, py], v =>
     var shape = new Polygon([AxiomSharp.Geometry.Shapes.Point.Create2D(0, 0), AxiomSharp.Geometry.Shapes.Point.Create2D(6, 0), AxiomSharp.Geometry.Shapes.Point.Create2D(3, 4)]);
     var hit = ((AxiomSharp.Geometry.Shapes.PredicateExpression)shape.Contains(AxiomSharp.Geometry.Shapes.Point.Create2D(v.Whole(px), v.Whole(py)))).Holds(new Dictionary<string, Rational>());
     Console.WriteLine(hit ? "inside" : "outside");
-    return LinePlot("triangle and point", -1, 7, ("outline", s => s < 0 || s > 6 ? 0 : s < 3 ? 4 * s / 3 : 8 - 4 * s / 3), ("height of the point", _ => v[py]));
+    double Sides(double s) => s < 0 || s > 6 ? double.NaN : s < 3 ? 4 * s / 3 : 8 - 4 * s / 3;
+    return LinePlot("triangle and point", -1, 7, ("sides", Sides), ("base", s => s < 0 || s > 6 ? double.NaN : 0),
+        ("point", s => Math.Abs(s - v[px]) < 0.1 ? v[py] : double.NaN));
 })
 ```
 
@@ -61,7 +63,7 @@ Live([px, py], v =>
 The sides may be letters, and the results are formulas.
 level: further
 tags: rectangle, letters, formula
-library: Core.Expressions.Expression, Geometry.Rectangle, Geometry.Shapes.Point, Units.Quantities.Area-1
+library: Core.Expressions.Expression, Geometry.Rectangle, Geometry.Shapes.Point
 expect: console "perimeter"
 
 ```csharp
@@ -75,13 +77,13 @@ rectangle.Area
 A quadrilateral in three dimensions is tested for flatness and for a point inside.
 level: advanced
 tags: space, planar, containment, 3d
-library: Geometry.Shapes.Polygon, Geometry.Shapes.Point, Core.NumberSystems.Rational, Core.Expressions.Expression, Core.Expressions.Condition+Constant
+library: Geometry.Shapes.Polygon, Geometry.Shapes.Point, Core.NumberSystems.Rational, Core.Expressions.Expression
 expect: console "middle inside: True"
 
 ```csharp
-var tilted = new Polygon([AxiomSharp.Geometry.Shapes.Point.Create3D(0, 0, 0), AxiomSharp.Geometry.Shapes.Point.Create3D(1, 0, 1), AxiomSharp.Geometry.Shapes.Point.Create3D(1, 1, 2), AxiomSharp.Geometry.Shapes.Point.Create3D(0, 1, 1)]);
+var tilted = new Polygon([Point.Create3D(0, 0, 0), Point.Create3D(1, 2, 2), Point.Create3D(3, 3, 0), Point.Create3D(2, 1, -2)]);
 var none = new Dictionary<string, Rational>();
-var middle = new AxiomSharp.Geometry.Shapes.Point(Expression.Constant(1.Over(2)), Expression.Constant(1.Over(2)), Expression.Constant(1));
+var middle = new Point(Expression.Constant(3.Over(2)), Expression.Constant(3.Over(2)), Expression.Constant(0));
 Console.WriteLine($"flat: {tilted.IsPlanar.Holds(none)}");
 Console.WriteLine($"middle inside: {((AxiomSharp.Geometry.Shapes.PredicateExpression)tilted.Contains(middle)).Holds(none)}");
 ```

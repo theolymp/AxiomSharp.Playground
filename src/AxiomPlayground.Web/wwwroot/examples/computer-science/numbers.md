@@ -5,7 +5,7 @@ Counting and number theory questions.
 1 + 1/2 + ... + 1/60 as one exact fraction.
 level: first
 tags: harmonic number, fractions
-library: Core.NumberSystems.Rational, Core.Expressions.Expression, Core.Expressions.Condition+Constant
+library: Core.NumberSystems.Rational, Core.Expressions.Expression
 expect: math "\frac{15117092380124150817026911}{3230237388259077233637600}"
 
 ```csharp
@@ -38,27 +38,32 @@ Representations.FrobeniusNumber(6, 9, 20)
 ```
 
 ## An exact orbit of a chaotic map
-Fractions never round: the denominator of the logistic map doubles its length at every step.
+At r = 3.5 the logistic map runs through four values, near 4 it never settles; as fractions its denominators about double in length at every step.
 level: further
 kinds: interactive plot
 tags: chaos, logistic map, big numbers, fractions
 library: Core.NumberSystems.Rational
-expect: panel "steps"
+expect: panel "r, start, steps"
 
 ```csharp
-var steps = Knob("steps", 1, 14, 8, step: 1);
-Live(steps, v =>
+var r = Knob("r", 2.5, 4, 3.9, step: 0.05);
+var start = Knob("start", 0.05, 0.95, 0.35, step: 0.05);
+var steps = Knob("steps", 1, 60, 40, step: 1);
+Live([r, start, steps], v =>
 {
-    var value = (Rational)1 / 3;
-    var bits = new (double X, double Y)[v.Whole(steps)];
-    for (int i = 0; i < bits.Length; i++)
+    var rate = v.Exact(r);
+    var value = v.Exact(start);
+    var last = 0.0;
+    var orbit = new (double X, double Y)[v.Whole(steps)];
+    for (int i = 0; i < orbit.Length; i++)
     {
-        value = value * (1 - value) * 7 / 2;
-        bits[i] = (i + 1, value.Denominator.GetBitLength());
+        if (i < 14) { value = rate * value * (1 - value); last = value.ToDouble(); }
+        else last = rate.ToDouble() * last * (1 - last);
+        orbit[i] = (i + 1, last);
     }
-    Console.WriteLine($"after {bits.Length} steps the value is about {value.ToDouble():F6}");
-    Console.WriteLine($"the exact denominator needs {bits[^1].Y} bits");
-    return StemPlot("bits of the denominator after each step", ("bits", bits));
+    Console.WriteLine($"after {Math.Min(orbit.Length, 14)} exact steps the denominator needs {value.Denominator.GetBitLength()} bits");
+    if (orbit.Length > 14) Console.WriteLine("beyond step 14 the picture goes on in floating point");
+    return StemPlot("value after each step", ("x", orbit));
 })
 ```
 

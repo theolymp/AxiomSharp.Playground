@@ -17,22 +17,26 @@ response.TimeToReach("out", u / 2)
 ```
 
 ## Ringing after a switch
-The step answer of a series RLC circuit swings more the smaller the resistance is.
+The step answer of a series RLC circuit swings more the smaller the damping ratio R/2 sqrt(C/L) is.
 level: further
 kinds: interactive plot
 tags: transient, RLC, overshoot, step response
 library: Circuits.Circuit, Circuits.VoltageSource, Circuits.Resistor, Circuits.Inductor, Circuits.Capacitor, Control.TransferFunction
-expect: panel "R"
+expect: panel "R, L, C"
 
 ```csharp
 var resistance = Knob("R", 0.2, 4, 0.6, unit: "ohm", step: 0.1);
-Live(resistance, v =>
+var inductance = Knob("L", 0.2, 4, 1, unit: "H", step: 0.1);
+var capacitance = Knob("C", 0.2, 4, 1, unit: "F", step: 0.1);
+Live([resistance, inductance, capacitance], v =>
 {
+    var (r, l, c) = (v.Exact(resistance), v.Exact(inductance), v.Exact(capacitance));
     Circuit series =
     [
-        new VoltageSource("U", "in", "0", 1), new Resistor("R", "in", "a", v.Exact(resistance)),
-        new Inductor("L", "a", "out", 1), new Capacitor("C", "out", "0", 1),
+        new VoltageSource("U", "in", "0", 1), new Resistor("R", "in", "a", r),
+        new Inductor("L", "a", "out", l), new Capacitor("C", "out", "0", c),
     ];
+    Console.WriteLine($"damping ratio {(r / 2 * Expression.Sqrt(c / l)).Simplify()}");
     return StepPlot(series.TransferFunction("U", "out"), 20);
 })
 ```
@@ -69,7 +73,7 @@ A step on a mismatched line runs back and forth and creeps towards its final val
 level: further
 kinds: interactive plot
 tags: transmission line, reflection, bounce diagram
-library: Circuits.TransmissionLine, Audio.Drive-1, Core.Expressions.Expression
+library: Circuits.TransmissionLine, Core.Expressions.Expression
 expect: panel "source, load"
 
 ```csharp
@@ -88,7 +92,7 @@ Live([source, load], v =>
 A source matched to the line sends half the step, and the open end doubles it at once.
 level: further
 tags: series termination, matching, transmission line
-library: Circuits.TransmissionLine, Audio.Drive-1, Circuits.LineEnd
+library: Circuits.TransmissionLine, Circuits.LineEnd
 expect: console "33 ohms"
 
 ```csharp

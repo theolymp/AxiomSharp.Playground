@@ -15,7 +15,7 @@ expect: math "A^{T} = \begin{pmatrix} 2 & 1 \\ 1 & 2 \end{pmatrix}"
 det of a 2x2 matrix: 1*4 - 2*3 = -2.
 level: first
 tags: matrix, determinant
-expect: math "A^{T} = \begin{pmatrix} 1 & 3 \\ 2 & 4 \end{pmatrix}"
+expect: math "\det A = -2"
 
 ```ask
 det [[1, 2], [3, 4]]
@@ -26,7 +26,7 @@ The inverse of [[1, 2], [3, 4]] with its steps.
 level: first
 kinds: steps
 tags: matrix, inverse
-expect: math "A^{T} = \begin{pmatrix} 1 & 3 \\ 2 & 4 \end{pmatrix}"
+expect: math "A^{-1} = \begin{pmatrix} -2 & 1 \\ \frac{3}{2} & -\frac{1}{2} \end{pmatrix}"
 
 ```ask
 inverse [[1, 2], [3, 4]]

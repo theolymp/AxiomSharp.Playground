@@ -1,8 +1,8 @@
 # Equations in space and time
 Heat and waves computed step by step on a grid.
 
-## A plucked string
-After half a period the string hangs on the other side.
+## A vibrating string
+A string let go in the shape of half a sine hangs on the other side after half a period.
 level: advanced
 kinds: plot
 tags: wave equation, finite differences, string

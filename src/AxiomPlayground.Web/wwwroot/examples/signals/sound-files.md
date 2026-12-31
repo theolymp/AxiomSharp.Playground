@@ -23,7 +23,7 @@ The cell adds 50 Hz mains hum to the recording; a notch filter takes it out agai
 level: further
 kinds: plot
 tags: hum, noise, notch filter, piano
-library: Audio.ToneGenerator, Units.Quantities.Length-1, SignalProcessing.EqualizerBand, Audio.AudioBuffer-1
+library: Audio.ToneGenerator, SignalProcessing.EqualizerBand, Audio.AudioBuffer-1
 file: piano
 expect: plot "frequency (Hz)"
 
@@ -79,7 +79,7 @@ The strongest partials of a struck bell are not whole multiples of the lowest on
 level: further
 kinds: plot
 tags: bell, partials, spectrum, pitch
-library: SignalProcessing.SpectralEstimation, SignalProcessing.WindowType, Units.Quantities.Power-1, Units.Quantities.Length-1
+library: SignalProcessing.SpectralEstimation, SignalProcessing.WindowType
 file: bell
 expect: plot "frequency (Hz)"
 
@@ -103,7 +103,6 @@ Every stroke is a sudden rise of level and a vertical line in the spectrogram.
 level: further
 kinds: plot
 tags: onsets, rhythm, drum
-library: Units.Quantities.Length-1
 file: drum
 expect: plot "frequency (Hz)"
 

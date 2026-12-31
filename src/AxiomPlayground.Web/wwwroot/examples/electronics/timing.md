@@ -135,7 +135,7 @@ next.ToVhdl(new() { ModuleName = "counter", Registers = [new Register("r0", "d0"
 The expected values of the bench are the events that the exact simulation computes.
 level: advanced
 tags: test bench, VHDL, simulation
-library: Circuits.GateNetwork, Circuits.Gate, Logic.HdlLanguage, Circuits.Waveform, Core.Expressions.Condition+Constant
+library: Circuits.GateNetwork, Circuits.Gate, Logic.HdlLanguage, Circuits.Waveform
 expect: text "entity mux_tb"
 
 ```csharp

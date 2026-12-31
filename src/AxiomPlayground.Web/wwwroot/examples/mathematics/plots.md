@@ -57,7 +57,7 @@ plot3d sin(x) cos(y)
 ```
 
 ## Level lines
-Contours of a saddle with two hills.
+Contours around a saddle between two hills and two hollows.
 level: further
 kinds: plot
 tags: contour, two variables

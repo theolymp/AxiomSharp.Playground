@@ -20,19 +20,27 @@ LogPlot("gain (dB) over frequency (Hz)", 100, 4000,
 ## Room modes
 The resonances of a room of 5 m by 4 m by 2.5 m up to 120 Hz; the first one lies at 34.3 Hz.
 level: further
-kinds: plot
+kinds: interactive plot
 tags: room, resonance, standing waves
 library: SignalProcessing.RectangularRoom, Core.NumberSystems.Rational, SignalProcessing.RoomAcoustics, SignalProcessing.RoomMode
-expect: plot "modes (Hz): the taller, the stronger"
+expect: panel "length, width, height"
 
 ```csharp
-var room = new RectangularRoom(5, 4, new Rational(5, 2));
-var modes = room.Modes(120, RoomAcoustics.SpeedOfSound);
-(double, double)[] Kind(IEnumerable<RoomMode> all, int directions) =>
-[
-    .. all.Where(m => new[] { m.Nx, m.Ny, m.Nz }.Count(k => k > 0) == directions)
-        .Select(m => (m.Frequency.Evaluate(10).ToDouble(), (double)(4 - directions))),
-];
-foreach (var m in modes.Take(5)) Console.WriteLine($"({m.Nx}, {m.Ny}, {m.Nz}): {m.Frequency.Evaluate(10).ToDouble():F1} Hz");
-StemPlot("modes (Hz): the taller, the stronger", ("axial", Kind(modes, 1)), ("tangential", Kind(modes, 2)), ("oblique", Kind(modes, 3)))
+var length = Knob("length", 2, 10, 5, unit: "m", step: 0.1);
+var width = Knob("width", 2, 8, 4, unit: "m", step: 0.1);
+var height = Knob("height", 2, 4, 2.5, unit: "m", step: 0.1);
+Live([length, width, height], v =>
+{
+    var room = new RectangularRoom(v.Exact(length), v.Exact(width), v.Exact(height));
+    var modes = room.Modes(120, RoomAcoustics.SpeedOfSound)
+        .Select(m => (Mode: m, Hertz: m.Frequency.Evaluate(10).ToDouble())).ToList();
+    (double, double)[] Kind(int directions) =>
+    [
+        .. modes.Where(m => new[] { m.Mode.Nx, m.Mode.Ny, m.Mode.Nz }.Count(k => k > 0) == directions)
+            .Select(m => (m.Hertz, (double)(4 - directions))),
+    ];
+    Console.WriteLine($"{modes.Count} modes up to 120 Hz");
+    foreach (var (m, hertz) in modes.Take(5)) Console.WriteLine($"({m.Nx}, {m.Ny}, {m.Nz}): {hertz:F1} Hz");
+    return StemPlot("modes (Hz): the taller, the stronger", ("axial", Kind(1)), ("tangential", Kind(2)), ("oblique", Kind(3)));
+})
 ```

@@ -91,7 +91,7 @@ y'' + 2y' + 5y = 0, y(0) = 1, y'(0) = 0
 Characteristic roots plus a particular solution for the driving term.
 level: advanced
 kinds: plot
-tags: oscillation, resonance, forcing
+tags: oscillation, forcing
 expect: plot "−0.4"
 
 ```ask

@@ -82,7 +82,7 @@ library: Audio.ToneGenerator, SignalProcessing.PowerSpectrum, Streaming.Dither, 
 expect: plot "frequency (Hz)"
 
 ```csharp
-var sine = ToneGenerator.Sine(8192, 8192, 512, 3.0 / 128);   // three steps high
+var sine = ToneGenerator.Sine(8192, 8192, 512, 3.0 / 128);   // an amplitude of three steps
 PowerSpectrum Stored(Dither? dither)
 {
     var bytes = new byte[sine.Frames];

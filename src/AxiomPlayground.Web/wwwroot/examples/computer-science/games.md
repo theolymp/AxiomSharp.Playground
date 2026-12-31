@@ -19,7 +19,7 @@ string.Join(", ", GraphAlgorithms.StableMatching(doctors, clinics, places))
 Battle of the sexes: two pure equilibria and a mixed one, all exact.
 level: further
 tags: game theory, equilibrium
-library: Optimization.GameTheory, Core.NumberSystems.Rational, Units.Quantities.Length-1
+library: Optimization.GameTheory, Core.NumberSystems.Rational
 expect: text "3"
 
 ```csharp

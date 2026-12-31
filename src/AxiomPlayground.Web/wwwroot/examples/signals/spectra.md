@@ -32,34 +32,51 @@ SpectrumPlot(chord, [.. peaks.Select(p => (p.Frequency.ToDouble(), p.Name))])
 ```
 
 ## Aliasing
-Sampled 8000 times a second, a 7000 Hz sine gives the same numbers as a 1000 Hz sine turned upside down.
+Sampled 8000 times a second, a 7000 Hz sine gives the same numbers as a 1000 Hz sine turned upside down; turn both knobs to see where a tone folds to.
 level: further
-kinds: plot
+kinds: interactive plot
 tags: sampling, nyquist
-expect: plot "amplitude"
+library: Core.NumberSystems.Rational
+expect: panel "signal, sample rate"
 
 ```csharp
-const int fine = 400_000;                                  // stands for continuous time
-double[] Sine(double f) => [.. Enumerable.Range(0, 801).Select(i => Math.Sin(2 * Math.PI * f * i / fine))];
-var high = Sine(7000);
-var held = high.Select((_, i) => high[i / 50 * 50]);    // 8000 samples a second, held
-var low = Sine(1000).Select(v => -v);
-WaveformPlot(fine, ("7000 Hz", high), ("its samples, held", held), ("-1000 Hz", low))
+var tone = Knob("signal", 100, 16000, 7000, unit: "Hz", step: 100);
+var rate = Knob("sample rate", 2000, 16000, 8000, unit: "Hz", step: 500);
+Live([tone, rate], v =>
+{
+    const int fine = 400_000;                              // stands for continuous time
+    var (f, fs) = (v.Exact(tone), v.Exact(rate));
+    var near = f / fs + 1.Over(2);
+    var alias = f - (long)(near.Numerator / near.Denominator) * fs;
+    var seen = alias < 0 ? -alias : alias;
+    Console.WriteLine($"{fs} samples a second: {f} Hz looks like {seen} Hz{(alias < 0 ? ", turned upside down" : "")}");
+    if (2 * seen == fs) Console.WriteLine("at half the sample rate every sample here falls on a zero crossing");
+    double Sine(Rational hertz, double time) => Math.Sin(2 * Math.PI * hertz.ToDouble() * time);
+    var times = Enumerable.Range(0, 801).Select(i => (double)i / fine).ToArray();
+    var held = times.Select(time => Sine(f, Math.Floor(time * fs.ToDouble() + 1e-9) / fs.ToDouble()));
+    return WaveformPlot(fine, ("signal", times.Select(time => Sine(f, time))), ("its samples, held", held),
+        ("alias", times.Select(time => Sine(alias, time))));
+})
 ```
 
 ## Spectral leakage and windows
 A tone between two bins smears over the whole spectrum; Hann and Blackman windows keep the skirt down.
 level: advanced
-kinds: plot
+kinds: interactive plot
 tags: window, leakage, fourier transform
 library: Audio.ToneGenerator, SignalProcessing.PowerSpectrum, SignalProcessing.WindowType, SignalProcessing.SpectralEstimation
-expect: plot "frequency (Hz)"
+expect: panel "tone"
 
 ```csharp
-var tone = ToneGenerator.Sine(8192, 1024, 1004);   // 125.5 periods in the block
-PowerSpectrum With(WindowType window) => SpectralEstimation.Periodogram(tone[0], 8192, window);
-SpectrumPlot(("rectangular", With(WindowType.Rectangular)), ("Hann", With(WindowType.Hann)),
-    ("Blackman", With(WindowType.Blackman)))
+var pitch = Knob("tone", 1000, 1008, 1004, unit: "Hz", step: 0.25);   // the bins are 8 Hz apart
+Live(pitch, v =>
+{
+    var tone = ToneGenerator.Sine(8192, 1024, v.Exact(pitch).ToDouble());
+    Console.WriteLine($"{v.Exact(pitch) / 8} periods in the block");
+    PowerSpectrum With(WindowType window) => SpectralEstimation.Periodogram(tone[0], 8192, window);
+    return SpectrumPlot(("rectangular", With(WindowType.Rectangular)), ("Hann", With(WindowType.Hann)),
+        ("Blackman", With(WindowType.Blackman)));
+})
 ```
 
 ## Two years of temperature
@@ -76,7 +93,7 @@ SpectrumPlot(hourly, 24, "day", (1, "daily"))
 ```
 
 ## A machine that starts up
-The vibration follows the speed of the shaft up to 25 turns a second, and its second harmonic shows an unbalanced coupling.
+The vibration follows the speed of the shaft up to 25 turns a second, and its second harmonic is the usual sign of a misaligned coupling.
 level: further
 kinds: plot
 tags: vibration, order analysis, spectrogram, chirp
@@ -142,7 +159,7 @@ library: SignalProcessing.SignalGenerator, SignalProcessing.EqualizerBand, Core.
 expect: plot "frequency (Hz)"
 
 ```csharp
-// 2048 samples a second: 24 turns of the shaft and a weak bearing tone at 157 Hz
+// 2048 samples a second: a shaft at 24 turns a second and a weak bearing tone at 157 Hz
 var shaft = SignalGenerator.Sine<double>(2048, 8192, 24);
 var bearing = SignalGenerator.Sine<double>(2048, 8192, 157, new Rational(1, 10));
 double[] vibration = [.. shaft.Zip(bearing, (a, b) => a + b)];
@@ -157,7 +174,7 @@ One value a day with a yearly and a weekly rhythm: the spectrum finds the week.
 level: further
 kinds: plot
 tags: time series, weekly cycle, resampling, sensors, no sound
-library: SignalProcessing.SignalGenerator, SignalProcessing.SpectralEstimation, SignalProcessing.Resampler-1, SignalProcessing.ResampleFilter, Core.NumberSystems.Rational, Units.Quantities.Power-1, Units.Quantities.Length-1
+library: SignalProcessing.SignalGenerator, SignalProcessing.SpectralEstimation, SignalProcessing.Resampler-1, SignalProcessing.ResampleFilter, Core.NumberSystems.Rational
 expect: console "7.0 days"
 
 ```csharp

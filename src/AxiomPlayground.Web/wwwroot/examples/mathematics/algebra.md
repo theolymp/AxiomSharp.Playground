@@ -96,7 +96,7 @@ solve x^2 - 2x - 1 = 0
 ```
 
 ## Cubic with three roots
-Exact roots found from rational candidates.
+One root is found among the rational candidates, the other two from the quadratic that is left.
 level: further
 kinds: steps
 tags: equation, cubic, roots

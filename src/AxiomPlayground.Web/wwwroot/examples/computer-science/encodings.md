@@ -28,7 +28,7 @@ Live(year, v =>
 {
     var roman = new RomanNumeral(v.Whole(year));
     Console.WriteLine($"{v.Whole(year)} = {roman}, IIII accepted: {RomanNumeral.TryParse("IIII", out _)}");
-    return StemPlot("letters of the numeral", ("value", roman.ToString().Select((c, i) => ((double)i, Math.Log10("IVXLCDM".IndexOf(c) switch { 0 => 1, 1 => 5, 2 => 10, 3 => 50, 4 => 100, 5 => 500, _ => 1000 }) + 0.2)).ToArray()));
+    return StemPlot("value of each letter of the numeral", ("value", roman.ToString().Select((c, i) => ((double)i, (double)new[] { 1, 5, 10, 50, 100, 500, 1000 }["IVXLCDM".IndexOf(c)])).ToArray()));
 })
 ```
 

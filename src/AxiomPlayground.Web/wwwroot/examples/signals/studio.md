@@ -78,7 +78,7 @@ Seven basic responses, then four filter families of the same order. Listen for h
 level: further
 kinds: interactive sound plot
 tags: filter types, low-pass, high-pass
-library: SignalProcessing.EqualizerBand, Core.NumberSystems.Rational, SignalProcessing.ChebyshevI, SignalProcessing.ChebyshevII, SignalProcessing.EllipticFilter, SignalProcessing.Butterworth, SignalProcessing.DigitalFilter, Units.Quantities.Length-1
+library: SignalProcessing.EqualizerBand, Core.NumberSystems.Rational, SignalProcessing.ChebyshevI, SignalProcessing.ChebyshevII, SignalProcessing.EllipticFilter, SignalProcessing.Butterworth, SignalProcessing.DigitalFilter
 file: piano
 expect: plot "group delay (samples)"
 

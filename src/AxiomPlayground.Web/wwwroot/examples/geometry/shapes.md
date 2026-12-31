@@ -5,7 +5,7 @@ Polygons and curves computed exactly.
 A square minus a smaller square leaves a ring with a hole and area 12.
 level: further
 tags: polygon, area, clipping
-library: Geometry.Shapes.Point, Geometry.PolygonBoolean, Units.Quantities.Area-1
+library: Geometry.Shapes.Point, Geometry.PolygonBoolean
 expect: text "12"
 
 ```csharp

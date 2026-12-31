@@ -65,15 +65,60 @@ margin
 ## Where the root locus leaves the axis
 The branches meet on the real axis and leave it at a point with a square root.
 level: advanced
+kinds: interactive plot
 tags: root locus, breakaway, centroid
 library: Core.Expressions.Expression, Control.TransferFunction
-expect: console "asymptotes meet at -1"
+expect: panel "K"
 
 ```csharp
 var s = Expression.Variable("s");
 var info = TransferFunction.From(1 / (s * (s + 1) * (s + 2))).RootLocus();
-Console.WriteLine($"asymptotes meet at {info.Centroid}");
-info.Breakaways[0].Value
+var gain = Knob("K", 0.05, 50, 1, log: true, step: 0.05);
+Live(gain, v =>
+{
+    Console.WriteLine($"asymptotes meet at {info.Centroid}, the branches leave the axis at s = {info.Breakaways[0].Value}");
+    var k = v.Exact(gain);
+    Console.WriteLine($"K = {k}: {(k < 6 ? "stable" : k == 6 ? "on the edge" : "unstable")}, the loop is stable for K < 6");
+    // the three closed-loop poles are the roots of s(s+1)(s+2) + K; their real parts add to -3
+    double First(double K)
+    {
+        var (low, high) = (-10.0, -2.0);
+        for (int i = 0; i < 60; i++)
+        {
+            var mid = (low + high) / 2;
+            if (mid * (mid + 1) * (mid + 2) + K > 0) high = mid; else low = mid;
+        }
+        return low;
+    }
+    double Pair(double K, int sign)
+    {
+        var p = First(K);
+        var square = (3 + p) * (3 + p) - 4 * (p * (p + 3) + 2);
+        return (-(3 + p) + sign * Math.Sqrt(Math.Max(0, square))) / 2;
+    }
+    // y''' + 3 y'' + 2 y' + K y = K, stepped in floating point for the picture
+    Func<double, double> Answer(double K)
+    {
+        var path = new double[3001];
+        var (y, dy, ddy) = (0.0, 0.0, 0.0);
+        for (int i = 0; i < path.Length; i++)
+        {
+            path[i] = y;
+            for (int step = 0; step < 4; step++)
+            {
+                const double h = 0.0025;
+                ddy += h * (K * (1 - y) - 2 * dy - 3 * ddy);
+                dy += h * ddy;
+                y += h * dy;
+            }
+        }
+        return time => path[(int)Math.Round(time * 100)];
+    }
+    return Stack(
+        LinePlot("real parts of the closed-loop poles over K", 0, 50, ("first", First), ("second", K => Pair(K, 1)),
+            ("third", K => Pair(K, -1)), ("chosen K", K => Math.Abs(K - v[gain]) < 0.3 ? 0 : double.NaN)),
+        LinePlot("step answer of the closed loop", 0, 30, ("output", Answer(v[gain]))));
+})
 ```
 
 ## Choosing where the observer looks

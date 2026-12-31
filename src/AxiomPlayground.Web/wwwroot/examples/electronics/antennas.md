@@ -15,7 +15,7 @@ dipole.Directivity(10).ToDecimal()
 ```
 
 ## Longer is not always sharper
-The beam of a dipole gets narrower with its length, until more lobes appear.
+The beam of a dipole gets narrower up to one wavelength; beyond that side lobes appear and grow past the main one.
 level: first
 kinds: interactive plot
 tags: dipole, beam width, length
@@ -23,13 +23,16 @@ library: Antennas.Antenna, Core.PatternMatching.Pattern
 expect: panel "length (tenths of a wavelength)"
 
 ```csharp
-var tenths = Knob("length (tenths of a wavelength)", 1, 10, 5, step: 1);
+var tenths = Knob("length (tenths of a wavelength)", 1, 20, 5, step: 1);
 Live(tenths, v =>
 {
     var dipole = Antenna.Dipole(v.Exact(tenths) / 10);
-    Console.WriteLine($"beam width {dipole.BeamWidth(8).ToDecimal():F4} rad");
     var pattern = Numeric(dipole.Pattern(t), t);
-    return LinePlot("field pattern over the angle to the wire (radians)", 0.01, 3.13, ("pattern", pattern));
+    var field = Enumerable.Range(1, 627).Select(i => Math.Abs(pattern(i * 0.005))).ToArray();
+    var lobes = Enumerable.Range(1, field.Length - 2).Count(i => field[i] > 1e-6 && field[i] > field[i - 1] && field[i] >= field[i + 1]);
+    Console.WriteLine($"lobes: {lobes}");
+    if (v.Whole(tenths) <= 10) Console.WriteLine($"beam width {dipole.BeamWidth(8).ToDecimal():F4} rad");
+    return LinePlot("field pattern over the angle to the wire (radians)", 0.01, 3.13, ("pattern", s => Math.Abs(pattern(s))));
 })
 ```
 
@@ -38,7 +41,7 @@ Four radiators with a phase step between them point the beam without moving.
 level: further
 kinds: interactive plot
 tags: array, beam steering, phase, pattern
-library: Antennas.LinearArray, Units.Quantities.Power-1, Core.Expressions.Expression, Core.Expressions.Condition+Constant, Core.NumberSystems.RationalMath, Core.Expressions.EvaluationContext
+library: Antennas.LinearArray, Core.Expressions.Expression, Core.NumberSystems.RationalMath, Core.Expressions.EvaluationContext
 expect: panel "spacing (eighths)"
 
 ```csharp

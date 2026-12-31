@@ -9,8 +9,9 @@ library: Core.Expressions.Expression, Visualization.ExpressionRenderer
 expect: console "<mfrac>"
 
 ```csharp
-var f = Expression.Sin(x) / 2;
+var f = Sin(x) / 2;
 using var renderer = new AxiomSharp.Visualization.ExpressionRenderer();
 Console.WriteLine(renderer.ToMathML(f));
+Console.WriteLine($"Typst: {f.ToTypst()}");
 f.ToLatex()
 ```

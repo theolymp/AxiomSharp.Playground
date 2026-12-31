@@ -516,3 +516,65 @@ var w = Expression.Variable("w");
 Console.WriteLine("1/t^2: " + Transforms.Fourier.Transform(1 / (t * t), t, w));
 Transforms.Fourier.Transform(1 / Pow(1 + t * t, 2), t, w)
 ```
+
+## Area under a curve, and the constant
+The definite integral is an exact number, the indefinite one carries a free constant.
+level: first
+tags: integral, area, constant of integration
+library: Formulas.Calculus.CalculusExtensions, Core.Expressions.Expression, Calculus.DefiniteIntegral
+expect: text "9"
+
+```csharp
+Console.WriteLine(Expression.Pow(x, 2).IntegrateStrict("x"));
+Expression.Pow(x, 2).DefiniteIntegral("x", 0, 3)
+```
+
+## From secant to tangent
+The difference quotient, computed exactly, closes in on the derivative as the step h shrinks.
+level: first
+kinds: interactive plot
+tags: derivative, limit, secant, tangent, difference quotient
+library: Core.NumberSystems.Rational
+expect: panel "h, x0"
+
+```csharp
+var step = Knob("h", 0.01, 2, 1, log: true, step: 0.01);
+var place = Knob("x0", -2, 2, 0.5, step: 0.1);
+Rational F(Rational a) => a * a * a / 3 - a;
+Live([step, place], v =>
+{
+    var (h, a) = (v.Exact(step), v.Exact(place));
+    var quotient = (F(a + h) - F(a)) / h;
+    var slope = a * a - 1;
+    Console.WriteLine($"difference quotient {quotient}, derivative {slope}, off by {quotient - slope}");
+    double Line(Rational m, double s) => F(a).ToDouble() + m.ToDouble() * (s - a.ToDouble());
+    return LinePlot("x^3/3 - x with secant and tangent", -3, 3, ("curve", s => s * s * s / 3 - s),
+        ("secant", s => Line(quotient, s)), ("tangent", s => Line(slope, s)));
+})
+```
+
+## Riemann sums
+Bars under x squared add up to an exact fraction that approaches the area 8/3.
+level: first
+kinds: interactive plot
+tags: integral, Riemann sum, area, limit
+library: Core.NumberSystems.Rational
+expect: panel "n, height at"
+
+```csharp
+var bars = Knob("n", 1, 100, 8, step: 1);
+var side = Choice("height at", "left", "middle", "right");
+Live([bars, side], v =>
+{
+    var n = v.Whole(bars);
+    var shift = v.Option(side) switch { "left" => Rational.Zero, "middle" => 1.Over(2), _ => Rational.One };
+    var width = 2.Over(n);
+    var sum = Enumerable.Range(0, n).Aggregate(Rational.Zero, (total, i) => total + width * (i + shift) * width * (i + shift) * width);
+    Console.WriteLine($"sum {sum}, area 8/3, off by {sum - 8.Over(3)}");
+    return LinePlot("x squared and the bars from 0 to 2", 0, 2, ("x squared", s => s * s), ("bars", s =>
+    {
+        var height = (Math.Min((int)(s * n / 2), n - 1) + shift.ToDouble()) * 2 / n;
+        return height * height;
+    }));
+})
+```

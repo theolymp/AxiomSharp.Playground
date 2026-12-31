@@ -48,14 +48,29 @@ die.ProbabilityMass(3)
 ## Learning from trials
 Seven successes in ten trials shift a flat belief towards two thirds.
 level: further
-tags: bayes, beta, posterior
+kinds: interactive plot
+tags: bayes, beta, posterior, prior
 library: Statistics.BayesianInference
-expect: text "2/3"
+expect: panel "successes, failures, prior a, prior b"
 
 ```csharp
-var posterior = BayesianInference.BetaBinomialConjugate(1, 1, successes: 7, trials: 10);
-Console.WriteLine($"variance {posterior.PosteriorVariance}");
-posterior.PosteriorMean
+var hits = Knob("successes", 0, 50, 7, step: 1);
+var misses = Knob("failures", 0, 50, 3, step: 1);
+var alpha = Knob("prior a", 1, 20, 1, step: 1);
+var beta = Knob("prior b", 1, 20, 1, step: 1);
+Live([hits, misses, alpha, beta], v =>
+{
+    var (s, f, a, b) = (v.Whole(hits), v.Whole(misses), v.Whole(alpha), v.Whole(beta));
+    var posterior = BayesianInference.BetaBinomialConjugate(a, b, successes: s, trials: s + f);
+    Console.WriteLine($"posterior mean {posterior.PosteriorMean}, variance {posterior.PosteriorVariance}");
+    Func<double, double> Density(int p, int q)
+    {
+        double Logs(int n) => Enumerable.Range(1, n - 1).Sum(k => Math.Log(k));
+        var norm = Math.Exp(Logs(p + q) - Logs(p) - Logs(q));
+        return u => norm * Math.Pow(u, p - 1) * Math.Pow(1 - u, q - 1);
+    }
+    return LinePlot("belief about the chance of success", 0, 1, ("prior", Density(a, b)), ("posterior", Density(a + s, b + f)));
+})
 ```
 
 ## Where 95 percent end

@@ -146,19 +146,29 @@ ResponsePlot(48000,
 ```
 
 ## Poles, zeros and stability
-A digital filter is stable when all poles lie inside the unit circle; the second recursion has them outside.
+A digital filter is stable when its poles lie inside the unit circle: move a pole pair and watch gain and impulse response.
 level: advanced
-kinds: plot
+kinds: interactive plot
 tags: poles, zeros, stability, filter
-library: SignalProcessing.EllipticFilter, SignalProcessing.DigitalFilter, Core.NumberSystems.Rational
-expect: plot "z plane: poles &#215;, zeros ○"
+library: SignalProcessing.DigitalFilter, Core.NumberSystems.Rational
+expect: panel "radius, angle"
 
 ```csharp
-var good = EllipticFilter.LowPassAt(1.0, 40, 0.1, 0.15);
-var bad = DigitalFilter.Of([1], [1, -1, new Rational(5, 4)]);    // |pole|^2 = 5/4
-Console.WriteLine($"elliptic low-pass stable: {good.IsStable}");
-Console.WriteLine($"y[n] = x[n] + y[n-1] - 5/4 y[n-2] stable: {bad.IsStable}");
-Stack(PoleZeroPlot(good), PoleZeroPlot(bad))
+var radius = Knob("radius", 0, 1.2, 0.9, step: 0.05);
+var angle = Knob("angle", 0, 180, 45, unit: "deg", step: 5);
+Live([radius, angle], v =>
+{
+    var r = v.Exact(radius);
+    // the cosine rounded to four decimals keeps the recursion in fractions
+    var cos = new Rational((long)Math.Round(Math.Cos(v[angle]) * 10000), 10000);
+    var filter = DigitalFilter.Of([1], [1, -2 * r * cos, r * r]);
+    Console.WriteLine($"poles at radius {r}, stable: {filter.IsStable}");
+    var y = new double[40];
+    for (int n = 0; n < y.Length; n++)
+        y[n] = (n == 0 ? 1 : 0) + (2 * r * cos).ToDouble() * (n > 0 ? y[n - 1] : 0) - (r * r).ToDouble() * (n > 1 ? y[n - 2] : 0);
+    return Stack(PoleZeroPlot(filter), ResponsePlot(48000, ("gain", filter)),
+        StemPlot("impulse response", ("y", y.Select((value, n) => ((double)n, value)).ToArray())));
+})
 ```
 
 ## Elliptic band-pass filter

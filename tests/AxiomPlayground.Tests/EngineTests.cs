@@ -826,7 +826,7 @@ public class LogicControlSampleTests
         Xunit.Assert.Equal("1/7", Run("Total harmonic distortion").Text);
         // 20 log10(2^16) + 10 log10(3/2)
         Xunit.Assert.Equal(98.0905, Number(Run("Dynamic range of 16 bits")), 1e-3);
-        Xunit.Assert.Contains("(1, 0, 0): 34.3 Hz", Run("Room modes").Console);
+        Xunit.Assert.Contains("(1, 0, 0): 34.3 Hz", Run("Room modes").Picture!.Panel!.Output.Console);
     }
 
     [Xunit.Fact]

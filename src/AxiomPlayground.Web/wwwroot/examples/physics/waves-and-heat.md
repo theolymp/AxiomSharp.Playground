@@ -14,7 +14,7 @@ var distance = Knob("object", 12, 100, 30, unit: "cm", step: 1);
 Live(distance, v =>
 {
     var image = PhysicsFormulas.Optics.ThinLens.Solve("d_i", ("f", 10), ("d_o", v.Exact(distance) * 100));
-    Console.WriteLine($"image at {image} cm, magnification {image / v.Exact(distance) / 100}");
+    Console.WriteLine($"image at {image} cm, magnification {-image / v.Exact(distance) / 100}");
     return LinePlot("image distance (cm) over object distance (cm), focal length 10 cm", 12, 100,
         ("image", o => 10 * o / (o - 10)), ("chosen", _ => 10 * v.Shown(distance) / (v.Shown(distance) - 10)));
 })
@@ -33,8 +33,8 @@ Console.WriteLine($"approaching: {law.Solve("f_r", ("f", 440), ("c", 340), ("v_s
 Console.WriteLine($"leaving: {law.Solve("f_r", ("f", 440), ("c", 340), ("v_s", -20))} Hz");
 ```
 
-## A litre of gas at rest
-The ideal gas law gives the temperature without any rounding.
+## 22.4 litres of gas at rest
+One mole at one atmosphere in 22.4 litres is just below 273 kelvin; the ideal gas law says how far.
 level: further
 tags: gas law, temperature, exact constants
 library: Physics.PhysicsFormulas, Physics.PhysicsFormulas+Thermodynamics, Physics.PhysicalConstants
@@ -42,7 +42,7 @@ expect: text "272.979"
 
 ```csharp
 var temperature = PhysicsFormulas.Thermodynamics.IdealGas.Solve("T",
-    ("p", PhysicalConstants.StandardAtmosphere), ("V", 224.Over(10000)), ("n", 1));
+    ("p", PhysicalConstants.StandardAtmosphere), ("V", 224.Over(10000)), ("n", 1));   // 22.4 litres in cubic metres
 Console.WriteLine($"gas constant {PhysicalConstants.GasConstant}");
 temperature.ToDecimal()
 ```
