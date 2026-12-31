@@ -38,10 +38,10 @@ var oxygen = Knob("oxygen", 1, 10, 2, unit: "mol", step: 1);
 Live([hydrogen, oxygen], v =>
 {
     var water = Reaction.Parse("H2 + O2 -> H2O");
-    var run = water.React(("H2", v.Whole(hydrogen)), ("O2", v.Whole(oxygen)));
+    var run = water.React(("H2", v.Whole(hydrogen).Moles()), ("O2", v.Whole(oxygen).Moles()));
     Console.WriteLine($"used up first: {string.Join(" and ", run.Limiting)}");
     Console.WriteLine($"left over: hydrogen {run["H2"]} mol, oxygen {run["O2"]} mol");
-    double Made(int o2) => water.React(("H2", v.Whole(hydrogen)), ("O2", o2))["H2O"].EvaluateDouble();
+    double Made(int o2) => water.React(("H2", v.Whole(hydrogen).Moles()), ("O2", o2.Moles()))["H2O"].EvaluateDouble();
     return StemPlot("water (mol) over oxygen (mol)",
         ("other amounts", Enumerable.Range(1, 10).Select(i => ((double)i, Made(i))).ToArray()),
         ("your mixture", [(v.Whole(oxygen), Made(v.Whole(oxygen)))]));
@@ -59,5 +59,5 @@ expect: console "C6H12O6"
 var found = Stoichiometry.Empirical([("C", 40), ("H", 67.Over(10)), ("O", 533.Over(10))]);
 Console.WriteLine($"simplest formula {found.Formula}");
 // the molar mass, measured separately, tells how many of these units make a molecule
-Console.WriteLine($"with 180 g/mol it is {found.Molecular(180)}");
+Console.WriteLine($"with 180 g/mol it is {found.Molecular(180.GramsPerMole())}");
 ```

@@ -100,7 +100,7 @@ One root is found among the rational candidates, the other two from the quadrati
 level: further
 kinds: steps
 tags: equation, cubic, roots
-expect: text "Cubic formula (exact)"
+expect: text "Rational roots (exact)"
 
 ```ask
 solve x^3 - 6x^2 + 11x - 6 = 0

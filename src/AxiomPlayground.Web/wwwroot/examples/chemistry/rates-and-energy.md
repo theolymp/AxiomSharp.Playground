@@ -6,7 +6,7 @@ A turns into B and B into C: the middle one rises, peaks and fades.
 level: first
 kinds: interactive plot
 tags: kinetics, consecutive reaction, intermediate, rate constant
-library: Chemistry.Kinetics
+library: Chemistry.Kinetics, Units.Core.Quantity, Core.Expressions.Expression
 expect: panel "first step"
 
 ```csharp
@@ -14,9 +14,12 @@ var first = Knob("first step", 1, 10, 2, step: 1);
 var second = Knob("second step", 1, 10, 1, step: 1);
 Live([first, second], v =>
 {
-    var s = Kinetics.Consecutive(1, v.Whole(first), v.Whole(second), x);
+    // one mole per litre of A at the start, rate constants in 1/s, the time x in seconds
+    var s = Kinetics.Consecutive(1.MolesPerLiter(), new Quantity(v.Whole(first), "1/s"), new Quantity(v.Whole(second), "1/s"), x);
     Console.WriteLine($"B peaks at t = {s.PeakTime.Evaluate(8).ToDouble():0.000}");
-    return LinePlot("concentration over time", 0, 4, ("A", Numeric(s.A, x)), ("B", Numeric(s.B, x)), ("C", Numeric(s.C, x)));
+    // the values are in mol/m^3, a thousandth of that is mol/L
+    Func<double, double> PerLiter(Expression c) => Numeric(c / 1000, x);
+    return LinePlot("concentration in mol/L over time in s", 0, 4, ("A", PerLiter(s.A.Value)), ("B", PerLiter(s.B.Value)), ("C", PerLiter(s.C.Value)));
 })
 ```
 
@@ -41,9 +44,10 @@ expect: console "-222 kJ"
 
 ```csharp
 var result = Thermochemistry.Hess("2 C + O2 -> 2 CO",
-    ("C + O2 -> CO2", -394), ("2 CO + O2 -> 2 CO2", -566));
+    ("C + O2 -> CO2", (-394).KilojoulesPerMole()), ("2 CO + O2 -> 2 CO2", (-566).KilojoulesPerMole()));
 Console.WriteLine($"take the known reactions {string.Join(" and ", result.Factors)} times");
-Console.WriteLine($"{result.Reaction}: {result.Value} kJ");
+// the value comes in J/mol
+Console.WriteLine($"{result.Reaction}: {(result.Value.Value / 1000).Simplify()} kJ per mole of this reaction");
 ```
 
 ## The voltage of a cell
@@ -59,7 +63,7 @@ var temperature = Knob("temperature", 273, 373, 298, unit: "K", step: 1);
 Live(temperature, v =>
 {
     // zinc is 10^x times as concentrated as copper; two electrons pass
-    var volts = Electrochemistry.Nernst(11.Over(10), 2, Expression.Pow(10, x), v.Whole(temperature));
+    var volts = Electrochemistry.Nernst(11.Over(10).Volts(), 2, Expression.Pow(10, x), v.Whole(temperature).Kelvin()).Value;
     Console.WriteLine($"a hundred times as much zinc: {Numeric(volts, x)(2):0.0000} V");
     return LinePlot("voltage over the power of ten", -6, 6, ("volts", Numeric(volts, x)));
 })

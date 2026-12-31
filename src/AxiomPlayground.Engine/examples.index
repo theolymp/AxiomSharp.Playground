@@ -116,7 +116,7 @@ One root is found among the rational candidates, the other two from the quadrati
 level: further
 kinds: steps
 tags: equation, cubic, roots
-expect: text "Cubic formula (exact)"
+expect: text "Rational roots (exact)"
 mode: ask
 ## Denesting a radical
 sqrt(5 + 2 sqrt 6) simplifies to sqrt 3 + sqrt 2.
@@ -2704,7 +2704,7 @@ A turns into B and B into C: the middle one rises, peaks and fades.
 level: first
 kinds: interactive plot
 tags: kinetics, consecutive reaction, intermediate, rate constant
-library: Chemistry.Kinetics
+library: Chemistry.Kinetics, Units.Core.Quantity, Core.Expressions.Expression
 expect: panel "first step"
 mode: nb
 ## A mechanism solved exactly

@@ -47,5 +47,6 @@
     <PackageReference Include="AxiomSharp.Visualization" />
     <PackageReference Include="AxiomSharp.Sets" />
     <PackageReference Include="AxiomSharp.Finance" />
+    <PackageReference Include="AxiomSharp.Dynamics" />
   </ItemGroup>
 </Project>

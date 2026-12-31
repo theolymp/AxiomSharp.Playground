@@ -16,7 +16,7 @@ public class CatalogueTests
     private static readonly string[] Modules =
     [
         "AdvancedFunctions", "AlgebraicStructures", "Algorithms", "Analyzers", "Antennas", "Audio", "Calculus", "Chemistry", "Circuits", "Color", "Combinatorics",
-        "Control", "Core", "Finance", "Formulas", "FunctionalAnalysis", "Generators", "Geometry", "GraphTheory", "LinearAlgebra", "Logic",
+        "Control", "Core", "Dynamics", "Finance", "Formulas", "FunctionalAnalysis", "Generators", "Geometry", "GraphTheory", "LinearAlgebra", "Logic",
         "NumberSystems.Conversion", "NumberTheory", "NumericalAnalysis", "Optics", "Optimization", "Physics", "Quantum", "Realtime", "Sets",
         "SignalProcessing", "Statistics", "Streaming", "Topology", "Units", "Visualization",
     ];

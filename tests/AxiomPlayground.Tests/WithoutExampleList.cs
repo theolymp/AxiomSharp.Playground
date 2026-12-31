@@ -5,6 +5,7 @@ internal static class WithoutExampleList
 {
     public static readonly string[] Modules =
     [
+        "Dynamics",
         // real-time control starts its own thread, which the browser does not offer
         "Realtime",
     ];
