@@ -884,6 +884,65 @@ tags: dynamical system, limit cycle, bifurcation, stability
 library: Dynamics.DynamicalSystem
 expect: panel "growth, turning"
 mode: nb
+## A map of all oscillators
+Every pair of stiffness and damping is a point; the colour says how the rest point behaves.
+level: further
+kinds: interactive plot
+tags: stability, parameter plane, node, focus, saddle, oscillator
+library: Dynamics.DynamicalSystem, Dynamics.FixedPoint, Dynamics.TypeRegion, Core.Expressions.Var, Core.NumberSystems.Rational
+expect: panel "stiffness, damping"
+mode: nb
+## An oscillation is born
+A rest point loses its stability and hands the motion over to a small loop.
+level: further
+kinds: interactive plot
+tags: Hopf bifurcation, limit cycle, stability, oscillation
+library: Dynamics.DynamicalSystem, Dynamics.CompiledFlow-1, Dynamics.Trajectory-1, Core.Expressions.Var
+expect: panel "feed, start"
+mode: nb
+## One state becomes three
+A symmetric system whose rest point splits in two new ones, gently or with a jump.
+level: further
+kinds: interactive plot
+tags: pitchfork, bifurcation, supercritical, subcritical
+library: Dynamics.DynamicalSystem, Core.Expressions.Var
+expect: panel "cubic term, control"
+mode: nb
+@ mathematics/chaos
+# Iteration and chaos
+The same rule applied again and again: rest, rhythm and disorder.
+## Climb the cobweb
+Follow the steps between the parabola and the diagonal: they settle, circle or never repeat.
+level: first
+kinds: interactive plot
+tags: logistic map, cobweb, iteration, chaos
+library: Dynamics.IteratedMap, Core.Expressions.Var
+expect: panel "rate, start"
+mode: nb
+## Period doubling into chaos
+One value, then two, four, eight, then a cloud with windows in it.
+level: further
+kinds: interactive plot
+tags: bifurcation diagram, logistic map, chaos, period doubling
+library: Dynamics.IteratedMap, Dynamics.BifurcationDiagram-1, Core.Expressions.Var
+expect: panel "from rate, to rate"
+mode: nb
+## Two weather forecasts that part ways
+The Lorenz system from two starts a hair apart: together for a while, then strangers.
+level: further
+kinds: interactive plot
+tags: Lorenz, attractor, chaos, butterfly, three dimensions
+library: Dynamics.DynamicalSystem, Dynamics.CompiledFlow-1, Dynamics.Trajectory-1, Core.Expressions.Var, Core.Expressions.Expression, Core.NumberSystems.Rational, Calculus.IntegrationOptions-1
+expect: panel "heating, difference"
+mode: nb
+## A tent that doubles cannot hold
+A fraction run exactly stays in its cycle; in doubles the same start collapses to zero.
+level: first
+kinds: interactive plot
+tags: tent map, exact arithmetic, rounding, chaos
+library: Dynamics.IteratedMap, Core.Expressions.Var, Core.Expressions.Fn, Core.NumberSystems.Rational
+expect: panel "denominator, steps"
+mode: nb
 @ mathematics/field-equations
 # Equations in space and time
 Heat and waves computed step by step on a grid.
@@ -2310,6 +2369,57 @@ kinds: interactive plot
 tags: coupled pendulums, beat, normal modes, animation, spring
 library: Physics.Mechanics, Physics.MechanicalSystem, Core.Expressions.Var
 expect: panel "coupling, left angle"
+mode: nb
+@ physics/orbits
+# Orbits and space flight
+Conic orbits, transfers, rockets and the five points where a small body can stay.
+## Equal areas in equal times
+Turn the eccentricity and the size: the planet rushes past the Sun and dawdles far out, and every slice has the same area.
+level: first
+kinds: interactive plot
+tags: orbit, ellipse, Kepler, second law, period, astronomy
+library: Astronomy.Orbit, Astronomy.EllipticOrbit, Astronomy.NominalConstants
+expect: panel "eccentricity, semi-major axis"
+mode: nb
+## An orbit seen from the side
+Tilt the plane, turn the line where it crosses the reference plane, and walk round it.
+level: further
+kinds: interactive plot
+tags: orbital elements, inclination, node, three dimensions, astronomy
+library: Astronomy.Orbit, Astronomy.InclinedElements, Astronomy.OrbitState, Core.NumberSystems.Rational
+expect: panel "inclination, node, periapsis angle"
+mode: nb
+## Two burns to a higher orbit
+Raise a satellite: one push at the start, half an ellipse, one push to round it off.
+level: first
+kinds: interactive plot
+tags: Hohmann transfer, delta-v, satellite, astronomy
+library: Astronomy.OrbitTransfer, Astronomy.TransferPlan, Astronomy.NominalConstants
+expect: panel "start radius, target radius"
+mode: nb
+## The rocket equation in every direction
+Ask for the speed gained, the exhaust speed needed or the mass ratio needed.
+level: first
+kinds: interactive plot
+tags: rocket equation, mass ratio, delta-v, astronomy, formula
+library: Astronomy.OrbitFormulas, Astronomy.OrbitVariables, Physics.PhysicalFormula
+expect: panel "solve for, exhaust speed"
+mode: nb
+## Where a probe can stay
+Five points turn with two bodies; below a level of the Jacobi constant the curves open and let a probe cross.
+level: further
+kinds: interactive plot
+tags: Lagrange points, three bodies, zero-velocity curve, Jacobi constant, astronomy
+library: Astronomy.RestrictedThreeBody, Astronomy.LagrangePoint, Core.NumberSystems.Rational
+expect: panel "smaller body, Jacobi constant"
+mode: nb
+## From speed and direction to an orbit
+Start beside the planet and see whether the path closes, escapes or falls.
+level: further
+kinds: interactive plot
+tags: state vector, orbital elements, escape speed, ellipse, hyperbola, astronomy
+library: Astronomy.OrbitState, Astronomy.ConicElements, Physics.VectorQuantity, Core.NumberSystems.Rational
+expect: panel "speed across, speed outward"
 mode: nb
 @ physics/collisions
 # Collisions and contacts

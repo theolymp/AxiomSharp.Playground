@@ -76,6 +76,55 @@ internal static class Plots
             Plane("phase", [dx, dy], from, xMin, xMax, yMin, yMax));
     }
 
+    /// <summary>Level curves by following the sign changes through the squares of a grid (marching squares).</summary>
+    public static Picture Contours(string title, Func<double, double, double> f, IReadOnlyList<double> levels,
+        double xMin, double xMax, double yMin, double yMax, IReadOnlyList<(string Name, double X, double Y)> marks)
+    {
+        ArgumentNullException.ThrowIfNull(f);
+        if (!(xMax > xMin) || !(yMax > yMin)) throw new ArgumentException("The plot range must have max > min.");
+        if (levels.Count == 0) throw new PlainMessageException("Give at least one level.");
+        const int columns = 90;
+        // about square cells, so that circles stay round
+        int height = (int)Math.Clamp(640 * (yMax - yMin) / (xMax - xMin), 240, 640), rows = columns * height / 640;
+        var values = new double[columns + 1, rows + 1];
+        double dx = (xMax - xMin) / columns, dy = (yMax - yMin) / rows;
+        for (int i = 0; i <= columns; i++)
+        {
+            NotebookHelpers.CheckBudget();
+            for (int j = 0; j <= rows; j++) values[i, j] = f(xMin + i * dx, yMin + j * dy);
+        }
+        static string F(double v) => v.ToString("0.#", CultureInfo.InvariantCulture);
+        var legend = levels.Select(l => new Curve("level " + l.ToString("0.###", CultureInfo.InvariantCulture), _ => double.NaN)).ToList();
+        var svg = SvgPlot.Render(legend, xMin, xMax, height: height, samples: 1, yRange: (yMin, yMax), title: title, overlay: (sb, sx, sy) =>
+        {
+            for (int l = 0; l < levels.Count; l++)
+            {
+                var d = new StringBuilder();
+                Span<(double X, double Y)> cut = stackalloc (double, double)[4];
+                for (int i = 0; i < columns; i++)
+                    for (int j = 0; j < rows; j++)
+                    {
+                        double a = values[i, j] - levels[l], b = values[i + 1, j] - levels[l],
+                            c = values[i + 1, j + 1] - levels[l], e = values[i, j + 1] - levels[l];
+                        if (!double.IsFinite(a + b + c + e)) continue;
+                        double x = xMin + i * dx, y = yMin + j * dy;
+                        int n = 0;
+                        if (a < 0 != b < 0) cut[n++] = (x + dx * a / (a - b), y);
+                        if (b < 0 != c < 0) cut[n++] = (x + dx, y + dy * b / (b - c));
+                        if (e < 0 != c < 0) cut[n++] = (x + dx * e / (e - c), y + dy);
+                        if (a < 0 != e < 0) cut[n++] = (x, y + dy * a / (a - e));
+                        for (int k = 0; k + 1 < n; k += 2)
+                            d.Append('M').Append(F(sx(cut[k].X))).Append(' ').Append(F(sy(cut[k].Y)))
+                             .Append('L').Append(F(sx(cut[k + 1].X))).Append(' ').Append(F(sy(cut[k + 1].Y)));
+                    }
+                sb.Append($"<path d=\"{d}\" fill=\"none\" style=\"stroke:{SvgPlot.Colors[l % SvgPlot.Colors.Length]}\" stroke-width=\"2\" class=\"level-curve\"/>");
+            }
+            foreach (var (name, x, y) in marks)
+                sb.Append(CultureInfo.InvariantCulture, $"<circle cx=\"{F(sx(x))}\" cy=\"{F(sy(y))}\" r=\"4\" style=\"fill:currentColor\"/><text x=\"{F(sx(x) + 6)}\" y=\"{F(sy(y) - 6)}\" font-size=\"16\" class=\"scene-note\" style=\"fill:currentColor\">{System.Net.WebUtility.HtmlEncode(name)}</text>");
+        });
+        return new Picture(svg);
+    }
+
     /// <summary>The live form of a picture over the (x, y) plane, or null when the page cannot evaluate a formula.</summary>
     internal static LivePlot? Plane(string kind, IReadOnlyList<Expression> formulas, IReadOnlyList<(double X, double Y)> starts,
         double xMin, double xMax, double yMin, double yMax)

@@ -220,3 +220,91 @@ Live([growth, turning], v =>
     return PhasePlot(right, up, [(0.1, 0), (2, 1.5), (-2, -1.5)], -2.5, 2.5, -2, 2);
 })
 ```
+
+## A map of all oscillators
+Every pair of stiffness and damping is a point; the colour says how the rest point behaves.
+level: further
+kinds: interactive plot
+tags: stability, parameter plane, node, focus, saddle, oscillator
+library: Dynamics.DynamicalSystem, Dynamics.FixedPoint, Dynamics.TypeRegion, Core.Expressions.Var, Core.NumberSystems.Rational
+expect: panel "stiffness, damping"
+
+```csharp
+var stiff = Knob("stiffness", -2, 4, 2, step: 0.5);
+var damp = Knob("damping", -4, 4, 1, step: 0.5);
+var x = Var.New();
+var y = Var.New();
+var k = Var.New();
+var c = Var.New();
+var regions = new DynamicalSystem((x, y), (y, -k * x - c * y)).At((x, 0), (y, 0)).Regions();
+foreach (var region in regions) Console.WriteLine(region);
+var grid = (from i in Enumerable.Range(0, 33) from j in Enumerable.Range(0, 25)
+            select (K: (Rational)(i - 8) / 5, C: (Rational)(j - 12) / 3)).ToList();
+var map = regions.Select(region => (Label: $"{region.Shape}, {region.Stability}",
+    Points: grid.Where(p => region.Condition.Holds(k.Is(p.K), c.Is(p.C))).Select(p => (p.K.ToDouble(), p.C.ToDouble())).ToArray()))
+    .Where(s => s.Points.Length > 0).ToArray();
+Live([stiff, damp], v =>
+{
+    var here = regions.FirstOrDefault(region => region.Condition.Holds(k.Is((Rational)v.Exact(stiff)), c.Is((Rational)v.Exact(damp))));
+    Console.WriteLine(here is null ? "here: on a border" : $"here: {here.Shape}, {here.Stability}");
+    return ScatterPlot("damping over stiffness", [.. map, ("chosen", [(v[stiff], v[damp])])]);
+})
+```
+
+## An oscillation is born
+A rest point loses its stability and hands the motion over to a small loop.
+level: further
+kinds: interactive plot
+tags: Hopf bifurcation, limit cycle, stability, oscillation
+library: Dynamics.DynamicalSystem, Dynamics.CompiledFlow-1, Dynamics.Trajectory-1, Core.Expressions.Var
+expect: panel "feed, start"
+
+```csharp
+var feed = Knob("feed", -1, 1, 0.5, step: 0.25);
+var start = Knob("start", 0.2, 3, 2.5, step: 0.1);
+var x = Var.New();
+var y = Var.New();
+var mu = Var.New();
+var system = new DynamicalSystem((x, y), (y, (mu - x * x) * y - x));
+Console.WriteLine(system.Bifurcations(mu));
+Live([feed, start], v =>
+{
+    var path = system.Compile<double>((mu, v[feed])).Trajectory(24, (x, v[start]), (y, 0)).Phase(x, y, 161);
+    ScenePoint[] curve = [.. path.Select(p => (ScenePoint)(p.X, p.Y))];
+    return Animate(8, t =>
+    {
+        var i = Math.Min(160, (int)(20 * t));
+        return [Path([(-3, 0), (3, 0)], pale: true), Path([(0, -2), (0, 2)], pale: true), Path(curve, Ink.Blue),
+            Mass((0, 0), 0.04, v[feed] < 0 ? Ink.Blue : Ink.Orange), Mass(curve[i], 0.08, Ink.Violet)];
+    }, title: "phase plane", framesPerSecond: 10);
+})
+```
+
+## One state becomes three
+A symmetric system whose rest point splits in two new ones, gently or with a jump.
+level: further
+kinds: interactive plot
+tags: pitchfork, bifurcation, supercritical, subcritical
+library: Dynamics.DynamicalSystem, Core.Expressions.Var
+expect: panel "cubic term, control"
+
+```csharp
+var kind = Choice("cubic term", "holds back", "pushes on");
+var control = Knob("control", -1, 1, 0.5, step: 0.25);
+var x = Var.New();
+var r = Var.New();
+Live([kind, control], v =>
+{
+    var sign = v.Option(kind) == "holds back" ? -1 : 1;
+    var system = new DynamicalSystem((x, r * x + sign * x * x * x));
+    Console.WriteLine(system.Bifurcations(r));
+    var here = v[control];
+    var side = -sign * here > 0 ? Math.Sqrt(-sign * here) : 0;
+    Console.WriteLine(side > 0 ? $"rest points 0 and ±{side:0.###}" : "only the rest point 0");
+    var branch = Enumerable.Range(0, 201).Select(i => -sign * i / 200.0).Select(q => (X: q, Y: Math.Sqrt(Math.Max(0, -sign * q)))).ToArray();
+    return ScatterPlot("rest points over the control",
+        ("x = 0", Enumerable.Range(0, 201).Select(i => (i / 100.0 - 1, 0.0)).ToArray()),
+        ("new states", [.. branch.Select(p => (p.X, p.Y)), .. branch.Select(p => (p.X, -p.Y))]),
+        ("chosen", side > 0 ? [(here, 0.0), (here, side), (here, -side)] : [(here, 0.0)]));
+})
+```

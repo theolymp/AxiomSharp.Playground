@@ -287,6 +287,18 @@ public static partial class NotebookHelpers
     /// <summary>The table of the nearest file cell above.</summary>
     public static Dataset data => throw new PlainMessageException(NeedsData);
 
+    /// <summary>Points without lines, one colour per series: a long-run diagram, or a map over two parameters.</summary>
+    public static Picture ScatterPlot(string title, params (string Label, (double X, double Y)[] Points)[] series)
+        => SignalPictures.Points(title, series);
+
+    /// <summary>
+    /// The level curves f(x, y) = level over the window, with named points:
+    /// <c>ContourPlot("height", (x, y) =&gt; x * x + y * y, [1, 4], -3, 3, -2, 2)</c>.
+    /// </summary>
+    public static Picture ContourPlot(string title, Func<double, double, double> f, double[] levels, double xMin, double xMax,
+        double yMin, double yMax, params (string Name, double X, double Y)[] marks)
+        => Plots.Contours(title, f, levels, xMin, xMax, yMin, yMax, marks);
+
     /// <summary>Every column of a table over the first one, as points: <c>DataPlot(data)</c>.</summary>
     public static Picture DataPlot(Dataset table)
     {
