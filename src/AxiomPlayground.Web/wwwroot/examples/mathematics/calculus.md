@@ -190,6 +190,58 @@ expect: text "L'Hôpital's rule"
 limit (tan x - sin x)/x^3 as x -> 0
 ```
 
+## Two waves near zero
+sin(ax)/sin(bx) near 0 is the ratio of the frequencies, as long as the lower wave is not flat.
+level: further
+tags: limit, letters, sine
+library: Core.Expressions.Expression, Calculus.Limits, Calculus.ParameterCases-1
+expect: console "(a / b) for b ≠ 0"
+
+```csharp
+var (a, b) = (Expression.Variable("a"), Expression.Variable("b"));
+var answers = Limits.LimitCases(Sin(a * x) / Sin(b * x), x, 0);
+foreach (var answer in answers) Console.WriteLine(answer);
+```
+
+## Which exponential wins
+a^x against b^x for large x: three answers, each with its condition on a and b.
+level: further
+tags: limit, exponential, letters, cases
+library: Core.Expressions.Expression, Calculus.Limits, Calculus.ParameterCases-1
+expect: console "1 for a > 0, b > 0, a = b"
+
+```csharp
+var (a, b) = (Expression.Variable("a"), Expression.Variable("b"));
+var answers = Limits.LimitAtInfinityCases(Pow(a, x) / Pow(b, x), x);
+foreach (var answer in answers) Console.WriteLine(answer);
+```
+
+## A share that levels off
+a^x/(1 + a^x) ends at 0, at one half or at 1, depending on a.
+level: further
+tags: limit, exponential, logistic, cases
+library: Core.Expressions.Expression, Calculus.Limits, Calculus.ParameterCases-1
+expect: console "1/2 for a > 0, a = 1"
+
+```csharp
+var a = Expression.Variable("a");
+var answers = Limits.LimitAtInfinityCases(Pow(a, x) / (1 + Pow(a, x)), x);
+foreach (var answer in answers) Console.WriteLine(answer);
+```
+
+## Every sign of two exponents
+(x^a - 1)/(x^b + 1) for large x, with every combination of the signs of a and b.
+level: advanced
+tags: limit, powers, letters, cases
+library: Core.Expressions.Expression, Calculus.Limits, Calculus.ParameterCases-1
+expect: console "-1/2 for b = 0, a < 0"
+
+```csharp
+var (a, b) = (Expression.Variable("a"), Expression.Variable("b"));
+var answers = Limits.LimitAtInfinityCases((Pow(x, a) - 1) / (Pow(x, b) + 1), x);
+foreach (var answer in answers) Console.WriteLine(answer);
+```
+
 ## Worked steps in C#
 Steps.Capture records the derivation.
 level: first
@@ -323,6 +375,28 @@ expect: math "t \pi}{2} = \frac{1}{2} \cdot \sqrt{2} \cdot \pi"
 ```csharp
 var solved = Steps.Capture(() => ComplexAnalysis.ResidueCalculus.RealIntegral(1 / (1 + Pow(x, 4)), x));
 solved
+```
+
+## e hidden in a residue
+e^(1/z)/(1 - z) has an essential singularity at 0; its residue is the sum 1 + 1/2! + 1/3! + ... = e - 1.
+level: advanced
+tags: residue, essential singularity, complex analysis
+library: Calculus.ComplexAnalysis, Calculus.ComplexAnalysis+ResidueCalculus
+expect: math "e - 1"
+
+```csharp
+ComplexAnalysis.ResidueCalculus.ResidueAt(Exp(1 / z) / (1 - z), z, 0)
+```
+
+## The residue of cos(z/(z - 1))
+With z/(z - 1) = 1 + 1/(z - 1) the addition theorem leaves -sin 1.
+level: advanced
+tags: residue, trigonometric, complex analysis
+library: Calculus.ComplexAnalysis, Calculus.ComplexAnalysis+ResidueCalculus
+expect: math "-\sin 1"
+
+```csharp
+ComplexAnalysis.ResidueCalculus.ResidueAt(Cos(z / (z - 1)), z, 1)
 ```
 
 ## Risch algorithm
