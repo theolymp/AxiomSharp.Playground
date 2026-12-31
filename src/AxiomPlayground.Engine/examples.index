@@ -1160,11 +1160,36 @@ file: drum
 expect: plot "response of the chain (dB)"
 mode: nb
 ## Reverb
-A room made of eight delay lines that feed each other.
+A room in stereo, in which the high tones die away before the low ones.
 level: first
 kinds: interactive sound plot
-tags: reverb, room
+tags: reverb, room, stereo
 file: drum
+expect: plot "source and result"
+mode: nb
+## A hall in stereo
+One click, and what a large room makes of it on the left and on the right.
+level: first
+kinds: interactive sound plot
+tags: reverb, stereo, hall
+library: Audio.AudioBuffer-1
+expect: plot "source and result"
+mode: nb
+## Why the high tones fade first
+Two decay times fix a small low-pass in every loop of the room, and its pole is an exact number.
+level: further
+kinds: interactive sound plot
+tags: reverb, damping, low-pass, exact
+library: Audio.RoomReverb-1, Core.NumberSystems.Rational
+file: voice
+expect: plot "source and result"
+mode: nb
+## A voice with a pause before the room
+A short silence between a word and its reverberation keeps the word clear and makes the room sound larger.
+level: further
+kinds: interactive sound plot
+tags: reverb, pre-delay, voice
+file: voice
 expect: plot "source and result"
 mode: nb
 ## Chorus

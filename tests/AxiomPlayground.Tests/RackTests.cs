@@ -66,7 +66,8 @@ public class RackTests
         "Fx.Tremolo(40, 0.8)", "Fx.Tremolo(100, 1, triangle: true)", "Fx.Pan(-0.5)", "Fx.Pan(-0.5), Fx.Width(1.3)",
         "Fx.HardClip(0.2, 2, 1)", "Fx.HardClip(0.2, 2, 4)", "Fx.SoftClip(4, 2)", "Fx.Polynomial([0, 1, -0.25], 1, 8)",
         "Fx.Crush(4, 6, dither: true, shaping: true)", "Fx.Crush(6, 2.5, antiAlias: true)", "Fx.Reverb(0.5, 0.4)",
-        "Fx.Reverb(0.5, 1, [400, 500])", "Fx.Chorus(2)", "Fx.Vibrato()", "Fx.Flanger(3)", "Fx.PingPong(0.008, 0.5, 0.5)",
+        "Fx.Reverb(0.5, 1, 0.1, 0)", "Fx.PingPong(0.008, 0.5, 0.5), Fx.Reverb(0.5, 0.4)",
+        "Fx.DelayNetwork(0.5, 0.4)", "Fx.DelayNetwork(0.5, 1, [400, 500])", "Fx.Chorus(2)", "Fx.Vibrato()", "Fx.Flanger(3)", "Fx.PingPong(0.008, 0.5, 0.5)",
         "Fx.Compressor(-18, 4, 6, 3, 0.002, 0.02)", "Fx.Limiter(-9, 0.002, 0.02)",
     };
 
@@ -90,6 +91,23 @@ public class RackTests
             for (int i = 0; i + latency < input.Length; i++) Assert.Equal(library[i], actual[c][i + latency], 1e-6);
         }
         Assert.NotEqual(input.Select(v => (float)v), expected[0].Take(input.Length).Select(v => (float)v));
+    }
+
+    // the rack's reverb is the room of the library, dry sound on both sides
+    [Fact]
+    public void Reverb_IsTheRoomOfTheLibrary()
+    {
+        var cell = new NotebookRunner().Run("Rack(ToneGenerator.Sine(48000, 4800, 440), Knob(\"k\", 0, 1, 0), v => [Fx.Reverb(2, 0.25, 0.5, 0.02)])");
+        var input = Signal();
+        var actual = RackStage.Render(cell.Live!.Pieces, [input]);
+        var expected = new RoomReverb<double>(48000, 2, new Rational(1, 2), new Rational(1, 50)).Mix(new Rational(1, 4)).Render(input);
+
+        Assert.Equal(expected.Length, 2 * actual[0].Length);
+        for (int i = 0; i < actual[0].Length; i++)
+        {
+            Assert.Equal(expected[2 * i], actual[0][i], 1e-12);
+            Assert.Equal(expected[2 * i + 1], actual[1][i], 1e-12);
+        }
     }
 
     [Fact]

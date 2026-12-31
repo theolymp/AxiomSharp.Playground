@@ -39,9 +39,19 @@ public static partial class NotebookHelpers
         public static RackStage Crush(double bits = 8, double reduction = 4, bool dither = false, bool shaping = false, bool antiAlias = false)
             => RackEffects.Crush(bits, reduction, dither, shaping, antiAlias);
 
-        /// <summary>A room: eight feedback delays that fall by 60 dB in <paramref name="seconds"/>.</summary>
-        public static RackStage Reverb(double seconds = 1.2, double mix = 0.25, int[]? delays = null)
-            => RackEffects.Reverb(seconds, mix, delays);
+        /// <summary>
+        /// A room in stereo: low tones fall by 60 dB in <paramref name="seconds"/>, the highest ones in
+        /// <paramref name="highSeconds"/> (a third of it unless said otherwise); <paramref name="mix"/> is the share of the room.
+        /// </summary>
+        public static RackStage Reverb(double seconds = 1.2, double mix = 0.25, double? highSeconds = null, double preDelay = 0.01)
+            => RackEffects.Room(seconds, mix, highSeconds, preDelay);
+
+        /// <summary>
+        /// The bare mathematics of a reverberator, one per channel and without damping: eight feedback delays that fall by
+        /// 60 dB in <paramref name="seconds"/>, their lengths in samples free to choose.
+        /// </summary>
+        public static RackStage DelayNetwork(double seconds = 1.2, double mix = 0.25, int[]? delays = null)
+            => RackEffects.DelayNetwork(seconds, mix, delays);
 
         /// <summary>Three voices around 20 ms, mixed with the input.</summary>
         public static RackStage Chorus(double rate = 1, double mix = 0.5, double sweep = 0.003)
@@ -172,7 +182,42 @@ internal static class RackEffects
             [1 / half, Math.Floor(half), (double)every.Numerator, (double)every.Denominator, (int)kind, shaping ? 1 : 0], filter), Make);
     });
 
-    internal static RackStage Reverb(double seconds, double mix, int[]? delays) => new(fs =>
+    // one network for the mean of both channels; each channel keeps its own dry sound
+    internal static RackStage Room(double seconds, double mix, double? highSeconds, double preDelay) => new(fs =>
+    {
+        var (decay, high, before, wet) = (Q(seconds), highSeconds is { } h ? Q(h) : Q(seconds) / 3, Q(preDelay), Q(mix));
+        RoomReverb<double> Make() => new(fs, decay, high, before);
+        var room = Make();
+        room.Mix(wet); // the library checks the share
+        // the loop filter of each line, b = g (1 - p) and the pole p, computed as the library does
+        double[] b = new double[room.Delays.Count], p = new double[room.Delays.Count];
+        for (int i = 0; i < b.Length; i++)
+        {
+            var (low, top) = (-3 * new Rational(room.Delays[i]) / (fs * decay), -3 * new Rational(room.Delays[i]) / (fs * high));
+            double ratio = Math.Pow(10, (top - low).ToDouble());
+            p[i] = (1 - ratio) / (1 + ratio);
+            b[i] = Math.Pow(10, low.ToDouble()) * (1 - p[i]);
+        }
+        var frames = (double)Rational.Floor(before * fs + new Rational(1, 2)).Numerator;
+        var op = new RackOp("room", "reverb", [wet.ToDouble(), frames],
+            [.. room.Delays.Select(d => (double)d), .. room.AllPassDelays.Select(d => (double)d), .. b, .. p]);
+        double share = wet.ToDouble();
+        return new RackPiece(op, channels =>
+        {
+            var (left, right) = (channels[0], channels[^1]);
+            var sound = Make().Render(channels.Length == 1 ? left : [.. left.Zip(right, (l, r) => (l + r) / 2)]);
+            double[][] result = [new double[sound.Length / 2], new double[sound.Length / 2]];
+            for (int c = 0; c < 2; c++)
+            {
+                var dry = c == 0 ? left : right;
+                for (int i = 0; i < result[c].Length; i++)
+                    result[c][i] = (1 - share) * (i < dry.Length ? dry[i] : 0) + share * sound[2 * i + c];
+            }
+            return result;
+        });
+    });
+
+    internal static RackStage DelayNetwork(double seconds, double mix, int[]? delays) => new(fs =>
     {
         var room = new FdnReverb<double>(fs, Q(seconds), delays);
         var wet = Q(mix);

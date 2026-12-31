@@ -103,7 +103,7 @@ window.axiomRack = (() => {
   // a mono sound stays mono unless a stage places it between the channels
   const send = (rack) => rack.audio?.node?.port.postMessage({
     chain: { stages: playing(rack) }, bypass: rack.bypass,
-    mono: rack.audio.mono && !playing(rack).some((s) => s.kind === "pan" || s.kind === "pingpong"),
+    mono: rack.audio.mono && !playing(rack).some((s) => ["pan", "pingpong", "room"].includes(s.kind)),
   });
 
   async function start(rack, volume) {

@@ -18,19 +18,78 @@ Rack(drum, [time, again], v => [Delay(v[time], v[again], 0.4)])
 ```
 
 ## Reverb
-A room made of eight delay lines that feed each other.
+A room in stereo, in which the high tones die away before the low ones.
 level: first
 kinds: interactive sound plot
-tags: reverb, room
+tags: reverb, room, stereo
 file: drum
 expect: plot "source and result"
 
 ```csharp
-// the tail after each stroke: how long it takes to fade
+// the tail after each stroke: how long it takes to fade, and how dull it gets
 // press Play, then turn the knobs
-var seconds = Knob("decay", 0.2, 5, 1.6, unit: "s", log: true);
-var mix = Knob("mix", 0, 1, 0.3);
-Rack(drum, [seconds, mix], v => [Fx.Reverb(v[seconds], v[mix])])
+var seconds = Knob("decay", 0.3, 6, 1.6, unit: "s", log: true);
+var share = Knob("high decay / decay", 0.1, 1, 0.35);
+var mix = Knob("wet", 0, 1, 0.3);
+Rack(drum, [seconds, share, mix], v => [Fx.Reverb(v[seconds], v[mix], v[share] * v[seconds])])
+```
+
+## A hall in stereo
+One click, and what a large room makes of it on the left and on the right.
+level: first
+kinds: interactive sound plot
+tags: reverb, stereo, hall
+library: Audio.AudioBuffer-1
+expect: plot "source and result"
+
+```csharp
+// a single sample of 0.8, then half a second of silence
+var samples = new double[24000];
+samples[0] = 0.8;
+var click = AudioBuffer<double>.Mono(48000, samples);
+// press Play, then turn the knobs; headphones show how the two sides differ
+var seconds = Knob("decay", 0.5, 8, 3, unit: "s", log: true);
+var share = Knob("high decay / decay", 0.1, 1, 0.3);
+var mix = Knob("wet", 0, 1, 0.7);
+Rack(click, [seconds, share, mix], v => [Fx.Reverb(v[seconds], v[mix], v[share] * v[seconds])])
+```
+
+## Why the high tones fade first
+Two decay times fix a small low-pass in every loop of the room, and its pole is an exact number.
+level: further
+kinds: interactive sound plot
+tags: reverb, damping, low-pass, exact
+library: Audio.RoomReverb-1, Core.NumberSystems.Rational
+file: voice
+expect: plot "source and result"
+
+```csharp
+// cell 1: low tones fall by 60 dB in 2 s, the highest ones in half a second
+var room = new RoomReverb<double>(48000, seconds: 2, highSeconds: new Rational(1, 2));
+// the pole (g - gh)/(g + gh) of the first delay line, from its gains g and gh per pass
+room.LinePole(0)
+// --- next cell ---
+// cell 2: the same room around a voice; the same decay at both ends turns the low-pass off
+var high = Knob("high decay", 0.1, 2, 0.5, unit: "s", log: true);
+var mix = Knob("wet", 0, 1, 0.35);
+Rack(voice, [high, mix], v => [Fx.Reverb(2, v[mix], v[high])])
+```
+
+## A voice with a pause before the room
+A short silence between a word and its reverberation keeps the word clear and makes the room sound larger.
+level: further
+kinds: interactive sound plot
+tags: reverb, pre-delay, voice
+file: voice
+expect: plot "source and result"
+
+```csharp
+// from 0 to a quarter of a second between the direct sound and the room
+// press Play, then turn the knobs
+var pause = Knob("pre-delay", 0, 0.25, 0.08, unit: "s");
+var seconds = Knob("decay", 0.3, 5, 1.8, unit: "s", log: true);
+var mix = Knob("wet", 0, 1, 0.35);
+Rack(voice, [pause, seconds, mix], v => [Fx.Reverb(v[seconds], v[mix], v[seconds] / 3, v[pause])])
 ```
 
 ## Chorus

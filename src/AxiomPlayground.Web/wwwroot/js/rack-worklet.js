@@ -312,6 +312,42 @@ const STAGES = {
     });
   },
 
+  // the room of the library: pre-delay, four all-pass filters in series, eight damped lines coupled by a reflection;
+  // it listens to the mean of both channels and answers in stereo
+  room({ p: [mix, before], data }, old) {
+    const count = 8, passes = 4;
+    const delays = data.slice(0, count), steps = data.slice(count, count + passes);
+    const b = data.slice(count + passes, 2 * count + passes), p = data.slice(2 * count + passes);
+    const early = new Line(sampleRate + 2, old && old.early);
+    const passed = steps.map((d, i) => new Line(d + 2, old && old.passed[i]));
+    const lines = delays.map((d, i) => new Line(d + 2, old && old.lines[i]));
+    const filtered = old ? Float64Array.from(old.filtered) : new Float64Array(count);
+    return {
+      early, passed, lines, filtered,
+      process(f) {
+        early.write((f[0] + f[1]) / 2);
+        let x = early.read(before + 1);
+        for (let k = 0; k < passes; k++) {
+          const late = passed[k].read(steps[k]), w = x + 0.6 * late;
+          passed[k].write(w);
+          x = late - 0.6 * w;
+        }
+        let left = 0, right = 0, sum = 0;
+        for (let i = 0; i < count; i++) {
+          const y = tidy(b[i] * lines[i].read(delays[i]) + p[i] * filtered[i]);
+          filtered[i] = y;
+          sum += y;
+          left += (i & 1) === 0 ? y : -y;
+          right += (i & 2) === 0 ? y : -y;
+        }
+        const shift = 2 * sum / count;
+        for (let i = 0; i < count; i++) lines[i].write((i < 4 ? x : -x) + filtered[i] - shift);
+        f[0] = (1 - mix) * f[0] + mix * (5 / 36) * left;
+        f[1] = (1 - mix) * f[1] + mix * (5 / 36) * right;
+      },
+    };
+  },
+
   // one envelope for both channels, driven by the louder one
   compressor({ p: [threshold, ratio, knee, makeup, up, down] }, old) {
     const state = {
