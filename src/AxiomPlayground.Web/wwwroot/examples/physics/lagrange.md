@@ -217,3 +217,39 @@ Live(start, v =>
 })
 ```
 
+## Three pendulums from one derivation
+One loop over the angles places the three masses; the equations of motion follow from the places alone.
+level: advanced
+kinds: interactive plot
+tags: triple pendulum, animation, Lagrange, chaos
+library: Physics.Mechanics, Physics.PointMass, Physics.MechanicalSystem
+expect: panel "start angle"
+
+```csharp
+// mass number i hangs below the first i rods: add up their sines and cosines
+var pendulum = Mechanics.Particles(["a", "b", "c"],
+    q => [.. Enumerable.Range(1, 3).Select(i => new PointMass(1,
+        q.Take(i).Select(a => Sin(a)).Aggregate((sum, part) => sum + part),
+        q.Take(i).Select(a => -Cos(a)).Aggregate((sum, part) => sum + part)))],
+    q => -10 * (3 * Cos(q[0]) + 2 * Cos(q[1]) + Cos(q[2])));
+var start = Knob("start angle", 0.5, 3.0, 1.6, step: 0.1);
+Live(start, v =>
+{
+    var run = pendulum.Simulate(1.0 / 240).Start([v[start], v[start], v[start]], [0.0, 0.0, 0.0]);
+    return Animate(run, 12, q =>
+    {
+        var shapes = new List<SceneShape>();
+        ScenePoint top = (0, 0);
+        for (int i = 0; i < 3; i++)
+        {
+            var bob = Mass((top.X + Math.Sin(q[i]), top.Y - Math.Cos(q[i])), ink: Ink.Violet);
+            shapes.AddRange([Rod(top, bob), bob]);
+            top = bob;
+        }
+        shapes.Add(Trail(top, 1.5, Ink.Violet));
+        shapes.Add(Curve("energy error", run.Energy - run.InitialEnergy));
+        return [.. shapes];
+    });
+})
+```
+

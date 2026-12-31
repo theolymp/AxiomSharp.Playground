@@ -2028,6 +2028,14 @@ tags: double pendulum, animation, trail, energy error, chaos
 library: Physics.Mechanics, Physics.PointMass, Physics.MechanicalSystem, Core.Expressions.Var
 expect: panel "start angle"
 mode: nb
+## Three pendulums from one derivation
+One loop over the angles places the three masses; the equations of motion follow from the places alone.
+level: advanced
+kinds: interactive plot
+tags: triple pendulum, animation, Lagrange, chaos
+library: Physics.Mechanics, Physics.PointMass, Physics.MechanicalSystem
+expect: panel "start angle"
+mode: nb
 @ physics/waves-and-heat
 # Waves, light and heat
 Laws of optics, sound and gases with exact numbers.
