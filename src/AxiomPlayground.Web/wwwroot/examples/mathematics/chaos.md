@@ -78,9 +78,12 @@ var y = Var.New();
 var z = Var.New();
 var rho = Var.New();
 var lorenz = new DynamicalSystem((x, 10 * (y - x)), (y, x * (rho - z) - y), (z, x * y - Expression.Constant(new Rational(8, 3)) * z));
+// one compiled flow per heating, kept for the next turn of a knob
+CompiledFlow<double> Heated(double heating) => lorenz.Compile<double>((rho, heating)).With(new IntegrationOptions<double> { RelativeTolerance = 1e-4 });
+var flows = new Dictionary<double, CompiledFlow<double>>();
 Live([heat, gap], v =>
 {
-    var flow = lorenz.Compile<double>((rho, v[heat])).With(new IntegrationOptions<double> { RelativeTolerance = 1e-4 });
+    var flow = flows.TryGetValue(v[heat], out var known) ? known : flows[v[heat]] = Heated(v[heat]);
     var one = flow.Trajectory(14, (x, 5), (y, 5), (z, 25));
     var two = flow.Trajectory(14, (x, 5 + v[gap]), (y, 5), (z, 25));
     var first = one.Phase(x, z, 561);
@@ -89,7 +92,7 @@ Live([heat, gap], v =>
     Console.WriteLine(apart.Far > 5 ? $"5 apart in x after {apart.Time:0.0} time units" : "still together after 14 time units");
     // the last three time units of each path
     ScenePoint[] Tail(IReadOnlyList<(double X, double Y)> run, int i)
-        => [.. Enumerable.Range(0, 121).Select(j => run[Math.Max(0, i - 120 + j)]).Select(p => (ScenePoint)(p.X, p.Y))];
+        => [.. Enumerable.Range(0, 61).Select(j => run[Math.Max(0, i - 120 + 2 * j)]).Select(p => (ScenePoint)(p.X, p.Y))];
     ScenePoint[] wings = [.. first.Where((_, i) => i % 4 == 0).Select(p => (ScenePoint)(p.X, p.Y))];
     return Animate(14, t =>
     {

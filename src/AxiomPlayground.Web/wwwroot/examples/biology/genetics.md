@@ -27,7 +27,7 @@ Live([motherShape, motherColour, fatherShape, fatherColour], v =>
     foreach (var (looks, share) in rows)
         Console.WriteLine($"looks {looks}: {share}");
     Console.WriteLine($"{cross.Genotypes.Count} different genotypes");
-    return ScatterPlot("shares of the looks, most frequent first",
+    return StemPlot("shares of the looks, most frequent first",
         [.. rows.Select((row, i) => (row.Looks, new[] { ((double)i + 1, row.Share.EvaluateDouble()) }))]);
 })
 ```
