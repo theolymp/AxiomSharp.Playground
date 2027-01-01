@@ -39,6 +39,7 @@
     <PackageVersion Include="AxiomSharp.Dynamics" Version="$(AxiomSharpVersion)" />
     <PackageVersion Include="AxiomSharp.Astronomy" Version="$(AxiomSharpVersion)" />
     <PackageVersion Include="AxiomSharp.Biology" Version="$(AxiomSharpVersion)" />
+    <PackageVersion Include="AxiomSharp.Earth" Version="$(AxiomSharpVersion)" />
     <PackageVersion Include="AxiomSharp.Languages" Version="$(AxiomSharpVersion)" />
     <PackageVersion Include="Microsoft.AspNetCore.Components.WebAssembly" Version="10.0.16" />
     <PackageVersion Include="Microsoft.AspNetCore.Components.WebAssembly.DevServer" Version="10.0.16" />
