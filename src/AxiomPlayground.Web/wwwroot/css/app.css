@@ -203,6 +203,7 @@ details summary { cursor: pointer; color: var(--accent); }
 .chip.none { opacity: .45; }
 .foot { margin-top: 2.5rem; color: var(--muted); font-size: .82rem; }
 .foot a { color: var(--accent); }
+.foot .version { margin: .3rem 0 0; }
 .boot { display: grid; place-items: center; gap: .6rem; min-height: 70vh; color: var(--muted); text-align: center; padding: 1rem; }
 .boot-mark { width: 4rem; height: 4rem; color: var(--accent); animation: pulse 1.4s ease-in-out infinite; }
 @keyframes pulse { 50% { opacity: .35; } }

@@ -9,6 +9,10 @@
     <BlazorWebAssemblyJiterpreter>true</BlazorWebAssemblyJiterpreter>
   </PropertyGroup>
   <ItemGroup>
+    <!-- shown in the footer, beside the version of the loaded AxiomSharp -->
+    <AssemblyMetadata Include="BuildDate" Value="$([System.DateTime]::UtcNow.ToString('yyyy-MM-dd'))" />
+  </ItemGroup>
+  <ItemGroup>
     <!-- Offline use: publish generates service-worker-assets.js (the manifest) and ships service-worker.published.js as service-worker.js. -->
     <ServiceWorker Include="wwwroot/service-worker.js" PublishedContent="wwwroot/service-worker.published.js" />
   </ItemGroup>

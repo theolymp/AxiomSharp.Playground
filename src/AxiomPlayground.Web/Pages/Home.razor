@@ -133,6 +133,7 @@
 <footer class="foot">
     Built with <a href="https://dotnet.microsoft.com/apps/aspnet/web-apps/blazor" target="_blank" rel="noreferrer">Blazor WebAssembly</a>,
     AxiomSharp, Roslyn and KaTeX. Everything runs on this page. The computations run in a Web Worker of their own, so Stop ends them at once. First version; results are computed by an alpha library, so double-check important ones.
+    <p class="version">@LoadedVersion.Line(typeof(Home).Assembly)</p>
 </footer>
 
 <KeysPanel />
