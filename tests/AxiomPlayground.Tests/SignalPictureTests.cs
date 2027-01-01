@@ -114,4 +114,14 @@ public class SignalPictureTests
         // up is a smaller y; the lengths have the ratio of the values
         Assert.Equal(a / b, (Y(0, 2) - Y(0, 3)) / (Y(1, 2) - Y(1, 3)), 0.02);
     }
+
+    [Fact]
+    public void AStemAtZeroStandsClearOfTheFrame()
+    {
+        var svg = SignalPictures.Stems("weights", [("s", [(0, 1), (1, 0), (7, 1)])]).Svg;
+        double Number(string pattern) => double.Parse(System.Text.RegularExpressions.Regex.Match(svg, pattern).Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture);
+        // the line is 3 wide, so its middle has to be at least 1.5 inside the frame
+        var stem = Number("<line x1=\"([\\d.-]+)\"[^>]*stroke-width=\"3\"");
+        Assert.True(stem >= Number("<rect x=\"([\\d.-]+)\"[^>]*plot-frame") + 1.5);
+    }
 }

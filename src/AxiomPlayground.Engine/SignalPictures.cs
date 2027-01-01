@@ -303,6 +303,7 @@ internal static class SignalPictures
         double first = all.Min(p => p.X), last = all.Max(p => p.X), width = last - first;
         double from = width > 0 && first > width ? first - width * 0.05 : Math.Min(0, first), to = last + (last - from) * 0.05;
         if (!(to > from)) to = from + 1;
+        if (from == first) from -= (to - from) * 0.03;   // a stem on the frame would be cut in half
         if (names is not null) (from, to) = (Math.Min(0.5, first - 0.5), Math.Max(names.Length + 0.5, last + 0.3));
         double bottom = Math.Min(0, all.Min(p => p.Y)) * 1.15, top = Math.Max(0, all.Max(p => p.Y)) * 1.15;
         if (!(top > bottom)) top = 1;
