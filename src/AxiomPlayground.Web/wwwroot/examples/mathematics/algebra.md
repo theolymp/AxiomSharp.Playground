@@ -451,3 +451,45 @@ Live(exponent, v =>
     return LinePlot("y over x", 0, 1.5, ("t > 0", u => Math.Pow(u, half)), ("t < 0", u => -Math.Pow(u, half)));
 })
 ```
+
+## Every place where a sine reaches a level
+The solutions come as families with a whole number k; here they are, marked on the wave.
+level: further
+kinds: interactive plot
+tags: trigonometric equation, solution families, periodic, sine
+library: Core.Expressions.Expression, Core.Expressions.Fn, Core.Expressions.Var, Core.NumberSystems.Rational
+expect: panel "level, waves"
+
+```csharp
+var level = Knob("level", -10, 10, 5, unit: "tenths", step: 1);
+var waves = Knob("waves", 1, 4, 2, step: 1);
+var x = Var.New();
+
+Live([level, waves], v =>
+{
+    var height = new Rational(v.Whole(level), 10);
+    var n = v.Whole(waves);
+    var solved = (Fn.Sin(n * x) - height).Solve(x);
+    foreach (var family in solved.Solutions)
+        Console.WriteLine($"x = {family}");
+
+    var shapes = new List<SceneShape>
+    {
+        Path([(0, 0), (2 * Math.PI, 0)], pale: true),
+        Path([(0, height.ToDouble()), (2 * Math.PI, height.ToDouble())], Ink.Blue, pale: true),
+        Path([.. Enumerable.Range(0, 161).Select(i => (ScenePoint)(i * Math.PI / 80, Math.Sin(n * i * Math.PI / 80)))]),
+    };
+    var hits = 0;
+    foreach (var family in solved.Solutions)
+        for (var k = -1; k <= n; k++)
+        {
+            var at = family.GetVariables().Count == 0 ? family.Evaluate().ToDouble()
+                : family.Evaluate((family.GetVariables().First(), k)).ToDouble();
+            if (at < 0 || at > 2 * Math.PI) continue;
+            shapes.Add(Mass((at, height.ToDouble()), 0.09, Ink.Orange));
+            hits++;
+        }
+    Console.WriteLine($"{hits} marks between 0 and 2 pi");
+    return Animate(1, _ => [.. shapes], title: $"sin({n}x) = {height}", framesPerSecond: 1);
+})
+```

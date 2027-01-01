@@ -282,6 +282,14 @@ tags: elimination, groebner basis, implicit curve, cusp, parametric
 library: AlgebraicStructures.PolynomialIdeal, Core.Algebra.MultivariatePolynomialRing, Core.Expressions.Expression
 expect: panel "exponent"
 mode: nb
+## Every place where a sine reaches a level
+The solutions come as families with a whole number k; here they are, marked on the wave.
+level: further
+kinds: interactive plot
+tags: trigonometric equation, solution families, periodic, sine
+library: Core.Expressions.Expression, Core.Expressions.Fn, Core.Expressions.Var, Core.NumberSystems.Rational
+expect: panel "level, waves"
+mode: nb
 @ mathematics/calculus
 # Calculus
 Derivatives, integrals, limits, series and sums, with worked steps.
@@ -767,6 +775,14 @@ kinds: interactive plot
 tags: quadratic form, conic, principal axes, ellipse, hyperbola
 library: LinearAlgebra.Spectral, LinearAlgebra.PrincipalAxisTransformation
 expect: panel "b, c"
+mode: nb
+## Eigenvalues leave the real line
+A 2x2 matrix with trace t and determinant d: when t squared falls below 4d the two eigenvalues become a pair on a circle of radius root d.
+level: further
+kinds: interactive plot
+tags: eigenvalues, complex numbers, trace, determinant, companion matrix
+library: LinearAlgebra.Matrix, Core.Expressions.Expression, Core.NumberSystems.Rational
+expect: panel "trace, determinant"
 mode: nb
 @ mathematics/differential-equations
 # Differential equations
@@ -3324,6 +3340,52 @@ tags: DNA, RNA, protein, mutation, genetic code
 library: Biology.Dna, Biology.Rna, Biology.Protein, Biology.DnaBase, Biology.GeneticCode
 expect: panel "position, new base"
 mode: nb
+@ earth/geodesy
+# Ways and maps
+Shortest ways on a sphere, courses that never turn and what a flat map does to sizes.
+## The short way and the straight course
+Two places on one parallel: the great circle bulges towards the pole, the constant heading is longer and looks straight on a Mercator map.
+level: first
+kinds: interactive plot
+tags: great circle, rhumb line, navigation, map, sphere
+library: Earth.Ellipsoid, Earth.GeodeticPoint, Earth.GreatCircle, Earth.RhumbPath, Earth.MercatorProjection, Core.NumberSystems.Rational
+expect: panel "latitude, longitude apart"
+mode: nb
+## What a flat map does to circles
+Circles of the same size on the ground, drawn by two projections: one keeps shapes, the other keeps areas.
+level: further
+kinds: interactive plot
+tags: map projection, distortion, Mercator, equal area, circle
+library: Earth.Ellipsoid, Earth.GeodeticPoint, Earth.MercatorProjection, Earth.SinusoidalProjection, Earth.MapProjection, Earth.MapDistortion, Core.NumberSystems.Rational
+expect: panel "projection, latitude, longitude"
+mode: nb
+@ earth/climate
+# Climate and waves
+A planet that can be warm or frozen under the same sun, and waves that feel the ground.
+## Two climates under one sun
+Ice reflects sunlight, so the balance of absorbed and radiated power can hold at three temperatures, two of them stable.
+level: further
+kinds: interactive plot
+tags: energy balance, ice albedo, hysteresis, stability, equilibrium
+library: Earth.Albedo, Earth.EnergyBalance, Earth.ClimateEquilibrium, Earth.HysteresisLoop, Core.NumberSystems.Rational
+expect: panel "solar constant, ice reflects"
+mode: nb
+## A wave runs into shallow water
+The same ten-second swell gets shorter and slower as the water gets shallower, and the water itself moves in flat loops.
+level: advanced
+kinds: interactive plot
+tags: water wave, dispersion, group velocity, orbit, animation
+library: Earth.WaterWave, Earth.WaveLimit
+expect: panel "period, depth"
+mode: nb
+## A balloon climbs through thinner air
+Temperature falls by the lapse rate, and the pressure follows from it: the colder the layer, the faster the air thins out.
+level: further
+kinds: interactive plot
+tags: atmosphere, air pressure, lapse rate, altitude, ideal gas
+library: Earth.AtmosphereLayer, Core.NumberSystems.Rational
+expect: panel "ground temperature, lapse rate"
+mode: nb
 @ finance/financing
 # Financing
 Loans, instalments and residual values, solved for any one unknown.
@@ -3409,6 +3471,30 @@ kinds: interactive plot
 tags: random word, password, uniform, counting
 library: Languages.AutomatonBuilder-1, Languages.FiniteAutomaton-1, Languages.State
 expect: panel "length, seed"
+mode: nb
+## A grammar draws the tree
+The same word, read once with an ambiguous grammar and once with terms and factors: only the second has one tree.
+level: further
+kinds: interactive plot
+tags: context-free grammar, derivation tree, ambiguity, precedence, parsing
+library: Languages.Nonterminal, Languages.GrammarBuilder-1, Languages.Grammar-1, Languages.ParseTree-1
+expect: panel "grammar, word"
+mode: nb
+## A Turing machine counts
+The head walks to the end of a binary number and carries or borrows on the way back; scrub through the steps.
+level: further
+kinds: interactive plot
+tags: Turing machine, tape, binary, increment, computability
+library: Languages.TuringBuilder-1, Languages.TuringMachine-1, Languages.State, Languages.HeadMove, Languages.TuringConfiguration-1
+expect: panel "task, number"
+mode: nb
+## How many ways to read a sum
+Without rules of precedence every order of carrying out the signs is a tree of its own: the count depends only on how many signs there are.
+level: first
+kinds: interactive plot
+tags: ambiguity, Catalan numbers, parsing, derivation tree, context-free grammar
+library: Languages.Nonterminal, Languages.GrammarBuilder-1, Languages.Grammar-1, Languages.ParseTree-1
+expect: panel "plus signs, times signs"
 mode: nb
 @ geometry/shapes
 # Polygons and curves

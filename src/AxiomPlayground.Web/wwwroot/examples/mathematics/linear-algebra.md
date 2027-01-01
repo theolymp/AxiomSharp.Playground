@@ -219,3 +219,39 @@ Live([mixed, square], v =>
         ("first axis", Axis(0)), ("second axis", Axis(1)));
 })
 ```
+
+## Eigenvalues leave the real line
+A 2x2 matrix with trace t and determinant d: when t squared falls below 4d the two eigenvalues become a pair on a circle of radius root d.
+level: further
+kinds: interactive plot
+tags: eigenvalues, complex numbers, trace, determinant, companion matrix
+library: LinearAlgebra.Matrix, Core.Expressions.Expression, Core.NumberSystems.Rational
+expect: panel "trace, determinant"
+
+```csharp
+var trace = Knob("trace", -8, 8, 2, unit: "quarters", step: 1);
+var determinant = Knob("determinant", 1, 16, 4, unit: "quarters", step: 1);
+
+Live([trace, determinant], v =>
+{
+    var (t, d) = (new Rational(v.Whole(trace), 4), new Rational(v.Whole(determinant), 4));
+    var matrix = new Matrix(new Expression[,] { { t, -d }, { 1, 0 } });
+    var values = matrix.Eigenvalues();
+    Console.WriteLine($"eigenvalues: {string.Join(" and ", values)}");
+    var discriminant = t * t - 4 * d;
+    Console.WriteLine($"t^2 - 4d = {discriminant}");
+
+    var root = Math.Sqrt(Math.Abs(discriminant.ToDouble()));
+    var half = t.ToDouble() / 2;
+    ScenePoint[] places = discriminant.Numerator.Sign < 0
+        ? [(half, root / 2), (half, -root / 2)]
+        : [(half + root / 2, 0), (half - root / 2, 0)];
+    var radius = Math.Sqrt(d.ToDouble());
+    return Animate(1, _ =>
+    [
+        Path([(-3, 0), (3, 0)], pale: true), Path([(0, -2.2), (0, 2.2)], pale: true),
+        Path([.. Enumerable.Range(0, 65).Select(i => (ScenePoint)(radius * Math.Cos(i * Math.PI / 32), radius * Math.Sin(i * Math.PI / 32)))], Ink.Blue),
+        .. places.Select(p => Mass(p, 0.09, Ink.Orange)),
+    ], title: "eigenvalues in the complex plane", framesPerSecond: 1);
+})
+```
