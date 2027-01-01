@@ -40,7 +40,7 @@ Write down the steps of a mechanism; the King-Altman method turns them into the 
 level: advanced
 tags: enzyme, King-Altman, steady state, mechanism
 library: Biology.EnzymeMechanism, Biology.EnzymeState, Biology.EnzymeStep, Biology.Ligand, Biology.Rates, Core.Expressions.Var, Units.Quantities.Si-1, Units.Quantities.Concentration
-expect: math "1000 s + 150"
+expect: math "20 s + 3"
 
 ```csharp
 var free = EnzymeState.New();

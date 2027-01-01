@@ -520,3 +520,52 @@ Live([depth, shown], v =>
     return LinePlot("water level in metres over the hours", 0, end, ("water", water), ("needed", _ => needed.ToDouble()));
 })
 ```
+
+## Two signals at once
+Each condition alone repeats; where both hold, where one holds and where none holds repeat too, and stay exact.
+level: further
+kinds: interactive plot
+tags: periodic sets, intersection, union, complement, trigonometry
+library: Core.Solving.PeriodicIntervalSet, Core.Solving.RealInterval, Core.Expressions.Fn, Core.Expressions.Var, Core.Expressions.Expression, Core.NumberSystems.Rational
+expect: panel "sine above, cosine above"
+
+```csharp
+var sine = Knob("sine above", -9, 9, 5, unit: "tenths", step: 1);
+var cosine = Knob("cosine above", -9, 9, 0, unit: "tenths", step: 1);
+var x = Var.New();
+
+Live([sine, cosine], v =>
+{
+    var a = new Rational(v.Whole(sine), 10);
+    var b = new Rational(v.Whole(cosine), 10);
+    var first = (Fn.Sin(x) > a).Solve(x).Periodic!;
+    var second = (Fn.Cos(2 * x) > b).Solve(x).Periodic!;
+    var both = first.Intersect(second);
+    var either = first.Union(second);
+    Console.WriteLine($"both: {both}");
+    Console.WriteLine($"at least one: {either}");
+    Console.WriteLine($"neither: {either.Complement()}");
+
+    // one period of cells, repeated over two turns; doubles are enough for the drawing
+    IEnumerable<SceneShape> Bars(PeriodicIntervalSet set, double row, Ink ink)
+    {
+        var period = set.Period.EvaluateDouble();
+        var cells = set.Cells.Intervals.Where(i => !i.IsPoint)
+            .Select(i => (From: i.Lower!.EvaluateDouble(), To: i.Upper!.EvaluateDouble())).ToArray();
+        return from k in Enumerable.Range(-1, 7)
+               from cell in cells
+               let shift = k * period
+               let start = Math.Max(cell.From + shift, 0)
+               let end = Math.Min(cell.To + shift, 4 * Math.PI)
+               where end - start > 1e-9
+               select Path([(start, row), (end, row)], ink);
+    }
+    SceneShape[] shapes =
+    [
+        .. Bars(first, 2.4, Ink.Blue), .. Bars(second, 1.2, Ink.Orange), .. Bars(both, 0, Ink.Plain),
+        Note((2 * Math.PI, 2.9), "sine", Ink.Blue), Note((2 * Math.PI, 1.7), "cosine of 2x", Ink.Orange), Note((2 * Math.PI, 0.5), "both"),
+        Path([(0, -0.5), (4 * Math.PI, -0.5)], pale: true), Note((0, -1.1), "0"), Note((4 * Math.PI, -1.1), "4 pi"),
+    ];
+    return Animate(1, _ => shapes, title: "where each condition holds", framesPerSecond: 1);
+})
+```

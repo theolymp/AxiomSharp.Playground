@@ -140,3 +140,83 @@ Live([height, direction], v =>
         ("horizon", looks.Select(l => (l.Km, 0.0)).ToArray()));
 })
 ```
+
+## One place, several coordinates
+Move a point over Germany: latitude and longitude, metres in the UTM grid, the military grid square and a short text all name it.
+level: first
+kinds: interactive plot
+tags: UTM, MGRS, geohash, coordinates, map
+library: Earth.GeographicSystem, Earth.ProjectedSystem, Earth.ProjectedPosition, Earth.GeographicPosition, Earth.Datum, Earth.UtmZone, Earth.MgrsSquare, Earth.GeohashCell, Core.NumberSystems.Rational, Earth.GeodeticPoint, Earth.MgrsPrecision
+expect: panel "latitude, longitude"
+
+```csharp
+var latitude = Knob("latitude", 47.5, 54.5, 48.1, unit: "deg", step: 0.1);
+var longitude = Knob("longitude", 6.5, 14.5, 11.6, unit: "deg", step: 0.1);
+
+// a flat sketch in hundreds of kilometres, true to scale near 51 degrees north
+ScenePoint OnMap(double north, double east) => (0.7 * east, 1.11 * north);
+SceneShape Meridian(int east, Ink ink, bool pale = false) => Path([OnMap(47, east), OnMap(55, east)], ink, pale);
+SceneShape[] grid = [.. new[] { 47, 49, 51, 53, 55 }.Select(n => Path([OnMap(n, 6), OnMap(n, 15)], pale: true)),
+    Meridian(6, Ink.Plain, true), Meridian(9, Ink.Plain, true), Meridian(15, Ink.Plain, true), Meridian(12, Ink.Blue),
+    Note(OnMap(55.4, 9), "UTM 32", Ink.Blue), Note(OnMap(55.4, 13.5), "UTM 33", Ink.Blue)];
+
+Live([latitude, longitude], v =>
+{
+    var north = new Rational((int)Math.Round(10 * v.Shown(latitude)), 10);
+    var east = new Rational((int)Math.Round(10 * v.Shown(longitude)), 10);
+    var place = GeographicSystem.Etrs89.At(north.Degrees(), east.Degrees());
+    var zone = UtmZone.Containing(place.Point);
+    // twelve digits, as the grid square uses: the series is then built only once
+    var utm = place.To(ProjectedSystem.Utm(Datum.Etrs89, zone), 12).Position;
+    var square = MgrsSquare.At(place, MgrsPrecision.HundredMetres);
+    var short8 = GeohashCell.At(place.Point, 8);
+    Console.WriteLine($"ETRS89: {north.ToDouble()} N, {east.ToDouble()} E");
+    Console.WriteLine($"UTM zone {zone.Number}: {utm.Easting.Value.EvaluateDouble():F2} m east, {utm.Northing.Value.EvaluateDouble():F2} m north");
+    Console.WriteLine($"MGRS: {square.Text}");
+    Console.WriteLine($"geohash: {short8.Text}");
+    var here = OnMap(north.ToDouble(), east.ToDouble());
+    return Animate(1, _ => [.. grid, Mass(here, 0.35, Ink.Orange)], title: "the zone border at 12 degrees east", framesPerSecond: 1);
+})
+```
+
+
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 440" class="plot-svg" role="img" aria-label="the zone border at 12 degrees east"><style>:root{--f:#ffffff;--g:#dde8e5;--a:#5b7478;--i:#10292e;--c:#0e3b43}svg{color:var(--i)}@media(prefers-color-scheme:dark){:root{--f:#0e333b;--g:#1c454e;--a:#9dbbbb;--i:#e9f1ef;--c:#f0a202;--s0:#6cb4f0;--s1:#fb923c;--s2:#4ade80;--s3:#c99bff;--s4:#fbbf24;--s5:#2dd4bf}[stroke='#0072B2']{stroke:#56b4e9}[stroke='#D55E00']{stroke:#ff8a3d}[stroke='#009E73']{stroke:#2fd3a5}}.plot-frame{fill:var(--f);stroke:var(--a)}.plot-grid{stroke:var(--g)}.plot-axis{stroke:var(--a);stroke-width:2}.plot-tick,.plot-legend,.plot-title{display:none}.field-mark{stroke:var(--a);stroke-width:2;fill:none}.graph-edge{stroke:var(--a);stroke-width:2;fill:none}.graph-head{fill:var(--a)}.graph-edge.hi{stroke:var(--c);stroke-width:5}.graph-head.hi{fill:var(--c)}.graph-node{fill:var(--f);stroke:var(--c);stroke-width:2}.spectro-dark{display:none}@media(prefers-color-scheme:dark){.spectro-light{display:none}.spectro-dark{display:inline}}.face{stroke:var(--f);stroke-width:.5}.graph-label{fill:var(--i);font:600 18px system-ui}.graph-weight{fill:var(--i);font:16px system-ui}svg[preserveAspectRatio=none] :is(path,line){vector-effect:non-scaling-stroke}svg[preserveAspectRatio=none] path[stroke-width='2']{stroke-width:2.6px}</style><path d="M 187.28 416.43 L 452.72 416.43" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" opacity="0.35"/><path d="M 187.28 322.89 L 452.72 322.89" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" opacity="0.35"/><path d="M 187.28 229.35 L 452.72 229.35" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" opacity="0.35"/><path d="M 187.28 135.82 L 452.72 135.82" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" opacity="0.35"/><path d="M 187.28 42.28 L 452.72 42.28" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" opacity="0.35"/><path d="M 187.28 416.43 L 187.28 42.28" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" opacity="0.35"/><path d="M 275.76 416.43 L 275.76 42.28" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" opacity="0.35"/><path d="M 452.72 416.43 L 452.72 42.28" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" opacity="0.35"/><path d="M 364.24 416.43 L 364.24 42.28" fill="none" stroke="var(--s0,#1f6fb2)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><text x="275.76" y="23.57" class="scene-note" fill="var(--s0,#1f6fb2)" text-anchor="middle" font-size="16">UTM 32</text><text x="408.48" y="23.57" class="scene-note" fill="var(--s0,#1f6fb2)" text-anchor="middle" font-size="16">UTM 33</text><circle cx="352.44" cy="364.98" r="14.75" fill="var(--s1,#c2410c)"/></svg>
+
+## The old German grid
+Gauss-Krueger numbers rest on an older model of the Earth: the same latitude and longitude read in it name a spot more than a hundred metres away.
+level: further
+kinds: interactive plot
+tags: Gauss-Krueger, DHDN, datum shift, Helmert
+library: Earth.GeographicSystem, Earth.ProjectedSystem, Earth.ProjectedPosition, Earth.GeographicPosition, Earth.Datum, Earth.HelmertShift, Core.NumberSystems.Rational
+expect: panel "latitude, longitude"
+
+```csharp
+var latitude = Knob("latitude", 47.5, 54.5, 48.1, unit: "deg", step: 0.1);
+var longitude = Knob("longitude", 6.5, 14.5, 11.6, unit: "deg", step: 0.1);
+
+Live([latitude, longitude], v =>
+{
+    var north = new Rational((int)Math.Round(10 * v.Shown(latitude)), 10);
+    var east = new Rational((int)Math.Round(10 * v.Shown(longitude)), 10);
+    var place = GeographicSystem.Etrs89.At(north.Degrees(), east.Degrees());
+    var strip = (int)Math.Round(east.ToDouble() / 3);     // the strips are 3 degrees wide
+    var old = place.To(ProjectedSystem.GaussKrueger(strip), 2, HelmertShift.DhdnToEtrs89).Position;
+    var other = new GeographicSystem(Datum.Dhdn).At(place.Point).To(GeographicSystem.Etrs89, HelmertShift.DhdnToEtrs89).Position;
+    var apart = place.DistanceTo(other, 4).Value.EvaluateDouble();
+    Console.WriteLine($"Gauss-Krueger {strip}: {old.Easting.Value.EvaluateDouble():F2} m east, {old.Northing.Value.EvaluateDouble():F2} m north");
+    Console.WriteLine($"old datum, same numbers: {apart:F0} m away");
+
+    // the step between the two spots, in metres
+    var up = 111200 * (other.Point.Latitude.Evaluate().ToDouble() * 180 / Math.PI - north.ToDouble());
+    var right = 111200 * Math.Cos(north.ToDouble() * Math.PI / 180) * (other.Point.Longitude.Evaluate().ToDouble() * 180 / Math.PI - east.ToDouble());
+    SceneShape[] shapes =
+    [
+        Path([(-160, 0), (160, 0)], pale: true), Path([(0, -160), (0, 160)], pale: true), Note((0, 170), "north, metres"),
+        Arrow((0, 0), (right, up), Ink.Orange), Note((0, 20), "ETRS89"), Note((right, up - 20), "DHDN", Ink.Orange),
+    ];
+    return Animate(1, _ => shapes, title: "where the old datum puts the same numbers", framesPerSecond: 1);
+})
+```
+
+
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 440" class="plot-svg" role="img" aria-label="where the old datum puts the same numbers"><style>:root{--f:#ffffff;--g:#dde8e5;--a:#5b7478;--i:#10292e;--c:#0e3b43}svg{color:var(--i)}@media(prefers-color-scheme:dark){:root{--f:#0e333b;--g:#1c454e;--a:#9dbbbb;--i:#e9f1ef;--c:#f0a202;--s0:#6cb4f0;--s1:#fb923c;--s2:#4ade80;--s3:#c99bff;--s4:#fbbf24;--s5:#2dd4bf}[stroke='#0072B2']{stroke:#56b4e9}[stroke='#D55E00']{stroke:#ff8a3d}[stroke='#009E73']{stroke:#2fd3a5}}.plot-frame{fill:var(--f);stroke:var(--a)}.plot-grid{stroke:var(--g)}.plot-axis{stroke:var(--a);stroke-width:2}.plot-tick,.plot-legend,.plot-title{display:none}.field-mark{stroke:var(--a);stroke-width:2;fill:none}.graph-edge{stroke:var(--a);stroke-width:2;fill:none}.graph-head{fill:var(--a)}.graph-edge.hi{stroke:var(--c);stroke-width:5}.graph-head.hi{fill:var(--c)}.graph-node{fill:var(--f);stroke:var(--c);stroke-width:2}.spectro-dark{display:none}@media(prefers-color-scheme:dark){.spectro-light{display:none}.spectro-dark{display:inline}}.face{stroke:var(--f);stroke-width:.5}.graph-label{fill:var(--i);font:600 18px system-ui}.graph-weight{fill:var(--i);font:16px system-ui}svg[preserveAspectRatio=none] :is(path,line){vector-effect:non-scaling-stroke}svg[preserveAspectRatio=none] path[stroke-width='2']{stroke-width:2.6px}</style><path d="M 129.52 225.95 L 510.48 225.95" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" opacity="0.35"/><path d="M 320 416.43 L 320 35.48" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" opacity="0.35"/><text x="320" y="23.57" class="scene-note" fill="currentColor" text-anchor="middle" font-size="16">north, metres</text><path d="M 320 225.95 L 196.94 347.08 M 200.31 337.67 L 196.94 347.08 L 206.41 343.87" fill="none" stroke="var(--s1,#c2410c)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><text x="320" y="202.14" class="scene-note" fill="currentColor" text-anchor="middle" font-size="16">ETRS89</text><text x="196.94" y="370.89" class="scene-note" fill="var(--s1,#c2410c)" text-anchor="middle" font-size="16">DHDN</text></svg>
