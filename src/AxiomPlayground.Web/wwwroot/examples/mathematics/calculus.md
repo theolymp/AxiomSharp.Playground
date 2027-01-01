@@ -195,7 +195,7 @@ sin(ax)/sin(bx) near 0 is the ratio of the frequencies, as long as the lower wav
 level: further
 tags: limit, letters, sine
 library: Core.Expressions.Expression, Calculus.Limits, Calculus.ParameterCases-1
-expect: console "(a / b) for b ≠ 0"
+expect: console "a / b for b ≠ 0"
 
 ```csharp
 var (a, b) = (Expression.Variable("a"), Expression.Variable("b"));

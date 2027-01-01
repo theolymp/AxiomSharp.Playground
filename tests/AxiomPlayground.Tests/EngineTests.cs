@@ -653,7 +653,7 @@ public class RecentFeatureGalleryTests
         Xunit.Assert.True(cell.Errors.Count == 0, string.Join("; ", cell.Errors));
         Xunit.Assert.Equal(@"F\left(\arcsin x, k\right)", cell.Latex);
         // the lemniscate integral through the imaginary-modulus transformation
-        Xunit.Assert.Contains("1/sqrt(1 - x^4): ((1 / (2^(1/2))) * Ellip", cell.Console);
+        Xunit.Assert.Contains("1/sqrt(1 - x^4): 1 / sqrt(2) * Ellip", cell.Console);
         Xunit.Assert.DoesNotContain("\\", cell.Console);   // plain text, no LaTeX in the console line
     }
 
@@ -663,7 +663,7 @@ public class RecentFeatureGalleryTests
         var cell = Run("Fourier transform with a double pole");
         Xunit.Assert.True(cell.Errors.Count == 0, string.Join("; ", cell.Errors));
         // (pi/2)(1 + |w|) e^(-|w|), printed expanded
-        Xunit.Assert.Contains("1/t^2: (-(pi * abs(w)))", cell.Console);   // 1/t^2 has the finite part -pi |w|, as plain text
+        Xunit.Assert.Contains("1/t^2: -pi * abs(w)", cell.Console);   // 1/t^2 has the finite part -pi |w|, as plain text
         Xunit.Assert.Equal(@"\frac{1}{2} \cdot \pi \cdot e^{-\left|w\right|} + \frac{1}{2} \cdot \pi \cdot \left|w\right| \cdot e^{-\left|w\right|}", cell.Latex);
     }
 }
@@ -841,7 +841,7 @@ public class LogicControlSampleTests
         Xunit.Assert.Contains("row (2/3, 1/3), column (1/3, 2/3): payoffs 2/3 and 2/3", games.Console);
         Xunit.Assert.Contains("path: 0 0 1 1", Run("Hidden states").Console);
         // log2(5/4)
-        Xunit.Assert.Equal("(ln(5/4) / ln(2))", Run("Capacity of a noisy channel").Text);
+        Xunit.Assert.Equal("ln(5/4) / ln(2)", Run("Capacity of a noisy channel").Text);
     }
 
     private static double Number(AxiomPlayground.Engine.CellResult cell) =>

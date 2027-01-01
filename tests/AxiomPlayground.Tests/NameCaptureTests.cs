@@ -16,9 +16,9 @@ public class NameCaptureTests
     [Theory]
     // one variable, a tuple, a tuple on the left and on the right, a nested one
     [InlineData("var x = Var.New(); x", "x")]
-    [InlineData("var (r, theta) = (Var.New(), Var.New()); r + theta", "(r + theta)")]
-    [InlineData("(var p, var q) = (Var.New(), Var.New()); p + q", "(p + q)")]
-    [InlineData("var (a, (b, c)) = (Var.New(), (Var.New(), Var.New())); a + b + c", "((a + b) + c)")]
+    [InlineData("var (r, theta) = (Var.New(), Var.New()); r + theta", "r + theta")]
+    [InlineData("(var p, var q) = (Var.New(), Var.New()); p + q", "p + q")]
+    [InlineData("var (a, (b, c)) = (Var.New(), (Var.New(), Var.New())); a + b + c", "a + b + c")]
     [InlineData("VariableExpression u; u = Var.New(); u", "u")]
     // a domain next to the name, by position and by name
     [InlineData("var n = Var.New(Domain.PositiveReals); n", "n")]
@@ -46,7 +46,7 @@ public class NameCaptureTests
     {
         var first = Run("var (s, w) = (Var.New(), Var.New()); var f = s * s + w;");
         var second = Run("f.Differentiate(s).Simplify()", first);
-        Assert.Equal("(2 * s)", second.Text);
+        Assert.Equal("2 * s", second.Text);
         Assert.Equal(["f", "s", "w"], first.Symbols.Select(x => x.Name).Order());
         Assert.DoesNotContain(first.Symbols, x => x.Text.Contains('#'));
     }

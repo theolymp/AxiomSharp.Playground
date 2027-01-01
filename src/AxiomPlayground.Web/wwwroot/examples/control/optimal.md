@@ -38,7 +38,7 @@ The steady-state gain for a position measurement of a double integrator: (sqrt 2
 level: advanced
 tags: kalman filter, estimation, noise
 library: Control.StateSpace, LinearAlgebra.Matrix, Control.KalmanFilter
-expect: text "[(2^(1/2)), 1]"
+expect: text "[sqrt(2), 1]"
 
 ```csharp
 var plant = new StateSpace(Matrix.Parse("[[0,1],[0,0]]"), Matrix.Parse("[[0],[1]]"), Matrix.Parse("[[1,0]]"));

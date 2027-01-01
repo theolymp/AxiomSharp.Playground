@@ -403,7 +403,7 @@ sin(ax)/sin(bx) near 0 is the ratio of the frequencies, as long as the lower wav
 level: further
 tags: limit, letters, sine
 library: Core.Expressions.Expression, Calculus.Limits, Calculus.ParameterCases-1
-expect: console "(a / b) for b ≠ 0"
+expect: console "a / b for b ≠ 0"
 mode: nb
 ## Which exponential wins
 a^x against b^x for large x: three answers, each with its condition on a and b.
@@ -2075,7 +2075,7 @@ The steady-state gain for a position measurement of a double integrator: (sqrt 2
 level: advanced
 tags: kalman filter, estimation, noise
 library: Control.StateSpace, LinearAlgebra.Matrix, Control.KalmanFilter
-expect: text "[(2^(1/2)), 1]"
+expect: text "[sqrt(2), 1]"
 mode: nb
 @ control/design
 # Stability and design
