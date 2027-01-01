@@ -31,8 +31,8 @@ internal static class SignalPictures
             throw new PlainMessageException("The signal is too short for a spectrum.");
         foreach (var (_, spectrum) in spectra)
         {
-            RequireFinite(spectrum.Frequency);
-            RequireFinite(spectrum.Power);
+            RequireFinite(spectrum.Frequency.AsSpan());
+            RequireFinite(spectrum.Power.AsSpan());
         }
         double max = spectra.Max(s => s.Spectrum.Power.Max());
         if (!(max > 0)) max = 1; // silence: every bin lies at the floor
@@ -45,7 +45,7 @@ internal static class SignalPictures
         Curve Columnwise((string Label, PowerSpectrum Spectrum) s) => new(s.Label, x =>
         {
             var (f, p) = (s.Spectrum.Frequency, s.Spectrum.Power);
-            int first = Array.BinarySearch(f, Math.Pow(10, x - half));
+            int first = f.AsSpan().BinarySearch(Math.Pow(10, x - half));
             if (first < 0) first = ~first;
             double end = Math.Pow(10, x + half), best = -1;
             for (int i = first; i < f.Length && f[i] <= end; i++) best = Math.Max(best, p[i]);

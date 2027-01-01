@@ -29,8 +29,8 @@ internal static class Plots
         }
 
         double span = data.PhaseDegrees.Max() - data.PhaseDegrees.Min();
-        var svg = Panel("magnitude (dB) over ω (rad/s)", data.MagnitudeDb, null)
-            + Panel("phase (degrees) over ω (rad/s)", data.PhaseDegrees, span > 360 ? 90 : span > 135 ? 45 : 15);
+        var svg = Panel("magnitude (dB) over ω (rad/s)", [.. data.MagnitudeDb], null)
+            + Panel("phase (degrees) over ω (rad/s)", [.. data.PhaseDegrees], span > 360 ? 90 : span > 135 ? 45 : 15);
 
         // wider than the drawing, so that zooming out keeps the right branch of the phase
         var wide = g.Bode(Math.Pow(10, a - 2), Math.Pow(10, b + 2), 1601);

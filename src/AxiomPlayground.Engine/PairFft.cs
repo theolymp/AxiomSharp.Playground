@@ -99,6 +99,6 @@ internal sealed class PairFft
             sum[k] /= count * sampleRate * energy;
             if (k > 0 && k < segmentLength / 2) sum[k] *= 2;
         }
-        return new PowerSpectrum([.. Enumerable.Range(0, bins).Select(k => k * sampleRate / segmentLength)], sum);
+        return new PowerSpectrum([.. Enumerable.Range(0, bins).Select(k => k * sampleRate / segmentLength)], [.. sum]);
     }
 }

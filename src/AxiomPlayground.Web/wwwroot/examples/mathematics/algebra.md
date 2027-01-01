@@ -493,3 +493,30 @@ Live([level, waves], v =>
     return Animate(1, _ => [.. shapes], title: $"sin({n}x) = {height}", framesPerSecond: 1);
 })
 ```
+
+## When is the harbour deep enough
+The water level rises and falls every twelve hours; the inequality has one answer that repeats for ever, and a window cuts it down.
+level: further
+kinds: interactive plot
+tags: periodic inequality, tide, sine, intervals
+library: Core.Solving.PeriodicIntervalSet, Core.Solving.RealInterval, Core.Expressions.Expression, Core.Expressions.Fn, Core.Expressions.Var, Core.NumberSystems.Rational
+expect: panel "depth needed, hours shown"
+
+```csharp
+var depth = Knob("depth needed", 3.5, 6.5, 6, unit: "m", step: 0.5);
+var shown = Knob("hours shown", 12, 48, 24, unit: "h", step: 6);
+var x = Var.New();
+
+Live([depth, shown], v =>
+{
+    var needed = v.Exact(depth);                 // metres
+    var end = v.Whole(shown);                    // hours
+    var level = 5 + 2 * Fn.Sin(Expression.Pi * x / 6);
+    var open = (level >= needed).Solve(x);
+    Console.WriteLine($"open: {open}");
+    var windows = open.Periodic!.Intersect(RealInterval.Closed(0, end));
+    Console.WriteLine($"in the first {end} hours: {windows}");
+    var water = Numeric(level, x);
+    return LinePlot("water level in metres over the hours", 0, end, ("water", water), ("needed", _ => needed.ToDouble()));
+})
+```

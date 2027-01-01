@@ -290,6 +290,14 @@ tags: trigonometric equation, solution families, periodic, sine
 library: Core.Expressions.Expression, Core.Expressions.Fn, Core.Expressions.Var, Core.NumberSystems.Rational
 expect: panel "level, waves"
 mode: nb
+## When is the harbour deep enough
+The water level rises and falls every twelve hours; the inequality has one answer that repeats for ever, and a window cuts it down.
+level: further
+kinds: interactive plot
+tags: periodic inequality, tide, sine, intervals
+library: Core.Solving.PeriodicIntervalSet, Core.Solving.RealInterval, Core.Expressions.Expression, Core.Expressions.Fn, Core.Expressions.Var, Core.NumberSystems.Rational
+expect: panel "depth needed, hours shown"
+mode: nb
 @ mathematics/calculus
 # Calculus
 Derivatives, integrals, limits, series and sums, with worked steps.
@@ -3297,6 +3305,46 @@ tags: counting sort, distribution sort, integers
 library: Algorithms.DistributionSort
 expect: text "[18, 21, 21, 34, 34, 34, 65]"
 mode: nb
+@ biology/enzymes
+# Enzymes
+How fast an enzyme works, what slows it down and where the formulas come from.
+## An inhibitor slows an enzyme
+A competitive inhibitor is overcome by more substrate; an uncompetitive one lowers the top speed as well.
+level: first
+kinds: interactive plot
+tags: Michaelis-Menten, inhibition, competitive, uncompetitive, kinetics
+library: Biology.MichaelisMentenLaw, Core.Expressions.Var, Units.Quantities.Si-1, Biology.ReactionVelocity, Units.Quantities.Concentration
+expect: panel "inhibitor, type, binding constant"
+mode: nb
+## Derive a rate law
+Write down the steps of a mechanism; the King-Altman method turns them into the formula for the speed.
+level: advanced
+tags: enzyme, King-Altman, steady state, mechanism
+library: Biology.EnzymeMechanism, Biology.EnzymeState, Biology.EnzymeStep, Biology.Ligand, Biology.Rates, Core.Expressions.Var, Units.Quantities.Si-1, Units.Quantities.Concentration
+expect: math "1000 s + 150"
+mode: nb
+@ biology/epidemics
+# Epidemics
+Compartment models of an outbreak: how high the wave gets and how many it reaches.
+## An epidemic from start to end
+Contacts, duration and the share that starts decide the wave; its peak and the share ever infected follow exactly, without simulating.
+level: first
+kinds: interactive plot
+tags: SIR, epidemic, peak, final size, herd immunity, reproduction number
+library: Biology.Epidemic, Biology.SirModel, Biology.Rates, Biology.ReproductionNumber, Biology.EpidemicPeak, Biology.FinalSize, Core.NumberSystems.Rational, Biology.Compartment
+expect: panel "contacts per day, infectious for, infected at the start"
+mode: nb
+@ biology/evolution
+# Family trees
+Which species are close, rebuilt from how much they differ.
+## A family tree from distances
+The two closest groups join first, and the branch points are as high as half their distance; made-up numbers.
+level: first
+kinds: interactive plot
+tags: UPGMA, phylogeny, tree, Newick, distance
+library: Biology.DistanceMatrix, Biology.Taxon, Biology.DescentTree, Biology.DescentEdge, Core.NumberSystems.Rational
+expect: panel "human to chimp, to gorilla, to orang"
+mode: nb
 @ biology/genetics
 # Genes and sequences
 Crosses, chance in small populations and comparing sequences of letters.
@@ -3340,6 +3388,17 @@ tags: DNA, RNA, protein, mutation, genetic code
 library: Biology.Dna, Biology.Rna, Biology.Protein, Biology.DnaBase, Biology.GeneticCode
 expect: panel "position, new base"
 mode: nb
+@ biology/populations
+# Populations
+Species that feed on each other and the quantities their equations keep.
+## Predators and prey go round
+Both populations rise and fall for ever on a closed loop, because a quantity of the equations never changes.
+level: further
+kinds: interactive plot
+tags: Lotka-Volterra, predator, prey, phase portrait, invariant
+library: Biology.PredatorPrey, Dynamics.DynamicalSystem, Dynamics.CompiledFlow-1, Dynamics.Trajectory-1, Core.Expressions.Var
+expect: panel "prey at the start, predators at the start, prey growth"
+mode: nb
 @ earth/geodesy
 # Ways and maps
 Shortest ways on a sphere, courses that never turn and what a flat map does to sizes.
@@ -3358,6 +3417,14 @@ kinds: interactive plot
 tags: map projection, distortion, Mercator, equal area, circle
 library: Earth.Ellipsoid, Earth.GeodeticPoint, Earth.MercatorProjection, Earth.SinusoidalProjection, Earth.MapProjection, Earth.MapDistortion, Core.NumberSystems.Rational
 expect: panel "projection, latitude, longitude"
+mode: nb
+## An aircraft sinks below the horizon
+A station looks at an aircraft flying away at constant height: the elevation falls and turns negative although the aircraft never descends.
+level: further
+kinds: interactive plot
+tags: azimuth, elevation, local frame, horizon, antenna
+library: Earth.LocalFrame, Earth.GeographicSystem, Earth.GeographicPosition, Core.NumberSystems.Rational
+expect: panel "flight height, direction"
 mode: nb
 @ earth/climate
 # Climate and waves

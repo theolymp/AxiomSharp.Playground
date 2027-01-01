@@ -23,7 +23,7 @@ public class PairFftTests
         var x = Signal(length);
         var expected = SpectralEstimation.Welch(x, 8192, 0.5, 22050, WindowType.Hann);
         var actual = PairFft.Welch(x, 8192, 22050);
-        Assert.Equal(expected.Frequency, actual.Frequency);
+        Assert.Equal<IEnumerable<double>>(expected.Frequency, actual.Frequency);     // element by element
         double floor = 1e-9 * expected.Power.Max();
         for (int k = 0; k < expected.Power.Length; k++)
             Assert.InRange(Math.Abs(actual.Power[k] - expected.Power[k]), 0, 1e-9 * Math.Max(expected.Power[k], floor));

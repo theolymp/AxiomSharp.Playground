@@ -29,10 +29,8 @@ Live([latitude, apart], v =>
     var shortest = earth.GreatCircle(from, to);
     var straight = earth.Rhumb(from, to, 6);
     double near = shortest.Distance.Evaluate().ToDouble() / 1000, far = straight.Distance.Evaluate().ToDouble() / 1000;
-    // the points of the short way: set out on the initial bearing and stop after each twenty-fourth of the length
-    var heading = (decimal)Math.Round(shortest.InitialBearing.Evaluate().ToDouble() * 180 / Math.PI, 6);
-    var way = Enumerable.Range(0, 25)
-        .Select(i => earth.Destination(from, heading.Degrees(), ((decimal)Math.Round(near * i / 24, 3)).Kilometers(), 6).Point).ToArray();
+    // the points of the short way, each twenty-fourth of it; the route is solved once
+    var way = Enumerable.Range(0, 25).Select(i => shortest.Waypoint(new Rational(i, 24), digits: 6)).ToArray();
     var top = way[12].Latitude.Evaluate().ToDouble() * 180 / Math.PI;
     Console.WriteLine($"great circle: {near:F0} km, up to {top:F1} degrees north");
     Console.WriteLine($"constant heading due east: {far:F0} km, {far - near:F0} km more");
@@ -107,5 +105,38 @@ Live([projection, latitude, longitude], v =>
     var shapes = new List<SceneShape>(background);
     shapes.Add(Disc(map, here, Ink.Orange));
     return Animate(1, _ => [.. shapes], title: "circles of 1200 km radius", framesPerSecond: 1);
+})
+```
+
+## An aircraft sinks below the horizon
+A station looks at an aircraft flying away at constant height: the elevation falls and turns negative although the aircraft never descends.
+level: further
+kinds: interactive plot
+tags: azimuth, elevation, local frame, horizon, antenna
+library: Earth.LocalFrame, Earth.GeographicSystem, Earth.GeographicPosition, Core.NumberSystems.Rational
+expect: panel "flight height, direction"
+
+```csharp
+var height = Knob("flight height", 1, 12, 10, unit: "km", step: 1);
+var direction = Choice("direction", "north", "east");
+var station = new LocalFrame(GeographicSystem.Wgs84.At(48.Degrees(), 11.Degrees(), 500.Meters()));
+
+Live([height, direction], v =>
+{
+    var metres = v.Whole(height) * 1000;
+    var northwards = v.Option(direction) == "north";
+    var looks = Enumerable.Range(1, 24).Select(i =>
+    {
+        var step = new Rational(i, 5);                       // degrees away from the station
+        var aircraft = GeographicSystem.Wgs84.At((48 + (northwards ? step : 0)).Degrees(), (11 + (northwards ? 0 : step)).Degrees(), metres.Meters());
+        var look = station.LookAt(aircraft, 3);
+        return (Km: look.Range.Value.EvaluateDouble() / 1000, Elevation: look.Elevation.Value.EvaluateDouble() * 180 / Math.PI,
+            Azimuth: look.Azimuth.Value.EvaluateDouble() * 180 / Math.PI);
+    }).ToArray();
+    var last = looks.Last(l => l.Elevation > 0);
+    Console.WriteLine($"last seen above the horizon at {last.Km:F0} km, towards {last.Azimuth:F1} degrees");
+    Console.WriteLine($"at {looks[^1].Km:F0} km the elevation is {looks[^1].Elevation:F1} degrees");
+    return ScatterPlot("elevation in degrees over the distance in km", ("aircraft", looks.Select(l => (l.Km, l.Elevation)).ToArray()),
+        ("horizon", looks.Select(l => (l.Km, 0.0)).ToArray()));
 })
 ```
