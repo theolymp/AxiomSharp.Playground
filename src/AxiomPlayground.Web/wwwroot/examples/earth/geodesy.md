@@ -80,6 +80,17 @@ ScenePoint OnMap(MapProjection map, GeodeticPoint place)
 SceneShape Disc(MapProjection map, GeodeticPoint centre, Ink ink)
     => Path([.. Enumerable.Range(0, 17).Select(i => OnMap(map, earth.Destination(centre, (22.5m * i).Degrees(), 1200.Kilometers(), 6).Point))], ink);
 
+var backgrounds = new Dictionary<string, SceneShape[]>();
+SceneShape[] Background(MapProjection map) =>
+[
+    .. new[] { -150, -75, 0, 75, 150 }
+        .Select(meridian => Path([.. Enumerable.Range(0, 11).Select(i => OnMap(map, new((15 * i - 75).Degrees(), meridian.Degrees())))], pale: true)),
+    .. new[] { -60, -30, 0, 30, 60 }
+        .Select(north => Path([.. Enumerable.Range(0, 13).Select(i => OnMap(map, new(north.Degrees(), (30 * i - 180).Degrees())))], pale: true)),
+    .. new[] { (0, 0), (30, 0), (60, 0), (0, -110) }
+        .Select(at => Disc(map, new(at.Item1.Degrees(), at.Item2.Degrees()), Ink.Blue)),
+];
+
 Live([projection, latitude, longitude], v =>
 {
     var map = v.Option(projection) == "Mercator" ? mercator : equalArea;
@@ -89,13 +100,11 @@ Live([projection, latitude, longitude], v =>
     Console.WriteLine($"areas: times {change.ArealScale.ToDouble():F3}");
     Console.WriteLine($"largest and smallest scale: {change.MajorScale.ToDouble():F3} and {change.MinorScale.ToDouble():F3}");
 
-    var shapes = new List<SceneShape>();
-    foreach (var meridian in new[] { -150, -75, 0, 75, 150 })
-        shapes.Add(Path([.. Enumerable.Range(0, 11).Select(i => OnMap(map, new((15 * i - 75).Degrees(), meridian.Degrees())))], pale: true));
-    foreach (var north in new[] { -60, -30, 0, 30, 60 })
-        shapes.Add(Path([.. Enumerable.Range(0, 13).Select(i => OnMap(map, new(north.Degrees(), (30 * i - 180).Degrees())))], pale: true));
-    foreach (var (north, east) in new[] { (0, 0), (30, 0), (60, 0), (0, -110) })
-        shapes.Add(Disc(map, new(north.Degrees(), east.Degrees()), Ink.Blue));
+    // the grid and the blue circles depend on the projection alone: draw them once for each
+    var name = v.Option(projection);
+    if (!backgrounds.TryGetValue(name, out var background))
+        backgrounds[name] = background = Background(map);
+    var shapes = new List<SceneShape>(background);
     shapes.Add(Disc(map, here, Ink.Orange));
     return Animate(1, _ => [.. shapes], title: "circles of 1200 km radius", framesPerSecond: 1);
 })

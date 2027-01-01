@@ -198,14 +198,14 @@ expect: panel "grammar, word"
 ```csharp
 var grammar = Choice("grammar", "precedence", "ambiguous");
 var word = Choice("word", "x+x*x", "x*x+x", "(x+x)*x", "x+x+x+x", "x*(x+x*x)");
-var (e, t, f) = (Nonterminal.New("E"), Nonterminal.New("T"), Nonterminal.New("F"));
+var (sum, term, factor) = (Nonterminal.New("E"), Nonterminal.New("T"), Nonterminal.New("F"));
 var layered = new GrammarBuilder<char>();
-layered[e] = [[e, '+', t], [t]];
-layered[t] = [[t, '*', f], [f]];
-layered[f] = [['(', e, ')'], ['x']];
+layered[sum] = [[sum, '+', term], [term]];
+layered[term] = [[term, '*', factor], [factor]];
+layered[factor] = [['(', sum, ')'], ['x']];
 var flat = new GrammarBuilder<char>();
-flat[e] = [[e, '+', e], [e, '*', e], ['(', e, ')'], ['x']];
-var (ordered, loose) = (layered.Build(e), flat.Build(e));
+flat[sum] = [[sum, '+', sum], [sum, '*', sum], ['(', sum, ')'], ['x']];
+var (ordered, loose) = (layered.Build(sum), flat.Build(sum));
 
 Live([grammar, word], v =>
 {
@@ -288,10 +288,10 @@ expect: panel "plus signs, times signs"
 ```csharp
 var plus = Knob("plus signs", 0, 4, 2, step: 1);
 var times = Knob("times signs", 0, 3, 1, step: 1);
-var e = Nonterminal.New("E");
+var sum = Nonterminal.New("E");
 var rules = new GrammarBuilder<char>();
-rules[e] = [[e, '+', e], [e, '*', e], ['1']];
-var grammar = rules.Build(e);
+rules[sum] = [[sum, '+', sum], [sum, '*', sum], ['1']];
+var grammar = rules.Build(sum);
 
 Live([plus, times], v =>
 {
