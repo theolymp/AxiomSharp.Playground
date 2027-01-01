@@ -13,8 +13,8 @@ expect: panel "thickness"
 var thickness = Knob("thickness", 100, 800, 300, unit: "nm", step: 10);
 Live(thickness, v =>
 {
-    var film = new ThinFilm(1, [FilmLayer.OfThickness((Rational)4 / 3, v.Whole(thickness))], 1);
-    double Reflected(int nm) => film.AtWavelength(nm).Reflectance(6).ToDouble();
+    var film = new ThinFilm(1, [FilmLayer.OfThickness(4.Over(3), v.Quantity(thickness))], 1);
+    double Reflected(int nm) => film.AtWavelength(nm.Nanometers()).Reflectance(6).ToDouble();
     // one wavelength each stands for red, green and blue: an approximation of what the eye sees
     var (r, g, b) = (Reflected(610), Reflected(550), Reflected(465));
     var top = Math.Max(r, Math.Max(g, b));
@@ -113,7 +113,7 @@ var slits = Knob("slits", 1, 8, 2, step: 1);
 Live(slits, v =>
 {
     // lengths in micrometres: slit width 2, slit distance 10, wavelength 0.55
-    var pattern = Numeric(Diffraction.Slits((int)v[slits], 2, 10, (Rational)11 / 20, x), x);
+    var pattern = Numeric(Diffraction.Slits((int)v[slits], 2.Micrometers(), 10.Micrometers(), 550.Nanometers(), x), x);
     return LinePlot("intensity over the angle (degrees)", -12, 12,
         ("intensity", d => pattern(d == 0 ? 1e-9 : d * Math.PI / 180)));
 })
@@ -134,7 +134,7 @@ Live(lines, v =>
     var grating = Grating.FromLinesPerMillimetre(v.Exact(lines));
     (string Name, (double X, double Y)[] Points) Colour(string name, int nm, double height)
     {
-        var wavelength = (Rational)nm / 1_000_000_000;
+        var wavelength = nm.Nanometers();
         var points = grating.Orders(wavelength)
             .Select(m => (Math.Asin(grating.Sine(m, wavelength).Evaluate().ToDouble()) * 180 / Math.PI, height)).ToArray();
         Console.WriteLine($"{name}: {points.Length} orders");
@@ -172,8 +172,8 @@ library: Optics.Diffraction, Core.NumberSystems.Rational
 expect: console "1.38 arc seconds"
 
 ```csharp
-var aperture = (Rational)1 / 10;               // a lens of 10 cm
-var green = (Rational)550 / 1_000_000_000;     // 550 nm
+var aperture = 10.Centimeters();   // the lens
+var green = 550.Nanometers();
 var limit = Diffraction.FirstDarkRingSine(aperture, green, 12).ToDouble() * 180 / Math.PI * 3600;
 Console.WriteLine($"smallest separation that can be told apart: {limit:F2} arc seconds");
 var airy = Numeric(Diffraction.CircularAperture(aperture, green, x), x);
@@ -200,7 +200,7 @@ var second = Knob("eyepiece", 50, 200, 150, unit: "mm", step: 50);
 Live([first, second], v =>
 {
     var (f1, f2) = (v.Whole(first), v.Whole(second));
-    var telescope = RayMatrix.ThinLens(f1).Then(RayMatrix.Free(f1 + f2)).Then(RayMatrix.ThinLens(f2));
+    var telescope = RayMatrix.ThinLens(f1.Millimeters()).Then(RayMatrix.Free((f1 + f2).Millimeters())).Then(RayMatrix.ThinLens(f2.Millimeters()));
     // C is the lens power of the whole system: zero means no focal length
     Console.WriteLine($"C = {telescope.C}, angles grow by {telescope.D}");
     var (a, b) = (v.Shown(first), v.Shown(second));
@@ -223,7 +223,7 @@ var length = Knob("mirror distance", 0.2, 5, 1, unit: "m", step: 0.2);
 var radius = Knob("mirror radius", 1, 3, 2, unit: "m", step: 0.5);
 Live([length, radius], v =>
 {
-    var cavity = new Resonator(v.Exact(length), v.Exact(radius), v.Exact(radius));
+    var cavity = new Resonator(v.Quantity(length), v.Quantity(radius), v.Quantity(radius));
     var stability = cavity.Stability();
     Console.WriteLine($"{stability}, g1 g2 = {(cavity.G1 * cavity.G2).Simplify()}");
     if (stability != ResonatorStability.Stable)

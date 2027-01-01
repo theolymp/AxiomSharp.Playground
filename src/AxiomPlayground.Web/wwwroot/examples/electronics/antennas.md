@@ -112,8 +112,8 @@ expect: panel "distance"
 var metres = Knob("distance", 1, 1000, 100, unit: "m", log: true, step: 1);
 Live(metres, v =>
 {
-    var link = new RadioLink(new Quantity(2_400_000_000, "Hz"), new Quantity(v.Exact(metres), "m"));
-    var received = link.ReceivedPower(new Quantity(new Rational(1, 10), "W")).In("nW");
+    var link = new RadioLink(2.4m.Gigahertz(), v.Quantity(metres));
+    var received = link.ReceivedPower(0.1m.Watts()).In("nW");
     Console.WriteLine($"{RadioLink.Decibels(link.PowerRatio()).ToDouble():F2} dB, {received.ToDouble():G4} nW arrive");
     var near = received.ToDouble() * v[metres] * v[metres];
     return LogPlot("received power (nW) over distance (m)", 1, 1000, ("power", m => near / (m * m)));
@@ -164,7 +164,7 @@ expect: math "\frac{3}{2}"
 
 ```csharp
 var tiny = Antenna.Hertzian(new Rational(1, 100));
-Console.WriteLine($"radiation resistance {tiny.RadiationResistance()}");
+Console.WriteLine($"radiation resistance {tiny.RadiationResistance().EvaluateDouble():F4} Ω");
 tiny.Directivity()
 ```
 

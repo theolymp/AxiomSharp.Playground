@@ -113,12 +113,12 @@ y'' - y = 0, y(0) = 0, y(1) = 1
 y'' + 2y' + 5y = 0, y(0) = 1, y'(0) = 1: transform, solve for Y, transform back.
 level: advanced
 tags: laplace transform
-library: Core.Expressions.Expression, Calculus.Transforms, Calculus.Transforms+Laplace
+library: Core.Expressions.Var, Calculus.Transforms, Calculus.Transforms+Laplace
 expect: math "t(2 t\right) + e^{-t} \cdot \sin\left(2 t\right)"
 
 ```csharp
 // transformed: (s^2 + 2s + 5) Y - s - 3 = 0
-var s = Expression.Variable("s");
+var s = Var.New();
 var Y = (s + 3) / (s * s + 2 * s + 5);
 var solution = Transforms.Laplace.InverseTransform(Y, s, t);
 Console.WriteLine($"y(0) = {solution.Evaluate(t.Is(0))}");
@@ -136,21 +136,21 @@ expect: math "\cdot \sin\left(3 x\right) - e^{-t} \cdot \sin x"
 var source = Sin(x) + Sin(3 * x);
 var u = BoundaryValueProblems.HeatEquation(0, x, t, 1, Pi,
     EndCondition.Dirichlet(0), EndCondition.Dirichlet(0), source);
-u.PartialSum
+u.PartialSum.Simplify()
 ```
 
 ## Poisson equation in a disk
 Value problem with source 4 in the unit disk and boundary values sin θ: u = r^2 - 1 + r sin θ.
 level: advanced
 tags: poisson equation, partial differential equation, disk
-library: Core.Expressions.Expression, Calculus.BoundaryValueProblems
-expect: math "ot \sin \theta = r^{2} + r \cdot \sin \theta - 1"
+library: Core.Expressions.Var, Calculus.BoundaryValueProblems
+expect: math "r^{2} + r \cdot \sin \theta - 1"
 
 ```csharp
-var r = Expression.Variable("r");
-var theta = Expression.Variable("θ");
-var u = BoundaryValueProblems.PoissonDisk(4, Sin(theta), theta, r, 1, terms: 3);
-u.PartialSum
+var r = Var.New();
+var θ = Var.New();
+var u = BoundaryValueProblems.PoissonDisk(4, Sin(θ), θ, r, 1, terms: 3);
+u.PartialSum.Simplify()
 ```
 
 ## Two species competing

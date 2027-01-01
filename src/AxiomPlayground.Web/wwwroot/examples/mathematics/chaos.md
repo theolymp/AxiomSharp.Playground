@@ -77,7 +77,7 @@ var x = Var.New();
 var y = Var.New();
 var z = Var.New();
 var rho = Var.New();
-var lorenz = new DynamicalSystem((x, 10 * (y - x)), (y, x * (rho - z) - y), (z, x * y - Expression.Constant(new Rational(8, 3)) * z));
+var lorenz = new DynamicalSystem((x, 10 * (y - x)), (y, x * (rho - z) - y), (z, x * y - 8.Over(3) * z));
 // one compiled flow per heating, kept for the next turn of a knob
 CompiledFlow<double> Heated(double heating) => lorenz.Compile<double>((rho, heating)).With(new IntegrationOptions<double> { RelativeTolerance = 1e-4 });
 var flows = new Dictionary<double, CompiledFlow<double>>();

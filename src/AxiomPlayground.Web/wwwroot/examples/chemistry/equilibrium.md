@@ -32,12 +32,12 @@ Live(strength, v =>
 The hydrogen ions as a formula in concentration and acid constant, without numbers.
 level: further
 tags: pH, weak acid, formula, letters
-library: Chemistry.AqueousSolution, Core.Expressions.Expression
+library: Chemistry.AqueousSolution, Core.Expressions.Var
 expect: math "\sqrt"
 
 ```csharp
-var c = Expression.Variable("c");
-var K = Expression.Variable("K");
+var c = Var.New();
+var K = Var.New();
 // water's own ions are left out: the ion product is 0
 // c is in mol/L; concentrations go in and come out in mol/m^3
 (AqueousSolution.Water(0).Acid(1000 * c, K).HydrogenIons().Value / 1000).Simplify()

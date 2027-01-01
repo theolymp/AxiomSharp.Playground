@@ -5,11 +5,11 @@ Poles, gains and controllers computed exactly.
 Transfer functions add and multiply like fractions.
 level: first
 tags: transfer function, poles, parallel
-library: Core.Expressions.Expression, Control.TransferFunction
+library: Core.Expressions.Var, Control.TransferFunction
 expect: console "poles of the sum: -2, -1"
 
 ```csharp
-var s = Expression.Variable("s");
+var s = Var.New();
 var (g, h) = (TransferFunction.From(1 / (s + 2)), TransferFunction.From(1 / (s + 1)));
 Console.WriteLine($"poles of the sum: {string.Join(", ", (g + h).Poles.Select(p => p.Exact))}");
 g + h
@@ -19,11 +19,11 @@ g + h
 The Routh table gives the whole range of gains, without trying values.
 level: further
 tags: routh, stability, gain range
-library: Core.Expressions.Expression, Control.Routh
+library: Core.Expressions.Var, Control.Routh
 expect: text "(0, 6)"
 
 ```csharp
-var (s, k) = (Expression.Variable("s"), Expression.Variable("k"));
+var (s, k) = (Var.New(), Var.New());
 Routh.StabilityRange(s * s * s + 3 * s * s + 2 * s + k, s, k)
 ```
 
@@ -32,14 +32,14 @@ The step answer starts to ring and at gain 6 no longer settles.
 level: further
 kinds: interactive plot
 tags: closed loop, gain, step response, slider
-library: Core.Expressions.Expression, Control.TransferFunction, Core.NumberSystems.Rational
+library: Core.Expressions.Var, Control.TransferFunction, Core.NumberSystems.Rational
 expect: panel "gain"
 
 ```csharp
 var gain = Knob("gain", 0.5, 7, 2, step: 0.5);
 Live(gain, v =>
 {
-    var s = Expression.Variable("s");
+    var s = Var.New();
     var loop = TransferFunction.From(v.Exact(gain) / (s * (s + 1) * (s + 2)));
     var closed = loop.Feedback();
     Console.WriteLine($"stable: {v[gain] < 6}");
@@ -52,11 +52,11 @@ Live(gain, v =>
 The gain margin says by which factor the gain may still grow.
 level: further
 tags: gain margin, phase, loop
-library: Core.Expressions.Expression, Control.TransferFunction
+library: Core.Expressions.Var, Control.TransferFunction
 expect: text "Exact = 6"
 
 ```csharp
-var s = Expression.Variable("s");
+var s = Var.New();
 var loop = TransferFunction.From(1 / (s * (s + 1) * (s + 2)));
 var margin = loop.GainMargin()!;
 margin
@@ -67,11 +67,11 @@ The branches meet on the real axis and leave it at a point with a square root.
 level: advanced
 kinds: interactive plot
 tags: root locus, breakaway, centroid
-library: Core.Expressions.Expression, Control.TransferFunction
+library: Core.Expressions.Var, Control.TransferFunction
 expect: panel "K"
 
 ```csharp
-var s = Expression.Variable("s");
+var s = Var.New();
 var info = TransferFunction.From(1 / (s * (s + 1) * (s + 2))).RootLocus();
 var gain = Knob("K", 0.05, 50, 1, log: true, step: 0.05);
 Live(gain, v =>

@@ -78,7 +78,7 @@ expect: console "hyperbolic plane: -2"
 
 ```csharp
 var sphere = RiemannianMetric.UnitSphere();
-Console.WriteLine($"hyperbolic plane: {RiemannianMetric.HyperbolicPlane().ScalarCurvature().Evaluate(new Dictionary<string, Rational> { ["x"] = 3, ["y"] = 2 })}");
+Console.WriteLine($"hyperbolic plane: {RiemannianMetric.HyperbolicPlane().ScalarCurvature().Evaluate(x.Is(3), y.Is(2))}");
 sphere.ScalarCurvature()
 ```
 

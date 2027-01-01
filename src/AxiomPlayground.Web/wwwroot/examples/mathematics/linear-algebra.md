@@ -111,11 +111,11 @@ Decompositions.Cholesky(a)
 A tridiagonal matrix with a parameter: the eigenvalues are a and a ± sqrt 2.
 level: advanced
 tags: matrix, eigenvalues, symbolic
-library: Core.Expressions.Expression, LinearAlgebra.Matrix, LinearAlgebra.Decompositions
+library: Core.Expressions.Expression, LinearAlgebra.Matrix, LinearAlgebra.Decompositions, Core.Expressions.Var
 expect: math "a \\ a - \sqrt{2} \\ a + \sqrt{2} \end{pmatrix}"
 
 ```csharp
-var a = Expression.Variable("a");
+var a = Var.New();
 var m = new Matrix(new Expression[,] { { a, 1, 0 }, { 1, a, 1 }, { 0, 1, a } });
 Decompositions.Eigenvalues(m).Eigenvalues
 ```
@@ -124,11 +124,11 @@ Decompositions.Eigenvalues(m).Eigenvalues
 A tridiagonal 4x4 with a parameter: the eigenvalues are a ± (1 ± sqrt 5)/2.
 level: advanced
 tags: matrix, eigenvalues, symbolic
-library: Core.Expressions.Expression, LinearAlgebra.Matrix, LinearAlgebra.Decompositions
+library: Core.Expressions.Expression, LinearAlgebra.Matrix, LinearAlgebra.Decompositions, Core.Expressions.Var
 expect: math "1}{2} \cdot \sqrt{5} + \frac{1}{2} \end{pmatrix}"
 
 ```csharp
-var a = Expression.Variable("a");
+var a = Var.New();
 var m = new Matrix(new Expression[,] { { a, 1, 0, 0 }, { 1, a, 1, 0 }, { 0, 1, a, 1 }, { 0, 0, 1, a } });
 Decompositions.Eigenvalues(m).Eigenvalues
 ```

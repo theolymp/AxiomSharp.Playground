@@ -63,11 +63,11 @@ Live([px, py], v =>
 The sides may be letters, and the results are formulas.
 level: further
 tags: rectangle, letters, formula
-library: Core.Expressions.Expression, Geometry.Rectangle, Geometry.Shapes.Point
+library: Core.Expressions.Var, Geometry.Rectangle, Geometry.Shapes.Point
 expect: console "perimeter"
 
 ```csharp
-var (a, b) = (Expression.Variable("a"), Expression.Variable("b"));
+var (a, b) = (Var.New(), Var.New());
 var rectangle = new Rectangle(AxiomSharp.Geometry.Shapes.Point.Create2D(0, 0), a, b);
 Console.WriteLine($"perimeter {rectangle.Perimeter}");
 rectangle.Area

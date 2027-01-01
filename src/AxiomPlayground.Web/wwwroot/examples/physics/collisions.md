@@ -150,7 +150,7 @@ var grip = Knob("friction", 0, 1, 0.2, step: 0.05);
 var turning = Knob("first spin", -40, 40, 20, unit: "rad/s", step: 5);
 Live([offset, grip, turning], v =>
 {
-    var radius = new Quantity(10, "cm");
+    var radius = 10.Centimeters();
     var first = ContactBody.Disc(1, radius, VectorQuantity.Of("m/s", 1, 0), v.Quantity(turning));
     var second = ContactBody.Disc(1, radius, VectorQuantity.Of("m/s", 0, 0));
     // the centre line at the touch, as an exact unit vector from the tangent of its half angle

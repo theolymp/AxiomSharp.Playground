@@ -127,13 +127,13 @@ Count them exactly, however long, and see by which factor they grow with every l
 level: further
 kinds: interactive plot
 tags: counting words, Fibonacci, generating function, growth rate
-library: Languages.AutomatonBuilder-1, Languages.FiniteAutomaton-1, Languages.State, Languages.WordGeneratingFunction, Core.Expressions.Expression
+library: Languages.AutomatonBuilder-1, Languages.FiniteAutomaton-1, Languages.State, Languages.WordGeneratingFunction, Core.Expressions.Var
 expect: panel "longest run, length"
 
 ```csharp
 var run = Knob("longest run", 1, 4, 1);
 var letters = Knob("length", 1, 300, 100);
-var x = Expression.Variable("x");
+var x = Var.New();
 Live([run, letters], v =>
 {
     int k = (int)v.Whole(run), n = (int)v.Whole(letters);

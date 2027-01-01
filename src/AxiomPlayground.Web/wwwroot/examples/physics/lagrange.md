@@ -9,9 +9,9 @@ library: Physics.Mechanics, Physics.PointMass, Physics.MechanicalSystem, Core.Ex
 expect: math "sin"
 
 ```csharp
-var g = Expression.Variable("g");
+var g = Var.New();
 // a and b are the angles of the rods; each point has its mass, its place
-var (a, b) = (Var.New("a"), Var.New("b"));
+var (a, b) = (Var.New(), Var.New());
 var pendulum = Mechanics.Particles([a, b],
     [new PointMass(1, Sin(a), -Cos(a)), new PointMass(1, Sin(a) + Sin(b), -Cos(a) - Cos(b))],
     -g * Cos(a) - g * (Cos(a) + Cos(b)));
@@ -58,8 +58,8 @@ library: Physics.Mechanics, Physics.NormalMode, Core.Expressions.Var, Core.Expre
 expect: console "squared frequency"
 
 ```csharp
-var (m, k) = (Expression.Variable("m"), Expression.Variable("k"));
-var (a, b) = (Var.New("a"), Var.New("b"));
+var (m, k) = (Var.New(), Var.New());
+var (a, b) = (Var.New(), Var.New());
 // three equal springs: wall, mass, mass, wall
 var chain = Mechanics.Lagrangian([a, b], v => m * (v[a] * v[a] + v[b] * v[b]) / 2
     - k * (a * a + (b - a) * (b - a) + b * b) / 2);
@@ -77,7 +77,7 @@ expect: panel "launch speed"
 
 ```csharp
 // r is the distance to the sun, phi the angle; speed 1 gives a circle, the square root of 2 escapes
-var (r, phi) = (Var.New("r"), Var.New("phi"));
+var (r, phi) = (Var.New(), Var.New());
 var kepler = Mechanics.Lagrangian([r, phi], v => (v[r] * v[r] + r * r * v[phi] * v[phi]) / 2 + 1 / r);
 foreach (var kept in kepler.ConservedQuantities())
     Console.WriteLine($"conserved: {kept.Value}");
@@ -105,7 +105,7 @@ var spin = Knob("spin squared", 0.25, 4, 2, step: 0.25);
 Live(spin, v =>
 {
     var w = v.Exact(spin);
-    var q = Var.New("q");
+    var q = Var.New();
     var hoop = Mechanics.Lagrangian(q, u => (u * u + w * Sin(q) * Sin(q)) / 2 + Cos(q));
     // a negative squared frequency means: a small push grows
     Console.WriteLine($"at the bottom: squared frequency {hoop.NormalModes((q, 0))[0].SquaredFrequency}");
@@ -128,7 +128,7 @@ var damping = Knob("damping", 0.1, 3, 0.2, step: 0.1);
 Live(damping, v =>
 {
     var c = v.Exact(damping);
-    var x = Var.New("x");
+    var x = Var.New();
     var oscillator = Mechanics.Lagrangian(x, u => (u * u - x * x) / 2).WithDissipation(u => c * u[x] * u[x] / 2);
     var motion = oscillator.FirstOrder().At(0, [1, 0]);
     Console.WriteLine($"acceleration: {oscillator.Solve()[x]}");
@@ -147,7 +147,7 @@ library: Physics.Mechanics, Physics.MechanicalSystem, Physics.MechanicalAccelera
 expect: panel "launch speed"
 
 ```csharp
-var (px, py) = (Var.New("x"), Var.New("y"));
+var (px, py) = (x, y);
 var rod = Mechanics.Lagrangian([px, py], v => (v[px] * v[px] + v[py] * v[py]) / 2 - 10 * py)
     .WithConstraint(px * px + py * py - 1);
 Console.WriteLine($"multiplier: {rod.Solve().Multipliers[0]}");
@@ -171,8 +171,8 @@ library: Physics.Mechanics, Physics.MechanicalSystem, Core.Expressions.Var
 expect: panel "height, upward speed, gravity"
 
 ```csharp
-var level = Var.New("y");
-var g = Var.New("g");
+var level = y;
+var g = Var.New();
 var fall = Mechanics.Lagrangian(level, v => v * v / 2 - g * level);
 Console.WriteLine($"acceleration: {fall.Solve()[level]}");
 var height = Knob("height", 1, 100, 20, unit: "m", step: 1);

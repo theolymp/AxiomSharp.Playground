@@ -36,8 +36,8 @@ var bottom = Knob("R2", 100, 10000, 2000, unit: "ohm", step: 100);
 Live([supply, top, bottom], v =>
 {
     Circuit.Nodes(out var vin, out var vout);
-    var r1 = Part.Resistor(v.Exact(top));
-    Circuit divider = [vin & Part.VoltageSource(v.Exact(supply)) & Ground, vin & r1 & vout & Part.Resistor(v.Exact(bottom)) & Ground];
+    var r1 = Part.Resistor(v.Quantity(top));
+    Circuit divider = [vin & Part.VoltageSource(v.Quantity(supply)) & Ground, vin & r1 & vout & Part.Resistor(v.Quantity(bottom)) & Ground];
     var dc = divider.SolveDc();
     Console.WriteLine($"output {dc.Voltage(vout)} V at {dc.Current(r1)} A");
     return LinePlot("output voltage over R2 (ohms)", 100, 10000, ("output", ohms => v[supply] * ohms / (ohms + v[top])), ("chosen", _ => v[supply] * v[bottom] / (v[top] + v[bottom])));
@@ -58,10 +58,10 @@ var right = Knob("R2", 1, 20, 3, unit: "ohm", step: 1);
 Live([left, right], v =>
 {
     Circuit.Nodes(out var vin);
-    var r1 = Part.Resistor(v.Exact(left));
-    var r2 = Part.Resistor(v.Exact(right));
+    var r1 = Part.Resistor(v.Quantity(left));
+    var r2 = Part.Resistor(v.Quantity(right));
     // | puts parts in parallel
-    Circuit both = [vin & Part.VoltageSource(12) & Ground, vin & (r1 | r2) & Ground];
+    Circuit both = [vin & Part.VoltageSource(12.Volts()) & Ground, vin & (r1 | r2) & Ground];
     var dc = both.SolveDc();
     Console.WriteLine($"through R1: {dc.Current(r1)} A, through R2: {dc.Current(r2)} A");
     Console.WriteLine($"together like one resistor of {v.Exact(left) * v.Exact(right) / (v.Exact(left) + v.Exact(right))} ohms");
@@ -84,7 +84,7 @@ var bottom = Knob("R2", 100, 5000, 2000, unit: "ohm", step: 100);
 Live([supply, top, bottom], v =>
 {
     Circuit.Nodes(out var vin, out var vout);
-    Circuit divider = [vin & Part.VoltageSource(v.Exact(supply)) & Ground, vin & Part.Resistor(v.Exact(top)) & vout & Part.Resistor(v.Exact(bottom)) & Ground];
+    Circuit divider = [vin & Part.VoltageSource(v.Quantity(supply)) & Ground, vin & Part.Resistor(v.Quantity(top)) & vout & Part.Resistor(v.Quantity(bottom)) & Ground];
     var source = divider.TheveninDc(vout, Ground);
     Console.WriteLine($"{source.Voltage} V behind {source.Impedance} ohms");
     double volts = v[supply] * v[bottom] / (v[top] + v[bottom]), inner = v[top] * v[bottom] / (v[top] + v[bottom]);
@@ -106,12 +106,12 @@ var across = Knob("R4", 100, 600, 150, unit: "ohm", step: 10);
 Live([third, across], v =>
 {
     Circuit.Nodes(out var top, out var a, out var b);
-    var meter = Part.Resistor(50);
+    var meter = Part.Resistor(50.Ohms());
     Circuit bridge =
     [
-        top & Part.VoltageSource(10) & Ground,
-        top & Part.Resistor(100) & a & Part.Resistor(200) & Ground,
-        top & Part.Resistor(v.Exact(third)) & b & Part.Resistor(v.Exact(across)) & Ground,
+        top & Part.VoltageSource(10.Volts()) & Ground,
+        top & Part.Resistor(100.Ohms()) & a & Part.Resistor(200.Ohms()) & Ground,
+        top & Part.Resistor(v.Quantity(third)) & b & Part.Resistor(v.Quantity(across)) & Ground,
         a & meter & b,
     ];
     Console.WriteLine($"current through the meter: {bridge.SolveDc().Current(meter)} A");
@@ -123,14 +123,14 @@ Live([third, across], v =>
 The transfer function and the input impedance of an RC low-pass with letters instead of values.
 level: first
 tags: low-pass, transfer function, letters, RC
-library: Core.Expressions.Expression, Circuits.Circuit, Circuits.CircuitNode, Circuits.Part, Control.ParametricTransferFunction
+library: Core.Expressions.Var, Circuits.Circuit, Circuits.CircuitNode, Circuits.Part, Control.ParametricTransferFunction
 expect: console "input impedance"
 
 ```csharp
-var (u, r, c) = (Expression.Variable("U"), Expression.Variable("R"), Expression.Variable("C"));
+var (U, R, C) = (Var.New(), Var.New(), Var.New());
 Circuit.Nodes(out var vin, out var vout);
-var supply = Part.VoltageSource(u);
-Circuit lowPass = [vin & supply & Ground, vin & Part.Resistor(r) & vout & Part.Capacitor(c) & Ground];
+var supply = Part.VoltageSource(U);
+Circuit lowPass = [vin & supply & Ground, vin & Part.Resistor(R) & vout & Part.Capacitor(C) & Ground];
 Console.WriteLine($"input impedance {lowPass.InputImpedance(supply)}");
 lowPass.ParametricTransferFunction(supply, vout)
 ```
@@ -149,8 +149,8 @@ var capacitance = Knob("C", 1, 1000, 100, unit: "nF", log: true, step: 1);
 Live([resistance, capacitance], v =>
 {
     Circuit.Nodes(out var vin, out var vout);
-    var supply = Part.VoltageSource(1);
-    Circuit lowPass = [vin & supply & Ground, vin & Part.Resistor(v.Exact(resistance)) & vout & Part.Capacitor(v.Exact(capacitance)) & Ground];
+    var supply = Part.VoltageSource(1.Volts());
+    Circuit lowPass = [vin & supply & Ground, vin & Part.Resistor(v.Quantity(resistance)) & vout & Part.Capacitor(v.Quantity(capacitance)) & Ground];
     var corner = 1 / (v.Exact(resistance) * v.Exact(capacitance));
     Console.WriteLine($"corner at {corner.ToDouble():F0} rad/s ({corner.ToDouble() / (2 * Math.PI):F0} Hz)");
     return BodePlot(lowPass.TransferFunction(supply, vout), 10, 1000000);
@@ -173,11 +173,11 @@ Live([resistor, capacitor, buffer], v =>
 {
     // one stage: series resistor, capacitor to ground
     Circuit.Nodes(out var i, out var o);
-    Circuit first = [i & Part.Resistor(1) & o & Part.Capacitor(1) & Ground];
-    Circuit second = [i & Part.Resistor(v.Exact(resistor)) & o & Part.Capacitor(v.Exact(capacitor)) & Ground];
+    Circuit first = [i & Part.Resistor(1.Ohms()) & o & Part.Capacitor(1.Farads()) & Ground];
+    Circuit second = [i & Part.Resistor(v.Quantity(resistor)) & o & Part.Capacitor(v.Quantity(capacitor)) & Ground];
 
     Circuit.Nodes(out var vin, out var vout);
-    var supply = Part.VoltageSource(1);
+    var supply = Part.VoltageSource(1.Volts());
     var s1 = Part.Block(first, i, o);
     var s2 = Part.Block(second, i, o);
     Circuit chain;
@@ -207,13 +207,13 @@ var second = Knob("C2", 0.25, 4, 1, unit: "F", step: 0.25);
 Live([first, second], v =>
 {
     Circuit.Nodes(out var vin, out var mid, out var vout);
-    var supply = Part.VoltageSource(1);
+    var supply = Part.VoltageSource(1.Volts());
     var op = Part.IdealOpAmp();
     Circuit sallenKey =
     [
         vin & supply & Ground,
-        vin & Part.Resistor(1) & mid & Part.Resistor(1) & op.Plus & Part.Capacitor(v.Exact(second)) & Ground,
-        mid & Part.Capacitor(v.Exact(first)) & vout,
+        vin & Part.Resistor(1.Ohms()) & mid & Part.Resistor(1.Ohms()) & op.Plus & Part.Capacitor(v.Quantity(second)) & Ground,
+        mid & Part.Capacitor(v.Quantity(first)) & vout,
         op.Minus & op.Out & vout,
     ];
     var h = sallenKey.TransferFunction(supply, vout);
@@ -240,7 +240,7 @@ Live([resistance, inductance, capacitance], v =>
 {
     var (r, l, c) = (v.Exact(resistance), v.Exact(inductance), v.Exact(capacitance));
     Circuit.Nodes(out var vin, out var vout);
-    var supply = Part.VoltageSource(1);
+    var supply = Part.VoltageSource(1.Volts());
     Circuit series = [vin & supply & Ground, vin & Part.Resistor(r) & Part.Inductor(l) & vout & Part.Capacitor(c) & Ground];
     Console.WriteLine($"resonance at {Expression.Sqrt(1 / (l * c)).Simplify()} rad/s, gain there {(Expression.Sqrt(l / c) / r).Simplify()}");
     return BodePlot(series.TransferFunction(supply, vout), 0.1, 10);
@@ -262,11 +262,11 @@ var frequency = Knob("frequency", 0.25, 3, 1, unit: "rad/s", step: 0.25);
 Live([resistance, reactance, frequency], v =>
 {
     Circuit.Nodes(out var vin, out var a);
-    var supply = Part.VoltageSource(10);
-    var r = Part.Resistor(v.Exact(resistance));
-    var l = Part.Inductor(v.Exact(reactance));
+    var supply = Part.VoltageSource(10.Volts());
+    var r = Part.Resistor(v.Quantity(resistance));
+    var l = Part.Inductor(v.Quantity(reactance));
     Circuit coil = [vin & supply & Ground, vin & r & a & l & Ground];
-    var ac = coil.SolveAc(v.Exact(frequency), AmplitudeScale.Peak);
+    var ac = coil.SolveAc(v.Quantity(frequency), AmplitudeScale.Peak);
     Console.WriteLine($"current {ac.Current(r)} A, real power {ac.ActivePower(r)} W, reactive power {ac.ReactivePower(l)} var");
     var (ohms, henry) = (v[resistance], v[reactance]);
     return LinePlot("power over the frequency (rad/s), 10 V peak", 0.25, 3,
@@ -315,9 +315,9 @@ var load = Knob("load", 1, 20, 2, unit: "ohm", step: 1);
 Live([turns, load], v =>
 {
     Circuit.Nodes(out var vin, out var vout);
-    var supply = Part.VoltageSource(8);
+    var supply = Part.VoltageSource(8.Volts());
     var tr = Part.IdealTransformer(v.Exact(turns));
-    Circuit circuit = [vin & supply & Ground, vin & tr.Primary & Ground, vout & tr.Secondary & Ground, vout & Part.Resistor(v.Exact(load)) & Ground];
+    Circuit circuit = [vin & supply & Ground, vin & tr.Primary & Ground, vout & tr.Secondary & Ground, vout & Part.Resistor(v.Quantity(load)) & Ground];
     var dc = circuit.SolveDc();
     var n = v.Exact(turns);
     Console.WriteLine($"output {dc.Voltage(vout)} V");
@@ -335,7 +335,7 @@ expect: console "[[3, 11], [1, 4]]"
 
 ```csharp
 Circuit.Nodes(out var a, out var b, out var m);
-Circuit tee = [a & Part.Resistor(1) & m & Part.Resistor(2) & b, m & Part.Resistor(3) & Ground];
+Circuit tee = [a & Part.Resistor(1.Ohms()) & m & Part.Resistor(2.Ohms()) & b, m & Part.Resistor(3.Ohms()) & Ground];
 var two = tee.TwoPort((a, Ground), (b, Ground));
 Console.WriteLine($"chain matrix of two in a row: {two.Cascade(two).Abcd().Values}");
 two.Z().Values
@@ -357,16 +357,16 @@ Live([resistance, capacitance], v =>
     // one second-order stage, built around an amplifier as a follower
     Circuit.Nodes(out var i, out var mid, out var o);
     var op = Part.IdealOpAmp();
-    var r1 = Part.Resistor(v.Exact(resistance));
+    var r1 = Part.Resistor(v.Quantity(resistance));
     Circuit stage =
     [
-        i & r1 & mid & Part.Resistor(v.Exact(resistance)) & op.Plus & Part.Capacitor(new Rational(1, 2)) & Ground,
-        mid & Part.Capacitor(v.Exact(capacitance)) & o,
+        i & r1 & mid & Part.Resistor(v.Quantity(resistance)) & op.Plus & Part.Capacitor(1.Over(2).Farads()) & Ground,
+        mid & Part.Capacitor(v.Quantity(capacitance)) & o,
         op.Minus & op.Out & o,
     ];
 
     Circuit.Nodes(out var vin, out var vout);
-    var supply = Part.VoltageSource(1);
+    var supply = Part.VoltageSource(1.Volts());
     var s1 = Part.Block(stage, i, o);
     var s2 = Part.Block(stage, i, o);
     Circuit filter = [vin & supply & Ground, vin & s1 & s2 & vout];
@@ -387,8 +387,8 @@ expect: console "B = [[0], [1]]"
 Circuit.Nodes(out var vin, out var vout);
 Circuit series =
 [
-    vin & Part.VoltageSource(1) & Ground,
-    vin & Part.Resistor(2) & Part.Inductor(1) & vout & Part.Capacitor(new Rational(1, 5)) & Ground,
+    vin & Part.VoltageSource(1.Volts()) & Ground,
+    vin & Part.Resistor(2.Ohms()) & Part.Inductor(1.Henries()) & vout & Part.Capacitor(1.Over(5).Farads()) & Ground,
 ];
 var model = series.ToStateSpace(voltages: [vout]);
 Console.WriteLine($"B = {model.Model.B}, C = {model.Model.C}");

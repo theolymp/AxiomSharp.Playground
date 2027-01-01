@@ -13,8 +13,8 @@ var (speed, start) = (PhysicsVariables.Velocity, PhysicsVariables.InitialVelocit
 var (gain, time) = (PhysicsVariables.Acceleration, PhysicsVariables.Time);
 var law = PhysicsFormulas.Kinematics.VelocityTime;
 // a plain number counts in the SI unit of the variable
-Console.WriteLine($"speed {law.Solve(speed, start.Is(5), gain.Is(3.Over(2)), time.Is(4.Seconds()))}");
-Console.WriteLine($"time to reach 20 m/s: {law.Solve(time, speed.Is(20), start.Is(5), gain.Is(3.Over(2)))}");
+Console.WriteLine($"speed {law.Solve(speed, start.Is(5.MetersPerSecond()), gain.Is(3.Over(2).MetersPerSecondSquared()), time.Is(4.Seconds()))}");
+Console.WriteLine($"time to reach 20 m/s: {law.Solve(time, speed.Is(20.MetersPerSecond()), start.Is(5.MetersPerSecond()), gain.Is(3.Over(2).MetersPerSecondSquared()))}");
 law.SolveFor(time)
 ```
 
@@ -27,7 +27,7 @@ expect: text "[1 s, 2 s]"
 
 ```csharp
 PhysicsFormulas.Kinematics.Displacement.SolveAll(PhysicsVariables.Time,
-    PhysicsVariables.Displacement.Is(10.Meters()), PhysicsVariables.InitialVelocity.Is(15), PhysicsVariables.Acceleration.Is(-10))
+    PhysicsVariables.Displacement.Is(10.Meters()), PhysicsVariables.InitialVelocity.Is(15.MetersPerSecond()), PhysicsVariables.Acceleration.Is((-10).MetersPerSecondSquared()))
 ```
 
 ## Newton with every step
@@ -99,7 +99,7 @@ library: Physics.VectorLaws, Units.Core.Quantity, Physics.VectorQuantity
 expect: text "(26, 0, 0) N"
 
 ```csharp
-VectorLaws.LorentzForce(new Quantity(2, "C"),
+VectorLaws.LorentzForce(2.Coulombs(),
     VectorQuantity.Of("V/m", 1, 0, 0), VectorQuantity.Of("m/s", 0, 3, 0), VectorQuantity.Of("T", 0, 0, 4))
 ```
 
@@ -111,8 +111,8 @@ library: Physics.VectorLaws, Units.Core.Quantity, Physics.VectorQuantity
 expect: text "(12, 6, 0) m/s"
 
 ```csharp
-var together = VectorLaws.InelasticCollision(new Quantity(1200, "kg"), VectorQuantity.Of("m/s", 20, 0, 0),
-    new Quantity(800, "kg"), VectorQuantity.Of("m/s", 0, 15, 0));
+var together = VectorLaws.InelasticCollision(1200.Kilograms(), VectorQuantity.Of("m/s", 20, 0, 0),
+    800.Kilograms(), VectorQuantity.Of("m/s", 0, 15, 0));
 together
 ```
 
@@ -120,30 +120,33 @@ together
 Both sides of a law must carry the same combination of mass, length and time.
 level: further
 tags: dimension, units, check
-library: Physics.PhysicsFormulas, Physics.PhysicsFormulas+WorkEnergy
+library: Physics.PhysicsFormulas, Physics.PhysicsFormulas+WorkEnergy, Physics.PhysicsVariables
 expect: console "consistent: True"
 
 ```csharp
 var kinetic = PhysicsFormulas.WorkEnergy.KineticEnergy;
 Console.WriteLine($"consistent: {kinetic.IsDimensionallyConsistent()}");
 Console.WriteLine($"right side: {kinetic.DimensionOf(kinetic.Right)}");
-kinetic.Variable("E").Unit
+PhysicsVariables.Energy.Unit
 ```
 
 ## Your own law under a root
 A formula written by hand is solved backwards, and a false root is left out.
 level: advanced
 tags: formula, roots, free fall, own law
-library: Core.Expressions.Expression, Physics.PhysicalFormula, Physics.PhysicalVariable
+library: Core.Expressions.Expression, Physics.PhysicalFormula, Physics.PhysicalVariable, Units.Quantities.Speed, Units.Quantities.Acceleration, Units.Quantities.Length
 expect: console "height for +14 m/s: 10"
 
 ```csharp
-var (v, g, h) = (Expression.Variable("v"), Expression.Variable("g"), Expression.Variable("h"));
+var (v, g, h) = (Expression.Variable("v"), Expression.Variable("g"), Expression.Variable("h"));   // a law knows its letters by name
+var speed = new PhysicalVariable<Speed>("v", "v", "speed", "m/s");
+var gravity = new PhysicalVariable<Acceleration>("g", "g", "fall acceleration", "m/s^2");
+var height = new PhysicalVariable<Length>("h", "h", "height", "m");
 var fall = new PhysicalFormula("Fall speed", "Kinematics", v, Expression.Sqrt(2 * g * h),
-    [new PhysicalVariable("v", "v", "speed", "m/s"), new PhysicalVariable("g", "g", "fall acceleration", "m/s^2"), new PhysicalVariable("h", "h", "height", "m")]);
-Console.WriteLine($"height for +14 m/s: {string.Join(", ", fall.SolveAll("h", ("v", 14), ("g", 49.Over(5))))}");
-Console.WriteLine($"heights for -14 m/s: {fall.SolveAll("h", ("v", -14), ("g", 49.Over(5))).Count}");
-fall.SolveFor("h")
+    [speed, gravity, height]);
+Console.WriteLine($"height for +14 m/s: {string.Join(", ", fall.SolveAll(height, speed.Is(14.MetersPerSecond()), gravity.Is(49.Over(5).MetersPerSecondSquared())))}");
+Console.WriteLine($"heights for -14 m/s: {fall.SolveAll(height, speed.Is((-14).MetersPerSecond()), gravity.Is(49.Over(5).MetersPerSecondSquared())).Count}");
+fall.SolveFor(height)
 ```
 
 ## How fast from how high
@@ -182,13 +185,13 @@ var support = Knob("pivot", 0.5, 2.5, 1, unit: "m", step: 0.25);
 var beam = Knob("beam", 0, 10, 2, unit: "kg", step: 1);
 Live([load, counter, support, beam], v =>
 {
-    var lever = new Lever(length: 3, pivot: v.Exact(support)).Load(0, v.Quantity(load));
+    var lever = new Lever(length: 3.Meters(), pivot: v.Quantity(support)).Load(0.Meters(), v.Quantity(load));
     if (v[beam] > 0) lever = lever.WithOwnWeight(v.Quantity(beam));
     double pivot = v[support], weight = v[beam] * 9.80665;
     // where does the counterweight balance? Off the beam: then hold the right end with the force that is needed
-    var needed = lever.BalancingForce(3);
+    var needed = lever.BalancingForce(3.Meters());
     double where = 3, force = needed.EvaluateDouble();
-    Si<Length> at = 3;
+    Si<Length> at = 3.Meters();
     Si<Force> held = needed;
     var name = "force";
     Console.WriteLine($"at the right end {Math.Abs(force):F1} N must {(force < 0 ? "lift" : "press down")}");

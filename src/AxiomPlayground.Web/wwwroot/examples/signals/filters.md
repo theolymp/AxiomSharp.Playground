@@ -70,13 +70,13 @@ Move the cut-off frequency and the quality factor of an analog second-order low-
 level: first
 kinds: interactive plot
 tags: low-pass, filter, cut-off
-library: Core.Expressions.Expression, SignalProcessing.EqualizerBand
+library: Core.Expressions.Var, SignalProcessing.EqualizerBand
 expect: plot "magnitude (dB)"
 
 ```csharp
-var f = Expression.Variable("f0");
-var q = Expression.Variable("Q");
-SliderResponse(EqualizerBand.LowPass(f, q), (f, 1000, 50, 10000), (q, 0.7, 0.3, 8))
+var f0 = Var.New();
+var Q = Var.New();
+SliderResponse(EqualizerBand.LowPass(f0, Q), (f0, 1000, 50, 10000), (Q, 0.7, 0.3, 8))
 ```
 
 ## Peak equaliser with sliders
@@ -84,14 +84,14 @@ One bell of a parametric equaliser: centre frequency, gain and quality factor.
 level: first
 kinds: interactive plot
 tags: equaliser, filter, resonance
-library: Core.Expressions.Expression, SignalProcessing.EqualizerBand
+library: Core.Expressions.Var, SignalProcessing.EqualizerBand
 expect: plot "magnitude (dB)"
 
 ```csharp
-var f = Expression.Variable("f0");
-var gain = Expression.Variable("G");
-var q = Expression.Variable("Q");
-SliderResponse(EqualizerBand.Peaking(f, gain, q), (f, 1000, 50, 10000), (gain, 9, -18, 18), (q, 2, 0.3, 8))
+var f0 = Var.New();
+var G = Var.New();
+var Q = Var.New();
+SliderResponse(EqualizerBand.Peaking(f0, G, Q), (f0, 1000, 50, 10000), (G, 9, -18, 18), (Q, 2, 0.3, 8))
 ```
 
 ## Parametric equaliser

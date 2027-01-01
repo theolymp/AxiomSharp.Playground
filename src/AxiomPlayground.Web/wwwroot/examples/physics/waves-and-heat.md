@@ -32,8 +32,8 @@ expect: console "935/2 Hz"
 var law = PhysicsFormulas.Waves.DopplerMovingSource;
 var (heard, sent) = (PhysicsVariables.ReceivedFrequency, PhysicsVariables.Frequency);
 var (sound, source) = (PhysicsVariables.WaveSpeed, PhysicsVariables.SourceSpeed);
-Console.WriteLine($"approaching: {law.Solve(heard, sent.Is(440.Hertz()), sound.Is(340), source.Is(20))}");
-Console.WriteLine($"leaving: {law.Solve(heard, sent.Is(440.Hertz()), sound.Is(340), source.Is(-20))}");
+Console.WriteLine($"approaching: {law.Solve(heard, sent.Is(440.Hertz()), sound.Is(340.MetersPerSecond()), source.Is(20.MetersPerSecond()))}");
+Console.WriteLine($"leaving: {law.Solve(heard, sent.Is(440.Hertz()), sound.Is(340.MetersPerSecond()), source.Is((-20).MetersPerSecond()))}");
 ```
 
 ## 22.4 litres of gas at rest
@@ -46,8 +46,8 @@ expect: text "272.979"
 ```csharp
 var temperature = PhysicsFormulas.Thermodynamics.IdealGas.Solve(PhysicsVariables.Temperature,
     PhysicsVariables.Pressure.Is(PhysicalConstants.StandardAtmosphere),
-    PhysicsVariables.Volume.Is(224.Over(10000)), PhysicsVariables.Amount.Is(1));   // 22.4 litres in cubic metres
-Console.WriteLine($"gas constant {PhysicalConstants.GasConstant}");
+    PhysicsVariables.Volume.Is(22.4m.Liters()), PhysicsVariables.Amount.Is(1.Moles()));
+Console.WriteLine($"gas constant {PhysicalConstants.GasConstant.ToDouble()}");
 temperature.Evaluate().ToDecimal()
 ```
 
@@ -62,7 +62,7 @@ expect: panel "hot side"
 var hot = Knob("hot side", 320, 1500, 500, unit: "K", step: 10);
 Live(hot, v =>
 {
-    Console.WriteLine($"efficiency {PhysicsFormulas.Thermodynamics.CarnotEfficiency.Solve(PhysicsVariables.Efficiency, PhysicsVariables.ColdTemperature.Is(300), PhysicsVariables.HotTemperature.Is(v.Exact(hot)))}");
+    Console.WriteLine($"efficiency {PhysicsFormulas.Thermodynamics.CarnotEfficiency.Solve(PhysicsVariables.Efficiency, PhysicsVariables.ColdTemperature.Is(300.Kelvin()), PhysicsVariables.HotTemperature.Is(v.Quantity(hot)))}");
     return LinePlot("efficiency over the hot temperature (cold side 300 K)", 320, 1500,
         ("limit", h => 1 - 300 / h), ("chosen", _ => 1 - 300 / v[hot]));
 })
@@ -72,12 +72,12 @@ Live(hot, v =>
 The period contains pi and a square root, so the digits are chosen explicitly.
 level: further
 tags: pendulum, period, digits
-library: Core.Expressions.EvaluationContext, Physics.PhysicsFormulas, Physics.PhysicsFormulas+Oscillations
+library: Physics.PhysicsFormulas, Physics.PhysicsFormulas+Oscillations, Physics.PhysicsVariables
 expect: text "2.006409"
 
 ```csharp
-var context = EvaluationContext.Empty.WithDigits(15).With("L", 1);
-PhysicsFormulas.Oscillations.PendulumPeriod.Solve("T", context).ToDecimal()
+var period = PhysicsFormulas.Oscillations.PendulumPeriod.Solve(PhysicsVariables.Period, PhysicsVariables.PendulumLength.Is(1.Meters()));
+period.Value.Evaluate(15).ToDecimal()
 ```
 
 ## The energy of one light particle
@@ -88,8 +88,8 @@ library: Physics.PhysicsFormulas, Physics.PhysicsFormulas+Optics, Physics.Physic
 expect: console "h ="
 
 ```csharp
-var energy = PhysicsFormulas.Optics.PhotonEnergy.Solve(PhysicsVariables.Energy, PhysicsVariables.Frequency.Is((Rational)5 * 100_000_000_000_000));
-Console.WriteLine($"h = {PhysicalConstants.Planck}");
+var energy = PhysicsFormulas.Optics.PhotonEnergy.Solve(PhysicsVariables.Energy, PhysicsVariables.Frequency.Is(500.Terahertz()));
+Console.WriteLine($"h = {PhysicalConstants.Planck.ToDouble()}");
 energy.Evaluate().ToDecimal()
 ```
 

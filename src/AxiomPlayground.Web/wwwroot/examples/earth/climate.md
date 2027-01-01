@@ -17,7 +17,7 @@ var emissivity = new Rational(61, 100);
 Live([sun, ice], v =>
 {
     var solar = v.Whole(sun);
-    var albedo = Albedo.Ramp(new Rational(v.Whole(ice), 100), new Rational(3, 10), 250.Kelvin(), 280.Kelvin());
+    var albedo = Albedo.Ramp(v.Exact(ice), new Rational(3, 10), 250.Kelvin(), 280.Kelvin());
     var planet = new EnergyBalance(solar, albedo, emissivity);
     foreach (var climate in planet.Equilibria(8))
         Console.WriteLine($"{climate.Temperature.Evaluate().ToDouble():F2} K, {climate.Stability}");
@@ -47,7 +47,7 @@ var depth = Knob("depth", 2, 60, 20, unit: "m", step: 2);
 Live([period, depth], v =>
 {
     var h = (double)v.Whole(depth);
-    var wave = WaterWave.FromPeriod(v.Whole(period), v.Whole(depth).Meters(), digits: 8);
+    var wave = WaterWave.FromPeriod(v.Quantity(period), v.Quantity(depth), digits: 8);
     double length = wave.Length.Evaluate().ToDouble(), seconds = wave.Period.Evaluate().ToDouble();
     var deep = wave.DeepWaterLimit(6);
     var shallow = wave.ShallowWaterLimit(6);
@@ -94,7 +94,7 @@ var lapse = Knob("lapse rate", 0, 9.8, 6.5, unit: "K/km", step: 0.1);
 
 Live([ground, lapse], v =>
 {
-    var layer = new AtmosphereLayer(101_325, v.Whole(ground), v.Quantity(lapse), new Rational(29, 1000));
+    var layer = new AtmosphereLayer(101_325.Pascals(), v.Quantity(ground), v.Quantity(lapse), 29.GramsPerMole());
     var levels = Enumerable.Range(0, 12).Select(i => 1000 * i).ToArray();
     var pressure = levels.Select(h => layer.PressureAt(h.Meters()).Evaluate().ToDouble() / 100).ToArray();
     var temperature = levels.Select(h => layer.TemperatureAt(h.Meters()).Evaluate().ToDouble()).ToArray();

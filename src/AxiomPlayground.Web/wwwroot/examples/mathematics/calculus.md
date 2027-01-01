@@ -194,11 +194,11 @@ limit (tan x - sin x)/x^3 as x -> 0
 sin(ax)/sin(bx) near 0 is the ratio of the frequencies, as long as the lower wave is not flat.
 level: further
 tags: limit, letters, sine
-library: Core.Expressions.Expression, Calculus.Limits, Calculus.ParameterCases-1
+library: Core.Expressions.Var, Calculus.Limits, Calculus.ParameterCases-1
 expect: console "a / b for b ≠ 0"
 
 ```csharp
-var (a, b) = (Expression.Variable("a"), Expression.Variable("b"));
+var (a, b) = (Var.New(), Var.New());
 var answers = Limits.LimitCases(Sin(a * x) / Sin(b * x), x, 0);
 foreach (var answer in answers) Console.WriteLine(answer);
 ```
@@ -207,11 +207,11 @@ foreach (var answer in answers) Console.WriteLine(answer);
 a^x against b^x for large x: three answers, each with its condition on a and b.
 level: further
 tags: limit, exponential, letters, cases
-library: Core.Expressions.Expression, Calculus.Limits, Calculus.ParameterCases-1
+library: Core.Expressions.Var, Calculus.Limits, Calculus.ParameterCases-1
 expect: console "1 for a > 0, b > 0, a = b"
 
 ```csharp
-var (a, b) = (Expression.Variable("a"), Expression.Variable("b"));
+var (a, b) = (Var.New(), Var.New());
 var answers = Limits.LimitAtInfinityCases(Pow(a, x) / Pow(b, x), x);
 foreach (var answer in answers) Console.WriteLine(answer);
 ```
@@ -220,11 +220,11 @@ foreach (var answer in answers) Console.WriteLine(answer);
 a^x/(1 + a^x) ends at 0, at one half or at 1, depending on a.
 level: further
 tags: limit, exponential, logistic, cases
-library: Core.Expressions.Expression, Calculus.Limits, Calculus.ParameterCases-1
+library: Core.Expressions.Var, Calculus.Limits, Calculus.ParameterCases-1
 expect: console "1/2 for a > 0, a = 1"
 
 ```csharp
-var a = Expression.Variable("a");
+var a = Var.New();
 var answers = Limits.LimitAtInfinityCases(Pow(a, x) / (1 + Pow(a, x)), x);
 foreach (var answer in answers) Console.WriteLine(answer);
 ```
@@ -233,11 +233,11 @@ foreach (var answer in answers) Console.WriteLine(answer);
 (x^a - 1)/(x^b + 1) for large x, with every combination of the signs of a and b.
 level: advanced
 tags: limit, powers, letters, cases
-library: Core.Expressions.Expression, Calculus.Limits, Calculus.ParameterCases-1
+library: Core.Expressions.Var, Calculus.Limits, Calculus.ParameterCases-1
 expect: console "-1/2 for b = 0, a < 0"
 
 ```csharp
-var (a, b) = (Expression.Variable("a"), Expression.Variable("b"));
+var (a, b) = (Var.New(), Var.New());
 var answers = Limits.LimitAtInfinityCases((Pow(x, a) - 1) / (Pow(x, b) + 1), x);
 foreach (var answer in answers) Console.WriteLine(answer);
 ```
@@ -471,11 +471,11 @@ sum.Value
 cos(x/2) cos(x/4) cos(x/8) ... telescopes to sin(x)/x, with the conditions on x.
 level: further
 tags: product, infinite product
-library: Core.Expressions.Expression, Combinatorics.InfiniteProducts
+library: Core.Expressions.Var, Combinatorics.InfiniteProducts
 expect: math "\frac{\sin x}{x}"
 
 ```csharp
-var k = Expression.Variable("k");
+var k = Var.New();
 var product = InfiniteProducts.Evaluate(Cos(x / Pow(2, k)), k, 1)!;
 foreach (var condition in product.Requirements) Console.WriteLine($"condition: {condition}");
 product.Value
@@ -495,11 +495,11 @@ recurrence binom(n,k)^3
 The Legendre form: the integral of 1/sqrt((1 - x^2)(1 - k^2 x^2)) is F(arcsin x, k); 1/sqrt(1 - x^4) reduces to F as well.
 level: advanced
 tags: integral, elliptic, special functions
-library: Core.Expressions.Expression
+library: Core.Expressions.Var
 expect: math "F\left(\arcsin x, k\right)"
 
 ```csharp
-var k = Expression.Variable("k");
+var k = Var.New();
 Console.WriteLine("1/sqrt(1 - x^4): " + (1 / Sqrt(1 - x * x * x * x)).Integrate(x));
 (1 / Sqrt((1 - x * x) * (1 - k * k * x * x))).Integrate(x)
 ```
@@ -508,11 +508,11 @@ Console.WriteLine("1/sqrt(1 - x^4): " + (1 / Sqrt(1 - x * x * x * x)).Integrate(
 1/(1 + t^2)^2 gives (pi/2)(1 + |w|) e^(-|w|); 1/t^2 has the Hadamard finite part -pi |w|.
 level: advanced
 tags: fourier transform, integral
-library: Core.Expressions.Expression, Calculus.Transforms, Calculus.Transforms+Fourier
+library: Core.Expressions.Var, Calculus.Transforms, Calculus.Transforms+Fourier
 expect: math "i \cdot \left|w\right| \cdot e^{-\left|w\right|}"
 
 ```csharp
-var w = Expression.Variable("w");
+var w = Var.New();
 Console.WriteLine("1/t^2: " + Transforms.Fourier.Transform(1 / (t * t), t, w));
 Transforms.Fourier.Transform(1 / Pow(1 + t * t, 2), t, w)
 ```
@@ -525,8 +525,8 @@ library: Formulas.Calculus.CalculusExtensions, Core.Expressions.Expression, Calc
 expect: text "9"
 
 ```csharp
-Console.WriteLine(Expression.Pow(x, 2).IntegrateStrict("x"));
-Expression.Pow(x, 2).DefiniteIntegral("x", 0, 3)
+Console.WriteLine(Pow(x, 2).IntegrateStrict(x));
+Pow(x, 2).DefiniteIntegral(x, 0, 3)
 ```
 
 ## From secant to tangent

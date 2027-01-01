@@ -78,7 +78,7 @@ A channel flips one bit in m: the curve of the mutual information peaks where bo
 level: advanced
 kinds: interactive
 tags: channel capacity, mutual information, derivative, logarithm
-library: Core.Expressions.Expression, Core.Expressions.Fn, Core.NumberSystems.Rational, Statistics.ChannelCapacity
+library: Core.Expressions.Var, Core.Expressions.Fn, Core.NumberSystems.Rational, Statistics.ChannelCapacity
 expect: panel "m"
 
 ```csharp
@@ -86,7 +86,7 @@ var flips = Knob("m", 3, 50, 12, step: 1);
 Live(flips, v =>
 {
     var p = 1.Over(v.Whole(flips));
-    var r = Expression.Variable("r");              // how often a 1 is sent
+    var r = Var.New();              // how often a 1 is sent
     var q = r * (1 - p) + (1 - r) * p;             // how often a 1 arrives
     var output = -q * Fn.Log2(q) - (1 - q) * Fn.Log2(1 - q);
     var capacity = ChannelCapacity.BinarySymmetric(p);
@@ -104,11 +104,11 @@ Live(flips, v =>
 With noise in proportion to the bandwidth W, the capacity of a channel stays finite as W grows.
 level: advanced
 tags: channel capacity, gaussian noise, bandwidth, limit
-library: Core.Expressions.Expression, Core.Expressions.Fn, Core.NumberSystems.Rational, Calculus.Limits
+library: Core.Expressions.Var, Core.Expressions.Fn, Core.NumberSystems.Rational, Calculus.Limits
 expect: console "2705053"
 
 ```csharp
-var W = Expression.Variable("W");
+var W = Var.New();
 Rational density = 1_875_000;                      // signal power over noise density, in hertz
 var limit = Limits.LimitAtInfinity(W * Fn.Log2(1 + density / W), W);
 Console.WriteLine($"about {limit.Symbolic!.Evaluate(30):F1} bits per second");

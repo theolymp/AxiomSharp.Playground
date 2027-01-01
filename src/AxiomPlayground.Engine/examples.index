@@ -410,28 +410,28 @@ mode: ask
 sin(ax)/sin(bx) near 0 is the ratio of the frequencies, as long as the lower wave is not flat.
 level: further
 tags: limit, letters, sine
-library: Core.Expressions.Expression, Calculus.Limits, Calculus.ParameterCases-1
+library: Core.Expressions.Var, Calculus.Limits, Calculus.ParameterCases-1
 expect: console "a / b for b ≠ 0"
 mode: nb
 ## Which exponential wins
 a^x against b^x for large x: three answers, each with its condition on a and b.
 level: further
 tags: limit, exponential, letters, cases
-library: Core.Expressions.Expression, Calculus.Limits, Calculus.ParameterCases-1
+library: Core.Expressions.Var, Calculus.Limits, Calculus.ParameterCases-1
 expect: console "1 for a > 0, b > 0, a = b"
 mode: nb
 ## A share that levels off
 a^x/(1 + a^x) ends at 0, at one half or at 1, depending on a.
 level: further
 tags: limit, exponential, logistic, cases
-library: Core.Expressions.Expression, Calculus.Limits, Calculus.ParameterCases-1
+library: Core.Expressions.Var, Calculus.Limits, Calculus.ParameterCases-1
 expect: console "1/2 for a > 0, a = 1"
 mode: nb
 ## Every sign of two exponents
 (x^a - 1)/(x^b + 1) for large x, with every combination of the signs of a and b.
 level: advanced
 tags: limit, powers, letters, cases
-library: Core.Expressions.Expression, Calculus.Limits, Calculus.ParameterCases-1
+library: Core.Expressions.Var, Calculus.Limits, Calculus.ParameterCases-1
 expect: console "-1/2 for b = 0, a < 0"
 mode: nb
 ## Worked steps in C#
@@ -579,7 +579,7 @@ mode: nb
 cos(x/2) cos(x/4) cos(x/8) ... telescopes to sin(x)/x, with the conditions on x.
 level: further
 tags: product, infinite product
-library: Core.Expressions.Expression, Combinatorics.InfiniteProducts
+library: Core.Expressions.Var, Combinatorics.InfiniteProducts
 expect: math "\frac{\sin x}{x}"
 mode: nb
 ## A recurrence for a binomial sum
@@ -592,14 +592,14 @@ mode: ask
 The Legendre form: the integral of 1/sqrt((1 - x^2)(1 - k^2 x^2)) is F(arcsin x, k); 1/sqrt(1 - x^4) reduces to F as well.
 level: advanced
 tags: integral, elliptic, special functions
-library: Core.Expressions.Expression
+library: Core.Expressions.Var
 expect: math "F\left(\arcsin x, k\right)"
 mode: nb
 ## Fourier transform with a double pole
 1/(1 + t^2)^2 gives (pi/2)(1 + |w|) e^(-|w|); 1/t^2 has the Hadamard finite part -pi |w|.
 level: advanced
 tags: fourier transform, integral
-library: Core.Expressions.Expression, Calculus.Transforms, Calculus.Transforms+Fourier
+library: Core.Expressions.Var, Calculus.Transforms, Calculus.Transforms+Fourier
 expect: math "i \cdot \left|w\right| \cdot e^{-\left|w\right|}"
 mode: nb
 ## Area under a curve, and the constant
@@ -647,7 +647,7 @@ mode: nb
 Lowest centre of gravity for a fixed length: the length enters through a multiplier.
 level: advanced
 tags: catenary, constraint, isoperimetric, multiplier
-library: Calculus.Variational, Calculus.VariationalProblem, Calculus.FirstIntegral, Core.Expressions.Expression
+library: Calculus.Variational, Calculus.VariationalProblem, Calculus.FirstIntegral, Core.Expressions.Var
 expect: console "cosh: True, parabola: False"
 mode: nb
 ## Which circles on a sphere are shortest paths
@@ -662,7 +662,7 @@ The beam equation, the end conditions and the bent shape come out of the energy.
 level: further
 kinds: plot
 tags: beam, elasticity, cantilever, natural conditions
-library: Calculus.Variational, Calculus.VariationalProblem, Core.Expressions.Expression
+library: Calculus.Variational, Calculus.VariationalProblem, Core.Expressions.Var
 expect: console "the textbook shape solves it: True"
 mode: nb
 @ mathematics/linear-algebra
@@ -736,14 +736,14 @@ mode: nb
 A tridiagonal matrix with a parameter: the eigenvalues are a and a ± sqrt 2.
 level: advanced
 tags: matrix, eigenvalues, symbolic
-library: Core.Expressions.Expression, LinearAlgebra.Matrix, LinearAlgebra.Decompositions
+library: Core.Expressions.Expression, LinearAlgebra.Matrix, LinearAlgebra.Decompositions, Core.Expressions.Var
 expect: math "a \\ a - \sqrt{2} \\ a + \sqrt{2} \end{pmatrix}"
 mode: nb
 ## Symbolic eigenvalues, 4x4
 A tridiagonal 4x4 with a parameter: the eigenvalues are a ± (1 ± sqrt 5)/2.
 level: advanced
 tags: matrix, eigenvalues, symbolic
-library: Core.Expressions.Expression, LinearAlgebra.Matrix, LinearAlgebra.Decompositions
+library: Core.Expressions.Expression, LinearAlgebra.Matrix, LinearAlgebra.Decompositions, Core.Expressions.Var
 expect: math "1}{2} \cdot \sqrt{5} + \frac{1}{2} \end{pmatrix}"
 mode: nb
 ## Exact singular values
@@ -859,7 +859,7 @@ mode: ask
 y'' + 2y' + 5y = 0, y(0) = 1, y'(0) = 1: transform, solve for Y, transform back.
 level: advanced
 tags: laplace transform
-library: Core.Expressions.Expression, Calculus.Transforms, Calculus.Transforms+Laplace
+library: Core.Expressions.Var, Calculus.Transforms, Calculus.Transforms+Laplace
 expect: math "t(2 t\right) + e^{-t} \cdot \sin\left(2 t\right)"
 mode: nb
 ## Heat equation with a source
@@ -873,8 +873,8 @@ mode: nb
 Value problem with source 4 in the unit disk and boundary values sin θ: u = r^2 - 1 + r sin θ.
 level: advanced
 tags: poisson equation, partial differential equation, disk
-library: Core.Expressions.Expression, Calculus.BoundaryValueProblems
-expect: math "ot \sin \theta = r^{2} + r \cdot \sin \theta - 1"
+library: Core.Expressions.Var, Calculus.BoundaryValueProblems
+expect: math "r^{2} + r \cdot \sin \theta - 1"
 mode: nb
 ## Two species competing
 Each species slows the other down: find where both can rest, and whether they can live together.
@@ -1196,7 +1196,7 @@ Move the cut-off frequency and the quality factor of an analog second-order low-
 level: first
 kinds: interactive plot
 tags: low-pass, filter, cut-off
-library: Core.Expressions.Expression, SignalProcessing.EqualizerBand
+library: Core.Expressions.Var, SignalProcessing.EqualizerBand
 expect: plot "magnitude (dB)"
 mode: nb
 ## Peak equaliser with sliders
@@ -1204,7 +1204,7 @@ One bell of a parametric equaliser: centre frequency, gain and quality factor.
 level: first
 kinds: interactive plot
 tags: equaliser, filter, resonance
-library: Core.Expressions.Expression, SignalProcessing.EqualizerBand
+library: Core.Expressions.Var, SignalProcessing.EqualizerBand
 expect: plot "magnitude (dB)"
 mode: nb
 ## Parametric equaliser
@@ -1691,7 +1691,7 @@ mode: nb
 The transfer function and the input impedance of an RC low-pass with letters instead of values.
 level: first
 tags: low-pass, transfer function, letters, RC
-library: Core.Expressions.Expression, Circuits.Circuit, Circuits.CircuitNode, Circuits.Part, Control.ParametricTransferFunction
+library: Core.Expressions.Var, Circuits.Circuit, Circuits.CircuitNode, Circuits.Part, Control.ParametricTransferFunction
 expect: console "input impedance"
 mode: nb
 ## RC filter with a slider
@@ -1793,7 +1793,7 @@ What happens after a switch closes, on a chip, in a wire and on a long line.
 The exact time an RC circuit needs to reach half of a step, with letters.
 level: first
 tags: step response, RC, rise time, delay
-library: Core.Expressions.Expression, Circuits.Circuit, Circuits.CircuitNode, Circuits.Part
+library: Core.Expressions.Var, Circuits.Circuit, Circuits.CircuitNode, Circuits.Part
 expect: text "ln(2)"
 mode: nb
 ## Ringing after a switch
@@ -1888,7 +1888,7 @@ mode: nb
 With letters as delays the longest path stays a maximum until numbers are inserted.
 level: further
 tags: critical path, propagation delay, slack
-library: Core.Expressions.Expression, Circuits.GateNetwork, Circuits.Gate
+library: Core.Expressions.Var, Circuits.GateNetwork, Circuits.Gate
 expect: text "max(d + 1, e + 1)"
 mode: nb
 ## How fast may the clock be
@@ -2020,7 +2020,7 @@ Magnitude and phase of a resonant second-order system, with the exact corner fre
 level: further
 kinds: plot
 tags: bode, frequency response, transfer function
-library: Core.Expressions.Expression, Control.TransferFunction
+library: Core.Expressions.Var, Control.TransferFunction
 expect: plot "phase (degrees)"
 mode: nb
 ## Step answer of a system
@@ -2035,7 +2035,7 @@ The exact inverse Laplace transform of G(s)/s, drawn over time.
 level: further
 kinds: plot
 tags: step response, transfer function
-library: Core.Expressions.Expression, Control.TransferFunction
+library: Core.Expressions.Var, Control.TransferFunction
 expect: plot "step response y(t)"
 mode: nb
 ## Loop gain and stability
@@ -2043,7 +2043,7 @@ Turn the gain of a closed loop and watch the step response until it starts to os
 level: further
 kinds: interactive plot
 tags: feedback, stability, gain margin, loop
-library: Core.Expressions.Expression, Control.TransferFunction, Core.NumberSystems.Rational
+library: Core.Expressions.Var, Control.TransferFunction, Core.NumberSystems.Rational
 expect: plot "step response y(t)"
 mode: nb
 ## Binet's formula by Z-transform
@@ -2100,14 +2100,14 @@ Poles, gains and controllers computed exactly.
 Transfer functions add and multiply like fractions.
 level: first
 tags: transfer function, poles, parallel
-library: Core.Expressions.Expression, Control.TransferFunction
+library: Core.Expressions.Var, Control.TransferFunction
 expect: console "poles of the sum: -2, -1"
 mode: nb
 ## Which gains keep the loop stable
 The Routh table gives the whole range of gains, without trying values.
 level: further
 tags: routh, stability, gain range
-library: Core.Expressions.Expression, Control.Routh
+library: Core.Expressions.Var, Control.Routh
 expect: text "(0, 6)"
 mode: nb
 ## Turn up the gain
@@ -2115,14 +2115,14 @@ The step answer starts to ring and at gain 6 no longer settles.
 level: further
 kinds: interactive plot
 tags: closed loop, gain, step response, slider
-library: Core.Expressions.Expression, Control.TransferFunction, Core.NumberSystems.Rational
+library: Core.Expressions.Var, Control.TransferFunction, Core.NumberSystems.Rational
 expect: panel "gain"
 mode: nb
 ## How much margin is left
 The gain margin says by which factor the gain may still grow.
 level: further
 tags: gain margin, phase, loop
-library: Core.Expressions.Expression, Control.TransferFunction
+library: Core.Expressions.Var, Control.TransferFunction
 expect: text "Exact = 6"
 mode: nb
 ## Where the root locus leaves the axis
@@ -2130,7 +2130,7 @@ The branches meet on the real axis and leave it at a point with a square root.
 level: advanced
 kinds: interactive plot
 tags: root locus, breakaway, centroid
-library: Core.Expressions.Expression, Control.TransferFunction
+library: Core.Expressions.Var, Control.TransferFunction
 expect: panel "K"
 mode: nb
 ## Choosing where the observer looks
@@ -2247,14 +2247,14 @@ mode: nb
 Both sides of a law must carry the same combination of mass, length and time.
 level: further
 tags: dimension, units, check
-library: Physics.PhysicsFormulas, Physics.PhysicsFormulas+WorkEnergy
+library: Physics.PhysicsFormulas, Physics.PhysicsFormulas+WorkEnergy, Physics.PhysicsVariables
 expect: console "consistent: True"
 mode: nb
 ## Your own law under a root
 A formula written by hand is solved backwards, and a false root is left out.
 level: advanced
 tags: formula, roots, free fall, own law
-library: Core.Expressions.Expression, Physics.PhysicalFormula, Physics.PhysicalVariable
+library: Core.Expressions.Expression, Physics.PhysicalFormula, Physics.PhysicalVariable, Units.Quantities.Speed, Units.Quantities.Acceleration, Units.Quantities.Length
 expect: console "height for +14 m/s: 10"
 mode: nb
 ## How fast from how high
@@ -2516,7 +2516,7 @@ mode: nb
 The period contains pi and a square root, so the digits are chosen explicitly.
 level: further
 tags: pendulum, period, digits
-library: Core.Expressions.EvaluationContext, Physics.PhysicsFormulas, Physics.PhysicsFormulas+Oscillations
+library: Physics.PhysicsFormulas, Physics.PhysicsFormulas+Oscillations, Physics.PhysicsVariables
 expect: text "2.006409"
 mode: nb
 ## The energy of one light particle
@@ -2845,7 +2845,7 @@ mode: nb
 The hydrogen ions as a formula in concentration and acid constant, without numbers.
 level: further
 tags: pH, weak acid, formula, letters
-library: Chemistry.AqueousSolution, Core.Expressions.Expression
+library: Chemistry.AqueousSolution, Core.Expressions.Var
 expect: math "\sqrt"
 mode: nb
 ## Making ammonia
@@ -2988,14 +2988,14 @@ A channel flips one bit in m: the curve of the mutual information peaks where bo
 level: advanced
 kinds: interactive
 tags: channel capacity, mutual information, derivative, logarithm
-library: Core.Expressions.Expression, Core.Expressions.Fn, Core.NumberSystems.Rational, Statistics.ChannelCapacity
+library: Core.Expressions.Var, Core.Expressions.Fn, Core.NumberSystems.Rational, Statistics.ChannelCapacity
 expect: panel "m"
 mode: nb
 ## A wider band has a ceiling
 With noise in proportion to the bandwidth W, the capacity of a channel stays finite as W grows.
 level: advanced
 tags: channel capacity, gaussian noise, bandwidth, limit
-library: Core.Expressions.Expression, Core.Expressions.Fn, Core.NumberSystems.Rational, Calculus.Limits
+library: Core.Expressions.Var, Core.Expressions.Fn, Core.NumberSystems.Rational, Calculus.Limits
 expect: console "2705053"
 mode: nb
 ## Words of the Hamming code by weight
@@ -3461,7 +3461,7 @@ Count them exactly, however long, and see by which factor they grow with every l
 level: further
 kinds: interactive plot
 tags: counting words, Fibonacci, generating function, growth rate
-library: Languages.AutomatonBuilder-1, Languages.FiniteAutomaton-1, Languages.State, Languages.WordGeneratingFunction, Core.Expressions.Expression
+library: Languages.AutomatonBuilder-1, Languages.FiniteAutomaton-1, Languages.State, Languages.WordGeneratingFunction, Core.Expressions.Var
 expect: panel "longest run, length"
 mode: nb
 ## A random word that never stutters
@@ -3510,7 +3510,7 @@ mode: nb
 The Bezier curve with the control points (-1, 1), (0, -1), (1, 1) lies on the parabola y = x^2.
 level: advanced
 tags: bezier, implicit curve
-library: Core.Expressions.Expression, Geometry.BezierCurve, Geometry.Shapes.Point
+library: Core.Expressions.Var, Geometry.BezierCurve, Geometry.Shapes.Point
 expect: math "x^{2} - y"
 mode: nb
 @ geometry/topology
@@ -3559,7 +3559,7 @@ mode: nb
 The sides may be letters, and the results are formulas.
 level: further
 tags: rectangle, letters, formula
-library: Core.Expressions.Expression, Geometry.Rectangle, Geometry.Shapes.Point
+library: Core.Expressions.Var, Geometry.Rectangle, Geometry.Shapes.Point
 expect: console "perimeter"
 mode: nb
 ## A tilted square in space

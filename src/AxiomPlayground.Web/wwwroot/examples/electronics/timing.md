@@ -118,11 +118,11 @@ net.TrueDelay()
 With letters as delays the longest path stays a maximum until numbers are inserted.
 level: further
 tags: critical path, propagation delay, slack
-library: Core.Expressions.Expression, Circuits.GateNetwork, Circuits.Gate
+library: Core.Expressions.Var, Circuits.GateNetwork, Circuits.Gate
 expect: text "max(d + 1, e + 1)"
 
 ```csharp
-var (d, e) = (Expression.Variable("d"), Expression.Variable("e"));
+var (d, e) = (Var.New(), Var.New());
 GateNetwork.Nets(out var a, out var b, out var u, out var w, out var y);
 GateNetwork net = [new Gate(u, a, d), new Gate(w, b, e), new Gate(y, u & w, 1)];
 var report = net.AnalyzeTiming();

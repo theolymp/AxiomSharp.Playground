@@ -17,11 +17,11 @@ Magnitude and phase of a resonant second-order system, with the exact corner fre
 level: further
 kinds: plot
 tags: bode, frequency response, transfer function
-library: Core.Expressions.Expression, Control.TransferFunction
+library: Core.Expressions.Var, Control.TransferFunction
 expect: plot "phase (degrees)"
 
 ```csharp
-var s = Expression.Variable("s");
+var s = Var.New();
 var g = TransferFunction.From(10 / (s * s + s + 10), s);
 BodePlot(g)
 ```
@@ -42,11 +42,11 @@ The exact inverse Laplace transform of G(s)/s, drawn over time.
 level: further
 kinds: plot
 tags: step response, transfer function
-library: Core.Expressions.Expression, Control.TransferFunction
+library: Core.Expressions.Var, Control.TransferFunction
 expect: plot "step response y(t)"
 
 ```csharp
-var s = Expression.Variable("s");
+var s = Var.New();
 var g = TransferFunction.From(10 / (s * s + 2 * s + 10), s);
 StepPlot(g, 6)
 ```
@@ -56,12 +56,12 @@ Turn the gain of a closed loop and watch the step response until it starts to os
 level: further
 kinds: interactive plot
 tags: feedback, stability, gain margin, loop
-library: Core.Expressions.Expression, Control.TransferFunction, Core.NumberSystems.Rational
+library: Core.Expressions.Var, Control.TransferFunction, Core.NumberSystems.Rational
 expect: plot "step response y(t)"
 
 ```csharp
 var gain = Knob("gain", 0.5, 40, 4, log: true);
-var s = Expression.Variable("s");
+var s = Var.New();
 var plant = TransferFunction.From(1 / (s * (s + 2) * (s + 3)), s);
 Live(gain, v =>
 {

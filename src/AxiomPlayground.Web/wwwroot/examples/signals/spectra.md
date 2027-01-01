@@ -199,7 +199,7 @@ library: SignalProcessing.SpectralEstimation, Core.Expressions.Expression, Core.
 expect: console "0.125"
 
 ```csharp
-var position = Expression.Variable("x");                       // metres along the rail
+var position = x;   // metres along the rail
 var height = 3 * Fn.Sin(2 * Fn.Pi * 4 * position) + Fn.Sin(2 * Fn.Pi * 25 * position) / 2;
 var spectrum = SpectralEstimation.Periodogram(height, position, 0, 4, sampleRate: 200);
 double ripple = spectrum.BandMeanSquare(20, 30);        // 20 to 30 waves a metre

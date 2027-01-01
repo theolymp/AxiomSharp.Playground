@@ -9,7 +9,7 @@ library: Core.Expressions.Expression, Control.ParametricTransferFunction
 expect: math "\frac{1}{2}"
 
 ```csharp
-var s = Expression.Variable("s");
+var s = Expression.Variable("s");   // the analysis knows its letters by name
 var z = Expression.Variable("z");
 var error = new ParametricTransferFunction(s + 2 * z, s * s + 2 * z * s + 1, s);
 Console.WriteLine($"error: {error.H2NormSquared().Value}");

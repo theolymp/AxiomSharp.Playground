@@ -26,13 +26,13 @@ kept.Value
 Lowest centre of gravity for a fixed length: the length enters through a multiplier.
 level: advanced
 tags: catenary, constraint, isoperimetric, multiplier
-library: Calculus.Variational, Calculus.VariationalProblem, Calculus.FirstIntegral, Core.Expressions.Expression
+library: Calculus.Variational, Calculus.VariationalProblem, Calculus.FirstIntegral, Core.Expressions.Var
 expect: console "cosh: True, parabola: False"
 
 ```csharp
 var chain = Variational.Functional((x, y, dy) => y * Sqrt(1 + dy * dy))
     .Subject((x, y, dy) => Sqrt(1 + dy * dy));
-var lambda = Expression.Variable("lambda");
+var lambda = Var.New();
 Console.WriteLine($"cosh: {chain.IsExtremal(Cosh(x) - lambda)}, parabola: {chain.IsExtremal(x * x)}");
 chain.FirstIntegrals()[0].Value
 ```
@@ -57,16 +57,16 @@ The beam equation, the end conditions and the bent shape come out of the energy.
 level: further
 kinds: plot
 tags: beam, elasticity, cantilever, natural conditions
-library: Calculus.Variational, Calculus.VariationalProblem, Core.Expressions.Expression
+library: Calculus.Variational, Calculus.VariationalProblem, Core.Expressions.Var
 expect: console "the textbook shape solves it: True"
 
 ```csharp
-var (q, ei) = (Expression.Variable("q"), Expression.Variable("EI"));
+var (q, EI) = (Var.New(), Var.New());
 // q is the load per length, EI the bending stiffness, d2y the curvature
-var beam = Variational.Functional((x, y, dy, d2y) => ei * d2y * d2y / 2 - q * y);
+var beam = Variational.Functional((x, y, dy, d2y) => EI * d2y * d2y / 2 - q * y);
 Console.WriteLine($"beam equation: {beam.EulerLagrange().Equations[0]}");
 Console.WriteLine($"at a free end these vanish: {string.Join(" and ", beam.NaturalConditions())}");
-var shape = q * Pow(x, 2) * (x * x - 4 * x + 6) / (24 * ei);
+var shape = q * Pow(x, 2) * (x * x - 4 * x + 6) / (24 * EI);
 Console.WriteLine($"the textbook shape solves it: {beam.IsExtremal(shape)}");
 LinePlot("beam of length 1 sagging under its own weight (q = EI = 1)", 0, 1,
     ("beam", s => -s * s * (s * s - 4 * s + 6) / 24))

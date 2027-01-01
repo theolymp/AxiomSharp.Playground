@@ -19,11 +19,11 @@ ring[0].Area
 The Bezier curve with the control points (-1, 1), (0, -1), (1, 1) lies on the parabola y = x^2.
 level: advanced
 tags: bezier, implicit curve
-library: Core.Expressions.Expression, Geometry.BezierCurve, Geometry.Shapes.Point
+library: Core.Expressions.Var, Geometry.BezierCurve, Geometry.Shapes.Point
 expect: math "x^{2} - y"
 
 ```csharp
-var y = Expression.Variable("y");
+var y = Var.New();
 var curve = new BezierCurve([Point.Create2D(-1, 1), Point.Create2D(0, -1), Point.Create2D(1, 1)]);
 curve.ImplicitEquation(x, y)
 ```

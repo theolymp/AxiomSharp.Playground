@@ -80,7 +80,7 @@ public static class NextSteps
             {
                 if (PolynomialRoots.Factor(expression, name).ToString() == expression.ToString()) throw new InvalidOperationException("Nothing to factor.");
             }))
-            steps.Add(new("Factor", $"PolynomialRoots.Factor({source}, \"{name}\")"));
+            steps.Add(new("Factor", $"PolynomialRoots.Factor({source}, {name})"));
         steps.Add(new("Plot", $"LinePlot(\"{source.Replace("\"", "")}\", -5, 5, (\"value\", Numeric({source}, {name})))"));
         return steps;
     }
