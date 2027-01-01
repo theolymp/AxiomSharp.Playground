@@ -569,3 +569,85 @@ Live([sine, cosine], v =>
     return Animate(1, _ => shapes, title: "where each condition holds", framesPerSecond: 1);
 })
 ```
+
+## Where a secant exceeds a level
+The secant has poles: the solution is a family of arcs that stop exactly there.
+level: further
+kinds: interactive plot
+tags: periodic inequality, secant, poles, intervals
+library: Core.Solving.PeriodicIntervalSet, Core.Solving.RealInterval, Core.Expressions.Fn, Core.Expressions.Var, Core.NumberSystems.Rational
+expect: panel "level, turns shown"
+
+```csharp
+var level = Knob("level", -4, 4, 2, step: 0.5);
+var turns = Knob("turns shown", 1, 3, 2, step: 1);
+var x = Var.New();
+
+Live([level, turns], v =>
+{
+    var height = v.Exact(level);
+    var above = (Fn.Sec(x) > height).Solve(x);
+    Console.WriteLine($"sec x > {height} for x in {above}");
+
+    var set = above.Periodic!;
+    var period = set.Period.EvaluateDouble();
+    var end = 2 * Math.PI * v.Whole(turns);
+    ScenePoint At(double t, double y) => (300 * t / end, 20 * y);
+    var cells = set.Cells.Intervals.Where(i => !i.IsPoint).Select(i => (From: i.Lower!.EvaluateDouble(), To: i.Upper!.EvaluateDouble())).ToArray();
+    // one branch between two poles, cut off where it leaves the window
+    IEnumerable<SceneShape> Secant() =>
+        from k in Enumerable.Range(0, 2 * v.Whole(turns) + 1)
+        let points = Enumerable.Range(0, 81).Select(j => Math.PI * (k - 0.5) + Math.PI * (j + 0.5) / 82)
+            .Where(t => t >= 0 && t <= end && Math.Abs(1 / Math.Cos(t)) <= 5).Select(t => At(t, 1 / Math.Cos(t))).ToArray()
+        where points.Length > 1
+        select Path(points, Ink.Blue);
+    IEnumerable<SceneShape> Solutions() =>
+        from k in Enumerable.Range(-1, v.Whole(turns) + 2)
+        from cell in cells
+        let start = Math.Max(cell.From + k * period, 0)
+        let stop = Math.Min(cell.To + k * period, end)
+        where stop - start > 1e-9
+        select Path([At(start, -6), At(stop, -6)], Ink.Orange);
+    SceneShape[] shapes =
+    [
+        Path([At(0, 0), At(end, 0)], pale: true), Path([At(0, -5), At(0, 5)], pale: true), Path([At(0, v[level]), At(end, v[level])]),
+        .. Secant(), .. Solutions(),
+        Note(At(0.1 * end, -7), "solutions", Ink.Orange), Note(At(0.92 * end, -7), $"{2 * v.Whole(turns)} pi"),
+    ];
+    return Animate(1, _ => shapes, title: "secant and the level", framesPerSecond: 1);
+})
+```
+
+## Waves that crowd towards zero
+The zeros of sine and cosine of one over x come ever closer; three families with their own whole numbers list them all.
+level: further
+kinds: interactive plot
+tags: periodic families, zeros, sine of one over x, whole numbers
+library: Core.Expressions.Fn, Core.Expressions.Var, Core.Expressions.Expression
+expect: panel "left end, right end"
+
+```csharp
+var left = Knob("left end", 2, 20, 6, step: 1);       // in hundredths
+var right = Knob("right end", 30, 100, 50, step: 5);
+var x = Var.New();
+var zeros = (Fn.Sin(1 / x).EqualTo(0) | Fn.Cos(1 / x).EqualTo(0)).Solve(x);
+
+Live([left, right], v =>
+{
+    double from = v.Whole(left) / 100.0, to = v.Whole(right) / 100.0;
+    Console.WriteLine($"{zeros}");
+    ScenePoint At(double t, double y) => (300 * (t - from) / (to - from), 60 * y);
+    // even steps in 1/x, so that every wave gets the same number of points
+    var wave = Enumerable.Range(0, 601).Select(j => 1 / (1 / from - (1 / from - 1 / to) * j / 600)).Select(t => At(t, Math.Sin(1 / t))).ToArray();
+    // the zeros of both lie at x = 2 / (k pi)
+    var marks = Enumerable.Range(1, 200).Select(k => (K: k, X: 2 / (k * Math.PI))).Where(z => z.X >= from && z.X <= to).ToArray();
+    Console.WriteLine($"{marks.Length} zeros of one of the two in the window");
+    SceneShape[] shapes =
+    [
+        Path([At(from, 0), At(to, 0)], pale: true), Path(wave, Ink.Blue),
+        .. marks.Select(z => Mass(At(z.X, 0), 2, z.K % 2 == 0 ? Ink.Orange : Ink.Plain)),
+        Note(At(from + 0.05 * (to - from), -1.4), $"{from:F2}"), Note(At(to - 0.05 * (to - from), -1.4), $"{to:F2}"),
+    ];
+    return Animate(1, _ => shapes, title: "sin(1/x): orange zeros of sine, dark of cosine", framesPerSecond: 1);
+})
+```

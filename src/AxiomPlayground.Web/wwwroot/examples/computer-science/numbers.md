@@ -57,12 +57,12 @@ Live([r, start, steps], v =>
     var orbit = new (double X, double Y)[v.Whole(steps)];
     for (int i = 0; i < orbit.Length; i++)
     {
-        if (i < 14) { value = rate * value * (1 - value); last = value.ToDouble(); }
+        if (i < 12) { value = rate * value * (1 - value); last = value.ToDouble(); }
         else last = rate.ToDouble() * last * (1 - last);
         orbit[i] = (i + 1, last);
     }
-    Console.WriteLine($"after {Math.Min(orbit.Length, 14)} exact steps the denominator needs {value.Denominator.GetBitLength()} bits");
-    if (orbit.Length > 14) Console.WriteLine("beyond step 14 the picture goes on in floating point");
+    Console.WriteLine($"after {Math.Min(orbit.Length, 12)} exact steps the denominator needs {value.Denominator.GetBitLength()} bits");
+    if (orbit.Length > 12) Console.WriteLine("beyond step 12 the picture goes on in floating point");
     return StemPlot("value after each step", ("x", orbit));
 })
 ```

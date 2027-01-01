@@ -306,6 +306,22 @@ tags: periodic sets, intersection, union, complement, trigonometry
 library: Core.Solving.PeriodicIntervalSet, Core.Solving.RealInterval, Core.Expressions.Fn, Core.Expressions.Var, Core.Expressions.Expression, Core.NumberSystems.Rational
 expect: panel "sine above, cosine above"
 mode: nb
+## Where a secant exceeds a level
+The secant has poles: the solution is a family of arcs that stop exactly there.
+level: further
+kinds: interactive plot
+tags: periodic inequality, secant, poles, intervals
+library: Core.Solving.PeriodicIntervalSet, Core.Solving.RealInterval, Core.Expressions.Fn, Core.Expressions.Var, Core.NumberSystems.Rational
+expect: panel "level, turns shown"
+mode: nb
+## Waves that crowd towards zero
+The zeros of sine and cosine of one over x come ever closer; three families with their own whole numbers list them all.
+level: further
+kinds: interactive plot
+tags: periodic families, zeros, sine of one over x, whole numbers
+library: Core.Expressions.Fn, Core.Expressions.Var, Core.Expressions.Expression
+expect: panel "left end, right end"
+mode: nb
 @ mathematics/calculus
 # Calculus
 Derivatives, integrals, limits, series and sums, with worked steps.
@@ -1959,7 +1975,7 @@ Four radiators with a phase step between them point the beam without moving.
 level: further
 kinds: interactive plot
 tags: array, beam steering, phase, pattern
-library: Antennas.LinearArray, Core.Expressions.Expression, Core.NumberSystems.RationalMath, Core.Expressions.EvaluationContext
+library: Antennas.LinearArray, Core.Expressions.Expression, Core.NumberSystems.RationalMath, Core.Expressions.EvaluationContext, Core.Expressions.Var
 expect: panel "spacing (eighths)"
 mode: nb
 ## Directions without any signal
@@ -2935,6 +2951,41 @@ kinds:
 tags: permutation test, hypothesis test
 library: Statistics.ExactTests, AlgebraicStructures.Permutation, Statistics.Alternative
 expect: text "1/20"
+mode: nb
+@ data/measurement
+# Measurements
+Uncertainties that follow a formula, fits with their doubt, and the choice between two laws.
+## Which meter limits the resistance
+A voltage from four readings and a current from a meter tolerance give a resistance; the bars say who is to blame for its uncertainty.
+level: further
+kinds: interactive plot
+tags: uncertainty, budget, resistance, coverage factor, units
+library: Statistics.Measured, Statistics.ToleranceShape, Statistics.UncertaintyPropagation, Statistics.PropagationResult, Core.Expressions.Var, Core.NumberSystems.Rational, Core.Expressions.VariableExpression, Statistics.NormalDistribution
+expect: panel "meter tolerance, voltage scatter, level of confidence"
+mode: nb
+## A spring, its points and its band
+Noisy forces over the stretch of a spring: the fitted line, the band that holds it and the stiffness with its uncertainty in brackets.
+level: further
+kinds: interactive plot
+tags: curve fit, confidence band, noise, spring, units
+library: Statistics.CurveFit, Statistics.CurveFitResult, Statistics.FitData, Statistics.Measured, Core.Expressions.Var, Core.NumberSystems.Rational
+expect: panel "noise, points, true stiffness"
+mode: nb
+## Steady or accelerating
+A line and a parabola are fitted to the same positions of a cart; Akaike's criterion charges the extra parameter.
+level: further
+kinds: interactive plot
+tags: model selection, Akaike criterion, curve fit, acceleration, units
+library: Statistics.CurveFit, Statistics.CurveFitResult, Statistics.FitData, Core.Expressions.Var, Core.NumberSystems.Rational
+expect: panel "acceleration, noise, points"
+mode: nb
+## Energy of a body at rest on average
+Where the speed is zero on average the linear formula claims no uncertainty at all; the second order and Monte Carlo disagree with it.
+level: further
+kinds: interactive plot
+tags: uncertainty, Monte Carlo, second order, kinetic energy, units
+library: Statistics.Measured, Statistics.UncertaintyPropagation, Statistics.PropagationResult, Statistics.SecondOrderUncertainty, Statistics.MonteCarloUncertainty, Statistics.PropagationStatus, Core.Expressions.Var
+expect: panel "mean speed, spread of the speed, mass"
 mode: nb
 @ data/probability
 # Probability

@@ -41,19 +41,20 @@ Four radiators with a phase step between them point the beam without moving.
 level: further
 kinds: interactive plot
 tags: array, beam steering, phase, pattern
-library: Antennas.LinearArray, Core.Expressions.Expression, Core.NumberSystems.RationalMath, Core.Expressions.EvaluationContext
+library: Antennas.LinearArray, Core.Expressions.Expression, Core.NumberSystems.RationalMath, Core.Expressions.EvaluationContext, Core.Expressions.Var
 expect: panel "spacing (eighths)"
 
 ```csharp
 var spacing = Knob("spacing (eighths)", 1, 8, 4, step: 1);
 var phase = Knob("phase step (eighths of a turn)", -4, 4, 0, step: 1);
+var u = Var.New();       // the cosine of the angle
 Live([spacing, phase], v =>
 {
     var p = v.Exact(phase) / 8;
     var array = LinearArray.Uniform(4, v.Exact(spacing) / 8).WithPhases(0, p, 2 * p, 3 * p);
-    var values = Enumerable.Range(0, 181)
-        .Select(i => array.Power(Expression.Constant(RationalMath.Pi(20) * i / 180)).Evaluate(EvaluationContext.Empty.WithDigits(10)).ToDouble()).ToArray();
-    return LinePlot("power over the angle (degrees)", 0, 180, ("array", degrees => values[(int)Math.Round(degrees)]));
+    var factor = array.FactorAt(u);
+    var power = Numeric(factor.Real * factor.Real + factor.Imaginary * factor.Imaginary, u);     // compiled once for all angles
+    return LinePlot("power over the angle (degrees)", 0, 180, ("array", degrees => power(Math.Cos(degrees * Math.PI / 180))));
 })
 ```
 

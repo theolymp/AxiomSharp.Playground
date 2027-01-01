@@ -24,7 +24,7 @@ Live([preyStart, predatorStart, growth], v =>
     var flow = model.Equations.Compile<double>();
     var loop = flow.Trajectory(14, (x, v[preyStart]), (y, v[predatorStart]));
     var still = (X: model.Equilibrium.Prey.EvaluateDouble(), Y: model.Equilibrium.Predator.EvaluateDouble());
-    var way = Enumerable.Range(0, 281).Select(i => (ScenePoint)(loop.At(i / 20.0, x), loop.At(i / 20.0, y))).ToArray();
+    var way = Enumerable.Range(0, 141).Select(i => (ScenePoint)(loop.At(i / 10.0, x), loop.At(i / 10.0, y))).ToArray();
     return Animate(7, t =>
     [
         Path([(0, 6.5), (0, 0), (7, 0)], pale: true), Note((6.6, -0.35), "prey"), Note((1, 6.8), "predators"),

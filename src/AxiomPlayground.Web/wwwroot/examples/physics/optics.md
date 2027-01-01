@@ -86,6 +86,7 @@ expect: panel "pairs"
 
 ```csharp
 var pairs = Knob("pairs", 1, 6, 4, step: 1);
+var spectra = new Dictionary<int, (double, double)[]>();      // each mirror is worked out once
 Live(pairs, v =>
 {
     var layers = Enumerable.Range(0, 2 * (int)v[pairs])
@@ -94,8 +95,9 @@ Live(pairs, v =>
     var exact = mirror.Reflectance();
     Console.WriteLine($"at the design wavelength: {exact}");
     // Detuned(r) multiplies every phase by r = design wavelength / wavelength
-    var bars = Enumerable.Range(0, 41).Select(i => 400 + 10 * i)
-        .Select(nm => ((double)nm, 100 * mirror.Detuned((Rational)550 / nm).Reflectance(6).ToDouble())).ToArray();
+    if (!spectra.TryGetValue((int)v[pairs], out var bars))
+        spectra[(int)v[pairs]] = bars = [.. Enumerable.Range(0, 41).Select(i => 400 + 10 * i)
+            .Select(nm => ((double)nm, 100 * mirror.Detuned((Rational)550 / nm).Reflectance(6).ToDouble()))];
     return StemPlot("reflected light (%) over wavelength (nm), designed for 550 nm", ("mirror", bars));
 })
 ```

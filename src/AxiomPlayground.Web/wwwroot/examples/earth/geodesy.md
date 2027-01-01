@@ -201,8 +201,10 @@ Live([latitude, longitude], v =>
     var place = GeographicSystem.Etrs89.At(north.Degrees(), east.Degrees());
     var strip = (int)Math.Round(east.ToDouble() / 3);     // the strips are 3 degrees wide
     var old = place.To(ProjectedSystem.GaussKrueger(strip), 2, HelmertShift.DhdnToEtrs89).Position;
-    var other = new GeographicSystem(Datum.Dhdn).At(place.Point).To(GeographicSystem.Etrs89, HelmertShift.DhdnToEtrs89).Position;
-    var apart = place.DistanceTo(other, 4).Value.EvaluateDouble();
+    var other = new GeographicSystem(Datum.Dhdn).At(place.Point).To(GeographicSystem.Etrs89, 9, HelmertShift.DhdnToEtrs89).Position;
+    // the same numbers read on the old datum, on the same grid: the difference is a straight line on the map
+    var same = new GeographicSystem(Datum.Dhdn).At(place.Point).To(ProjectedSystem.GaussKrueger(strip), 2).Position;
+    var apart = old.GridDistanceTo(same).Value.EvaluateDouble();
     Console.WriteLine($"Gauss-Krueger {strip}: {old.Easting.Value.EvaluateDouble():F2} m east, {old.Northing.Value.EvaluateDouble():F2} m north");
     Console.WriteLine($"old datum, same numbers: {apart:F0} m away");
 

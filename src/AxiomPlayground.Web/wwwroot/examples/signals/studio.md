@@ -207,16 +207,22 @@ expect: plot "frequency (Hz)"
 
 ```csharp
 // a sine that rises from 200 Hz to 12 kHz
-var sweep = ToneGenerator.ExponentialSweep(48000, 144000, 200, 12000);
+var sweep = ToneGenerator.ExponentialSweep(48000, 96000, 200, 12000);
 var clean = Switch("oversampling");
 // listen: without oversampling, extra tones run downwards while the sweep rises
 // (the plot shows level over time and hardly changes; the tones are in the next cell)
 var bent = Rack(sweep, clean, v => [Fx.HardClip(0.2, 4, v.On(clean) ? 8 : 1)]);
 // --- next cell ---
 // the falling lines are the aliases; with oversampling they are gone
+var pictures = new Dictionary<int, AxiomPlayground.Engine.Picture>();      // both switch positions are rendered once
 Live(clean, v =>
 {
-    var drive = Drive<double>.HardClip(48000, new Rational(1, 5), 4, v.On(clean) ? 8 : 1);
-    return SpectrogramPlot(drive.Render(sweep[0]), 48000);
+    var factor = v.On(clean) ? 8 : 1;
+    if (!pictures.TryGetValue(factor, out var picture))
+    {
+        var drive = Drive<double>.HardClip(48000, new Rational(1, 5), 4, factor);
+        pictures[factor] = picture = SpectrogramPlot(drive.Render(sweep[0]), 48000);
+    }
+    return picture;
 })
 ```
