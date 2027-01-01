@@ -22,6 +22,9 @@ public class ExactnessTests
     [InlineData("Sin(x).Evaluate((\"x\", 1))", Precision.Unknown)]
     [InlineData("(1, Sin(x).Evaluate((\"x\", 1)))", Precision.Unknown)]
     [InlineData("x + Sin(x).Evaluate((\"x\", 1))", Precision.Unknown)]
+    // a number marked as approximate says so itself, also inside a term
+    [InlineData("ExtremaFinder.ClassifyExtrema(Sin(x), x, [Expression.Constant(1)])[0].Value", Precision.Rounded)]
+    [InlineData("x + ExtremaFinder.ClassifyExtrema(Sin(x), x, [Expression.Constant(1)])[0].Value", Precision.Rounded)]
     [InlineData("\"3.5\"", Precision.None)]
     [InlineData("true", Precision.None)]
     [InlineData("var a = 1;", Precision.None)]

@@ -122,7 +122,9 @@ public sealed partial class QueryEngine(IFormulaParser? parser = null)
         else
         {
             var value = r.Symbolic ?? Expression.Constant(r.Value!.Value);
-            pods.Add(Pod.Math("Limit", $"{head} {(r.IsExact ? "=" : @"\approx")} {value.ToLatex()}"));
+            // IsExact speaks of the decimal value; an irrational limit such as e has its exact term in Symbolic
+            bool exact = r.IsExact || (r.Symbolic is not null && Exactness.Of(r.Symbolic) != Precision.Rounded);
+            pods.Add(Pod.Math("Limit", $"{head} {(exact ? "=" : @"\approx")} {value.ToLatex()}"));
             AddNumeric(pods, value);
         }
         if (r.Method != LimitMethod.None) pods.Add(Pod.Note("Method", r.Description));

@@ -67,7 +67,7 @@ public static class Exactness
     // more than about 15 digits: Evaluate gives sin(1) as such a fraction
     private static bool MayBeApproximate(Rational value) => value.Denominator.GetBitLength() > 50;
 
-    // rounded when a constant of a floating-point domain sits anywhere in the tree
+    // rounded when a constant of a floating-point domain, or one marked as approximate, sits anywhere in the tree
     private static Precision InTree(Expression expression)
     {
         var result = Precision.Exact;
@@ -76,6 +76,7 @@ public static class Exactness
         {
             var type = node.GetType();
             if (type.IsGenericType && type.GetGenericArguments().Any(IsFloating)) return Precision.Rounded;
+            if (node is ConstantExpression { IsApproximate: true }) return Precision.Rounded;
             if (node is ConstantExpression constant && MayBeApproximate(constant.Value)) result = Precision.Unknown;
             foreach (var child in node.GetChildren()) open.Push(child);
         }
