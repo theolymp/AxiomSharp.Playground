@@ -338,6 +338,41 @@ tags: cyclotomic, factorisation, unit circle, polynomial
 library: Core.Solving.PolynomialRoots, Core.Expressions.Var, Core.Expressions.Expression
 expect: panel "n"
 mode: nb
+@ mathematics/floating-point
+# Exact against floating point
+Where double loses digits and exact values keep them.
+## A difference that vanishes
+The square root of k² + 1 minus k is tiny; double loses it as k grows.
+level: first
+kinds: interactive plot
+tags: precision, cancellation, double
+library: Core.Expressions.Expression, Core.Expressions.Var, Core.Expressions.Fn, Core.NumberSystems.Rational
+expect: panel "k = 10 to the power"
+mode: nb
+## The sine of a huge angle
+A double cannot even hold ten to the thirtieth; its sine belongs to a different number.
+level: further
+kinds: interactive plot
+tags: precision, sine, argument reduction
+library: Core.Expressions.Expression, Core.NumberSystems.Rational, Core.Expressions.Fn
+expect: panel "sine of 10 to the power"
+mode: nb
+## Almost whole numbers
+e to the π times the root of 163 misses a whole number only far behind the point; add decimals.
+level: further
+kinds: interactive plot
+tags: precision, pi, almost integers
+library: Core.Expressions.Expression, Core.Expressions.Fn, Core.NumberSystems.Rational
+expect: panel "n, decimals shown"
+mode: nb
+## One length in every unit
+Conversions are exact fractions wherever the unit is defined by one.
+level: first
+kinds: interactive plot
+tags: units, conversion, exact
+library: Units.Core.PhysicalUnit, Units.Core.Dimensions
+expect: panel "length"
+mode: nb
 @ mathematics/calculus
 # Calculus
 Derivatives, integrals, limits, series and sums, with worked steps.
@@ -1700,6 +1735,81 @@ kinds: plot
 tags: karnaugh, boolean, minimisation
 library: Logic.KarnaughMap
 expect: plot "((NOT(a) AND NOT(c)) AND d)"
+mode: nb
+## A traffic light with a fault input
+Move the step through the input word; the marked state and arrow follow. A fault makes yellow blink until repair.
+level: first
+kinds: interactive plot
+tags: state machine, moore, traffic light
+library: Logic.StateMachine
+expect: panel "step, fault at step, repair at step"
+mode: nb
+## From a state machine to flip-flops
+A turnstile becomes equations and Verilog; change the encoding and the flip-flop.
+level: further
+kinds: interactive plot
+tags: synthesis, flip-flop, verilog, encoding
+library: Circuits.StateMachineSynthesis, Logic.StateEncoding, Logic.FlipFlop, Logic.StateMachine
+expect: panel "encoding, flip-flop"
+mode: nb
+## Counting with a decision diagram
+How many of six switches must be on? The diagram counts the assignments without listing them.
+level: advanced
+kinds: interactive plot
+tags: bdd, counting, boolean
+library: Logic.Bdd, Logic.BooleanVariable, Logic.BddSpace
+expect: panel "switches that must be on"
+mode: nb
+## A fault no test can find
+The consensus term removes a glitch but hides one fault from every test pattern; switch it off.
+level: advanced
+kinds: interactive plot
+tags: testing, stuck-at, redundancy
+library: Circuits.GateNetwork, Logic.BooleanVariable, Circuits.Waveform
+expect: panel "consensus term b c"
+mode: nb
+@ electronics/power-electronics
+# Power electronics and machines
+Converters, supply lines and motors, computed and drawn.
+## Buck converter
+A switch, a coil and a capacitor step a voltage down; lower the load until the coil current reaches zero.
+level: first
+kinds: interactive plot
+tags: buck, converter, ripple
+library: Circuits.SwitchedConverter
+expect: panel "input, load, duty"
+mode: nb
+## Design of a boost converter
+Ask for an output voltage and two ripple limits; duty cycle, coil and capacitor follow exactly.
+level: further
+kinds: interactive plot
+tags: boost, converter, design
+library: Circuits.SwitchedConverter, Core.NumberSystems.Rational
+expect: panel "output wanted, current ripple of the mean, voltage ripple, load"
+mode: nb
+## A load at the end of a line
+The voltage at the load has two solutions up to the largest power the line can carry; raise the load past it.
+level: further
+kinds: interactive plot
+tags: load flow, power grid, voltage collapse
+library: Circuits.LoadFlow, Circuits.ComplexImpedance, Core.NumberSystems.Rational
+expect: panel "load power, line resistance, line reactance"
+mode: nb
+## Starting a DC motor
+Current and speed after switching on; the rotor waits until its torque beats load and friction.
+level: first
+kinds: interactive plot
+tags: motor, start, torque
+library: Circuits.DcMotor
+expect: panel "voltage, inertia, load torque, friction torque"
+mode: nb
+## Induction motor and fan
+The torque curve of the motor crosses the curve of the fan where the drive runs; raise the rotor resistance.
+level: advanced
+kinds: interactive plot
+tags: induction machine, slip, breakdown torque
+library: Circuits.InductionMachine, Circuits.StatorWinding, Circuits.RotorWinding, Circuits.LoadLine
+expect: panel "phase voltage, rotor resistance, fan torque at 150 rad/s"
 mode: nb
 @ electronics/circuits
 # Circuits
@@ -3450,6 +3560,33 @@ In binary arithmetic 0.1 + 0.2 misses 0.3, exact fractions hit it.
 level: first
 tags: rounding error, exactness, double
 expect: console "double: False"
+mode: nb
+@ computer-science/scheduling
+# Scheduling
+Who runs when: periodic tasks, projects and two machines.
+## Deadlines of periodic tasks
+Three tasks share one processor; lengthen one and compare the policies.
+level: further
+kinds: interactive plot
+tags: real time, rate monotonic, edf
+library: Optimization.TaskSet, Optimization.SchedulingPolicy, Optimization.PeriodicTask
+expect: panel "policy, control execution, log execution"
+mode: nb
+## The critical path of a building job
+Walls and pipes run side by side; only the slower one delays the roof.
+level: first
+kinds: interactive plot
+tags: critical path, project, slack
+library: Optimization.ProjectPlan, Optimization.ProjectActivity
+expect: panel "walls, pipes, roof"
+mode: nb
+## Two machines in a row
+Every part is sanded, then painted; Johnson's rule finds the shortest order.
+level: first
+kinds: interactive plot
+tags: flow shop, johnson, gantt
+library: Optimization.TwoMachineFlowShop, Optimization.FlowShopJob
+expect: panel "lid painting, box sanding, lamp painting"
 mode: nb
 @ computer-science/sets
 # Sets

@@ -1,26 +1,26 @@
 <svg class="graph-svg" xmlns="http://www.w3.org/2000/svg" width="520" height="420" viewBox="0 0 520 420" font-family="sans-serif"><style>:root{--f:#ffffff;--g:#dde8e5;--a:#5b7478;--i:#10292e;--c:#0e3b43}svg{color:var(--i)}@media(prefers-color-scheme:dark){:root{--f:#0e333b;--g:#1c454e;--a:#9dbbbb;--i:#e9f1ef;--c:#f0a202;--s0:#6cb4f0;--s1:#fb923c;--s2:#4ade80;--s3:#c99bff;--s4:#fbbf24;--s5:#2dd4bf}[stroke='#0072B2']{stroke:#56b4e9}[stroke='#D55E00']{stroke:#ff8a3d}[stroke='#009E73']{stroke:#2fd3a5}}.plot-frame{fill:var(--f);stroke:var(--a)}.plot-grid{stroke:var(--g)}.plot-axis{stroke:var(--a);stroke-width:2}.plot-tick,.plot-legend,.plot-title{display:none}.field-mark{stroke:var(--a);stroke-width:2;fill:none}.graph-edge{stroke:var(--a);stroke-width:2;fill:none}.graph-head{fill:var(--a)}.graph-edge.hi{stroke:var(--c);stroke-width:5}.graph-head.hi{fill:var(--c)}.graph-node{fill:var(--f);stroke:var(--c);stroke-width:2}.spectro-dark{display:none}@media(prefers-color-scheme:dark){.spectro-light{display:none}.spectro-dark{display:inline}}.face{stroke:var(--f);stroke-width:.5}.graph-label{fill:var(--i);font:600 18px system-ui}.graph-weight{fill:var(--i);font:16px system-ui}svg[preserveAspectRatio=none] :is(path,line){vector-effect:non-scaling-stroke}svg[preserveAspectRatio=none] path[stroke-width='2']{stroke-width:2.6px}</style>
 <line x1="40" y1="380" x2="394.78" y2="380" stroke="#222"/>
 <line x1="99.13" y1="380" x2="99.13" y2="384" stroke="#222"/>
-<text fill="currentColor" x="99.13" y="395" fill="#222" font-size="11" text-anchor="middle">-50</text>
+<text x="99.13" y="395" fill="#222" font-size="11" text-anchor="middle">-50</text>
 <line x1="246.96" y1="380" x2="246.96" y2="384" stroke="#222"/>
-<text fill="currentColor" x="246.96" y="395" fill="#222" font-size="11" text-anchor="middle">0</text>
+<text x="246.96" y="395" fill="#222" font-size="11" text-anchor="middle">0</text>
 <line x1="394.78" y1="380" x2="394.78" y2="384" stroke="#222"/>
-<text fill="currentColor" x="394.78" y="395" fill="#222" font-size="11" text-anchor="middle">50</text>
-<text fill="currentColor" x="394.78" y="409" fill="#222" font-size="11" text-anchor="end">sigma in MPa</text>
+<text x="394.78" y="395" fill="#222" font-size="11" text-anchor="middle">50</text>
+<text x="394.78" y="409" fill="#222" font-size="11" text-anchor="end">sigma in MPa</text>
 <line x1="40" y1="380" x2="40" y2="40" stroke="#222"/>
 <line x1="36" y1="357.83" x2="40" y2="357.83" stroke="#222"/>
-<text fill="currentColor" x="34" y="361.83" fill="#222" font-size="11" text-anchor="end">-50</text>
+<text x="34" y="361.83" fill="#222" font-size="11" text-anchor="end">-50</text>
 <line x1="36" y1="210" x2="40" y2="210" stroke="#222"/>
-<text fill="currentColor" x="34" y="214" fill="#222" font-size="11" text-anchor="end">0</text>
+<text x="34" y="214" fill="#222" font-size="11" text-anchor="end">0</text>
 <line x1="36" y1="62.17" x2="40" y2="62.17" stroke="#222"/>
-<text fill="currentColor" x="34" y="66.17" fill="#222" font-size="11" text-anchor="end">50</text>
-<text fill="currentColor" x="40" y="25" fill="#222" font-size="11" text-anchor="middle">tau in MPa</text>
+<text x="34" y="66.17" fill="#222" font-size="11" text-anchor="end">50</text>
+<text x="40" y="25" fill="#222" font-size="11" text-anchor="middle">tau in MPa</text>
 <line x1="99.13" y1="210" x2="394.78" y2="210" stroke="#222"/>
 <circle cx="320.87" cy="210" r="73.91" fill="none" stroke="#999"/>
 <circle cx="173.04" cy="210" r="73.91" fill="none" stroke="#999"/>
 <circle cx="246.96" cy="210" r="147.83" fill="none" stroke="#1f77b4"/>
 <circle cx="365.22" cy="121.3" r="3" fill="#d62728" stroke="#d62728"/>
-<text fill="currentColor" x="99.13" y="205" fill="#222" font-size="11" text-anchor="middle">s3 = -50</text>
-<text fill="currentColor" x="246.96" y="205" fill="#222" font-size="11" text-anchor="middle">s2 = 0</text>
-<text fill="currentColor" x="394.78" y="205" fill="#222" font-size="11" text-anchor="middle">s1 = 50</text>
+<text x="99.13" y="205" fill="#222" font-size="11" text-anchor="middle">s3 = -50</text>
+<text x="246.96" y="205" fill="#222" font-size="11" text-anchor="middle">s2 = 0</text>
+<text x="394.78" y="205" fill="#222" font-size="11" text-anchor="middle">s1 = 50</text>
 </svg>

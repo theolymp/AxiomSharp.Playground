@@ -1,0 +1,46 @@
+<svg class="graph-svg" xmlns="http://www.w3.org/2000/svg" width="390" height="260" viewBox="0 0 390 260" font-family="sans-serif"><style>:root{--f:#ffffff;--g:#dde8e5;--a:#5b7478;--i:#10292e;--c:#0e3b43}svg{color:var(--i)}@media(prefers-color-scheme:dark){:root{--f:#0e333b;--g:#1c454e;--a:#9dbbbb;--i:#e9f1ef;--c:#f0a202;--s0:#6cb4f0;--s1:#fb923c;--s2:#4ade80;--s3:#c99bff;--s4:#fbbf24;--s5:#2dd4bf}[stroke='#0072B2']{stroke:#56b4e9}[stroke='#D55E00']{stroke:#ff8a3d}[stroke='#009E73']{stroke:#2fd3a5}}.plot-frame{fill:var(--f);stroke:var(--a)}.plot-grid{stroke:var(--g)}.plot-axis{stroke:var(--a);stroke-width:2}.plot-tick,.plot-legend,.plot-title{display:none}.field-mark{stroke:var(--a);stroke-width:2;fill:none}.graph-edge{stroke:var(--a);stroke-width:2;fill:none}.graph-head{fill:var(--a)}.graph-edge.hi{stroke:var(--c);stroke-width:5}.graph-head.hi{fill:var(--c)}.graph-node{fill:var(--f);stroke:var(--c);stroke-width:2}.spectro-dark{display:none}@media(prefers-color-scheme:dark){.spectro-light{display:none}.spectro-dark{display:inline}}.face{stroke:var(--f);stroke-width:.5}.graph-label{fill:var(--i);font:600 18px system-ui}.graph-weight{fill:var(--i);font:16px system-ui}svg[preserveAspectRatio=none] :is(path,line){vector-effect:non-scaling-stroke}svg[preserveAspectRatio=none] path[stroke-width='2']{stroke-width:2.6px}</style>
+<rect width="390" height="260" fill="#ffffff"/>
+<defs><clipPath id="dc-current-area"><rect x="64" y="36" width="310" height="176"/></clipPath></defs>
+<g class="grid" stroke="#e6e6e6" stroke-width="1">
+<line x1="64" y1="36" x2="64" y2="212"/>
+<line x1="126" y1="36" x2="126" y2="212"/>
+<line x1="188" y1="36" x2="188" y2="212"/>
+<line x1="250" y1="36" x2="250" y2="212"/>
+<line x1="312" y1="36" x2="312" y2="212"/>
+<line x1="374" y1="36" x2="374" y2="212"/>
+<line x1="64" y1="212" x2="374" y2="212"/>
+<line x1="64" y1="133.76" x2="374" y2="133.76"/>
+<line x1="64" y1="55.53" x2="374" y2="55.53"/>
+</g>
+<g class="axes" stroke="#000000" stroke-width="1">
+<line x1="64" y1="212" x2="374" y2="212"/>
+<line x1="64" y1="36" x2="64" y2="212"/>
+</g>
+<g class="series" clip-path="url(#dc-current-area)" fill="none" stroke-linejoin="round" stroke-linecap="round">
+<polyline points="64,212 65.45,172.88 65.55,170.47 67.1,138.17 68.65,113.26 70.2,94.27 71.75,80.02 73.3,69.57 74.85,62.14 76.4,57.12 77.95,54.01 79.5,52.41 81.05,52 82.6,52.51 84.15,53.74 85.7,55.52 87.25,57.72 88.8,60.23 90.35,62.96 91.9,65.85 93.45,68.83 95,71.88 96.55,74.95 98.1,78.02 99.65,81.06 101.2,84.06 102.75,87.02 104.3,89.91 105.85,92.74 107.4,95.49 108.95,98.17 110.5,100.78 112.05,103.3 113.6,105.75 115.15,108.12 116.7,110.41 118.25,112.63 119.8,114.77 121.35,116.84 122.9,118.84 124.45,120.77 126,122.64 127.55,124.44 129.1,126.17 130.65,127.85 132.2,129.46 133.75,131.02 135.3,132.52 136.85,133.97 138.4,135.37 139.95,136.71 141.5,138.01 143.05,139.27 144.6,140.47 146.15,141.64 147.7,142.76 149.25,143.84 150.8,144.89 152.35,145.89 153.9,146.86 155.45,147.8 157,148.7 158.55,149.57 160.1,150.41 161.65,151.21 163.2,151.99 164.75,152.74 166.3,153.47 167.85,154.17 169.4,154.84 170.95,155.49 172.5,156.11 174.05,156.72 175.6,157.3 177.15,157.86 178.7,158.4 180.25,158.92 181.8,159.42 183.35,159.9 184.9,160.37 186.45,160.82 188,161.25 189.55,161.67 191.1,162.07 192.65,162.46 194.2,162.84 195.75,163.2 197.3,163.55 198.85,163.88 200.4,164.21 201.95,164.52 203.5,164.82 205.05,165.11 206.6,165.39 208.15,165.66 209.7,165.92 211.25,166.17 212.8,166.41 214.35,166.64 215.9,166.87 217.45,167.08 219,167.29 220.55,167.49 222.1,167.69 223.65,167.87 225.2,168.05 226.75,168.23 228.3,168.39 229.85,168.55 231.4,168.71 232.95,168.86 234.5,169.01 236.05,169.14 237.6,169.28 239.15,169.41 240.7,169.53 242.25,169.65 243.8,169.77 245.35,169.88 246.9,169.99 248.45,170.09 250,170.19 251.55,170.29 253.1,170.38 254.65,170.47 256.2,170.56 257.75,170.64 259.3,170.72 260.85,170.8 262.4,170.88 263.95,170.95 265.5,171.02 267.05,171.08 268.6,171.15 270.15,171.21 271.7,171.27 273.25,171.33 274.8,171.39 276.35,171.44 277.9,171.49 279.45,171.54 281,171.59 282.55,171.64 284.1,171.68 285.65,171.72 287.2,171.77 288.75,171.81 290.3,171.84 291.85,171.88 293.4,171.92 294.95,171.95 296.5,171.99 298.05,172.02 299.6,172.05 301.15,172.08 302.7,172.11 304.25,172.14 305.8,172.16 307.35,172.19 308.9,172.21 310.45,172.24 312,172.26 313.55,172.28 315.1,172.3 316.65,172.33 318.2,172.35 319.75,172.36 321.3,172.38 322.85,172.4 324.4,172.42 325.95,172.44 327.5,172.45 329.05,172.47 330.6,172.48 332.15,172.5 333.7,172.51 335.25,172.52 336.8,172.54 338.35,172.55 339.9,172.56 341.45,172.57 343,172.58 344.55,172.59 346.1,172.6 347.65,172.61 349.2,172.62 350.75,172.63 352.3,172.64 353.85,172.65 355.4,172.66 356.95,172.67 358.5,172.67 360.05,172.68 361.6,172.69 363.15,172.7 364.7,172.7 366.25,172.71 367.8,172.72 369.35,172.72 370.9,172.73 372.45,172.73 374,172.74" stroke="#1f77b4" stroke-width="2"/>
+</g>
+<rect class="frame" x="64" y="36" width="310" height="176" fill="none" stroke="#444444" stroke-width="1"/>
+<g class="ticks" font-size="11" fill="#000000">
+<line x1="64" y1="212" x2="64" y2="217" stroke="#444444"/>
+<text x="64" y="229" text-anchor="middle">0.0</text>
+<line x1="126" y1="212" x2="126" y2="217" stroke="#444444"/>
+<text x="126" y="229" text-anchor="middle">0.1</text>
+<line x1="188" y1="212" x2="188" y2="217" stroke="#444444"/>
+<text x="188" y="229" text-anchor="middle">0.2</text>
+<line x1="250" y1="212" x2="250" y2="217" stroke="#444444"/>
+<text x="250" y="229" text-anchor="middle">0.3</text>
+<line x1="312" y1="212" x2="312" y2="217" stroke="#444444"/>
+<text x="312" y="229" text-anchor="middle">0.4</text>
+<line x1="374" y1="212" x2="374" y2="217" stroke="#444444"/>
+<text x="374" y="229" text-anchor="middle">0.5</text>
+<line x1="59" y1="212" x2="64" y2="212" stroke="#444444"/>
+<text x="56" y="216" text-anchor="end">0</text>
+<line x1="59" y1="133.76" x2="64" y2="133.76" stroke="#444444"/>
+<text x="56" y="137.76" text-anchor="end">10</text>
+<line x1="59" y1="55.53" x2="64" y2="55.53" stroke="#444444"/>
+<text x="56" y="59.53" text-anchor="end">20</text>
+</g>
+<text class="title" x="195" y="24" text-anchor="middle" font-size="16" font-weight="bold">Armature current</text>
+<text class="xlabel" x="219" y="250" text-anchor="middle" font-size="13" font-style="italic">t in s</text>
+<text class="ylabel" x="16" y="124" text-anchor="middle" font-size="13" font-style="italic" transform="rotate(-90 16 124)">i in A</text>
+</svg>

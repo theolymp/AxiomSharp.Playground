@@ -140,10 +140,11 @@ public sealed class NotebookRunner
         }
 
         var source = NextSteps.Source(code);
+        (code, var types) = SplitTypes(code);
         code = InsertBudgetChecks(code);
         var (names, functions) = Analyze(code);
         var inherited = Inherit(above);
-        var (assemblyBytes, errors, used) = Compile(code, names, inherited);
+        var (assemblyBytes, errors, used) = Compile(code, types, names, inherited);
         inherited = used;
         if (assemblyBytes is null)
         {
@@ -151,6 +152,31 @@ public sealed class NotebookRunner
             return null;
         }
         return new Prepared(assemblyBytes, started, functions, inherited, source);
+    }
+
+    /// <summary>
+    /// The enums, records, structs and classes a cell declares after its statements, which cannot stand inside a method:
+    /// they are blanked out of the statements (lines and columns stay) and returned to be placed next to them. A later
+    /// cell does not see them.
+    /// </summary>
+    internal static (string Statements, string Types) SplitTypes(string code)
+    {
+        var declared = CSharpSyntaxTree.ParseText(code, new CSharpParseOptions(LanguageVersion.Latest))
+            .GetCompilationUnitRoot().Members.OfType<BaseTypeDeclarationSyntax>().ToList();
+        if (declared.Count == 0) return (code, "");
+        var statements = code.ToCharArray();
+        var types = new StringBuilder();
+        foreach (var type in declared)
+        {
+            // public: the browser runtime refuses the library's access to a private nested type, which the desktop allows
+            var text = type.ToString();
+            if (!type.Modifiers.Any(m => SyntaxFacts.IsAccessibilityModifier(m.Kind())))
+                text = text.Insert(type.AttributeLists.Count == 0 ? 0 : type.AttributeLists.Last().Span.End - type.SpanStart, " public ");
+            types.Append(text).Append('\n');
+            for (int i = type.SpanStart; i < type.Span.End; i++)
+                if (statements[i] is not ('\n' or '\r')) statements[i] = ' ';
+        }
+        return (new string(statements), types.ToString());
     }
 
     private const string BudgetPrefix = "class C { object M() {\n";
@@ -396,8 +422,8 @@ public sealed class NotebookRunner
         => (fn.Modifiers.Any(SyntaxKind.StaticKeyword) ? "" : "static ") + fn.WithoutLeadingTrivia().ToFullString();
 
     /// <summary>What a run puts before and after the cell's code, for the language service.</summary>
-    internal static (string Prefix, string Suffix) Frame(IEnumerable<CellResult?>? above)
-        => (Header + Usable(Inherit(above)).Prelude + RunHeader + "\n", "\n;\nreturn null;\n} }");
+    internal static (string Prefix, string Suffix) Frame(IEnumerable<CellResult?>? above, string types = "")
+        => (Header + Usable(Inherit(above)).Prelude + RunHeader + "\n", "\n;\nreturn null;\n}\n" + types + "}");
 
     /// <summary>The members of the cell class for the cells above: <see cref="Functions"/> first, then <see cref="Fields"/>.</summary>
     private sealed record Inherited(IReadOnlyList<(string Name, string Source)> Functions, string Fields,
@@ -431,7 +457,7 @@ public sealed class NotebookRunner
     {
         while (inherited.Functions.Count > 0)
         {
-            var (bytes, _, prelude) = TryCompile("", "", inherited.Prelude);
+            var (bytes, _, prelude) = TryCompile("", "", "", inherited.Prelude);
             if (bytes is not null || prelude.Count == 0) break;
             var smaller = inherited.Without(prelude);
             if (smaller.Functions.Count == inherited.Functions.Count) break;
@@ -487,7 +513,8 @@ public sealed class NotebookRunner
     /// <summary>C# name of a type cell code can spell, or null for non-public and compiler-generated types.</summary>
     private static string? CSharpTypeName(Type t)
     {
-        if (!t.IsVisible || t.IsPointer || t.IsByRef) return null;
+        // a type a cell declares lives in the assembly of that cell only
+        if (!t.IsVisible || t.IsPointer || t.IsByRef || t.Assembly.GetName().Name!.StartsWith("Cell", StringComparison.Ordinal)) return null;
         if (t.IsArray) return CSharpTypeName(t.GetElementType()!) is { } e ? e + "[" + new string(',', t.GetArrayRank() - 1) + "]" : null;
         var args = t.IsGenericType ? t.GetGenericArguments() : [];
         var names = new List<string>();
@@ -539,14 +566,14 @@ public sealed class NotebookRunner
         return name[..tick] + "<" + string.Join(", ", t.GetGenericArguments().Select(a => a.Name)) + ">";
     }
 
-    private static (byte[]? Bytes, IReadOnlyList<string> Errors, Inherited Used) Compile(string code, IReadOnlyList<string> names, Inherited inherited)
+    private static (byte[]? Bytes, IReadOnlyList<string> Errors, Inherited Used) Compile(string code, string types, IReadOnlyList<string> names, Inherited inherited)
     {
         while (true)
         {
             // with the capture of the variables first; a cell the capture code does not fit (ref structs, unassigned variables, ...)
             // runs without it
-            var result = TryCompile(code, names.Count > 0 ? CaptureStatement(names) : "", inherited.Prelude);
-            if (result.Bytes is null && names.Count > 0) result = TryCompile(code, "", inherited.Prelude);
+            var result = TryCompile(code, types, names.Count > 0 ? CaptureStatement(names) : "", inherited.Prelude);
+            if (result.Bytes is null && names.Count > 0) result = TryCompile(code, types, "", inherited.Prelude);
             if (result.Bytes is null && result.Prelude.Count > 0)
             {
                 var smaller = inherited.Without(result.Prelude);
@@ -560,7 +587,7 @@ public sealed class NotebookRunner
         }
     }
 
-    private static (byte[]? Bytes, IReadOnlyList<string> Errors, IReadOnlyList<(int Line, string Message)> Prelude) TryCompile(string code, string capture, string prelude)
+    private static (byte[]? Bytes, IReadOnlyList<string> Errors, IReadOnlyList<(int Line, string Message)> Prelude) TryCompile(string code, string types, string capture, string prelude)
     {
         var candidates = new List<string>();
         var rewritten = ReturnLastExpression(code, capture);
@@ -573,7 +600,7 @@ public sealed class NotebookRunner
         int preludeLines = prelude.Count(c => c == '\n');
         foreach (var body in candidates)
         {
-            var tree = CSharpSyntaxTree.ParseText(Header + prelude + RunHeader + "\n" + body + "\n} }", new CSharpParseOptions(LanguageVersion.Latest));
+            var tree = CSharpSyntaxTree.ParseText(Header + prelude + RunHeader + "\n" + body + "\n}\n" + types + "}", new CSharpParseOptions(LanguageVersion.Latest));
             var compilation = CSharpCompilation.Create(
                 "Cell" + Guid.NewGuid().ToString("N"),
                 [tree],

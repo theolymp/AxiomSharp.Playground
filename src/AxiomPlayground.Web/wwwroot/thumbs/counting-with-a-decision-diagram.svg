@@ -1,0 +1,55 @@
+<svg class="graph-svg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 296 584" width="296" height="584" font-family="sans-serif" font-size="14" fill="currentColor"><style>:root{--f:#ffffff;--g:#dde8e5;--a:#5b7478;--i:#10292e;--c:#0e3b43}svg{color:var(--i)}@media(prefers-color-scheme:dark){:root{--f:#0e333b;--g:#1c454e;--a:#9dbbbb;--i:#e9f1ef;--c:#f0a202;--s0:#6cb4f0;--s1:#fb923c;--s2:#4ade80;--s3:#c99bff;--s4:#fbbf24;--s5:#2dd4bf}[stroke='#0072B2']{stroke:#56b4e9}[stroke='#D55E00']{stroke:#ff8a3d}[stroke='#009E73']{stroke:#2fd3a5}}.plot-frame{fill:var(--f);stroke:var(--a)}.plot-grid{stroke:var(--g)}.plot-axis{stroke:var(--a);stroke-width:2}.plot-tick,.plot-legend,.plot-title{display:none}.field-mark{stroke:var(--a);stroke-width:2;fill:none}.graph-edge{stroke:var(--a);stroke-width:2;fill:none}.graph-head{fill:var(--a)}.graph-edge.hi{stroke:var(--c);stroke-width:5}.graph-head.hi{fill:var(--c)}.graph-node{fill:var(--f);stroke:var(--c);stroke-width:2}.spectro-dark{display:none}@media(prefers-color-scheme:dark){.spectro-light{display:none}.spectro-dark{display:inline}}.face{stroke:var(--f);stroke-width:.5}.graph-label{fill:var(--i);font:600 18px system-ui}.graph-weight{fill:var(--i);font:16px system-ui}svg[preserveAspectRatio=none] :is(path,line){vector-effect:non-scaling-stroke}svg[preserveAspectRatio=none] path[stroke-width='2']{stroke-width:2.6px}</style>
+<defs><marker id="tip" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
+<path d="M136.95 42.75C136.95 69.88 119 69.88 119 97" data-from="73" data-to="67" fill="none" stroke="currentColor" stroke-dasharray="5 4" marker-end="url(#tip)"/>
+<path d="M159.05 42.75C159.05 69.88 177 69.88 177 97" data-from="73" data-to="72" fill="none" stroke="currentColor" marker-end="url(#tip)"/>
+<path d="M99.95 124.75C99.95 151.88 82 151.88 82 179" data-from="67" data-to="59" fill="none" stroke="currentColor" stroke-dasharray="5 4" marker-end="url(#tip)"/>
+<path d="M122.05 124.75C122.05 151.88 140 151.88 140 179" data-from="67" data-to="66" fill="none" stroke="currentColor" marker-end="url(#tip)"/>
+<path d="M173.95 124.75C173.95 151.88 156 151.88 156 179" data-from="72" data-to="66" fill="none" stroke="currentColor" stroke-dasharray="5 4" marker-end="url(#tip)"/>
+<path d="M196.05 124.75C196.05 151.88 214 151.88 214 179" data-from="72" data-to="71" fill="none" stroke="currentColor" marker-end="url(#tip)"/>
+<path d="M62.95 206.75C62.95 233.88 65 233.88 65 261" data-from="59" data-to="49" fill="none" stroke="currentColor" stroke-dasharray="5 4" marker-end="url(#tip)"/>
+<path d="M85.05 206.75C85.05 233.88 123 233.88 123 261" data-from="59" data-to="58" fill="none" stroke="currentColor" marker-end="url(#tip)"/>
+<path d="M136.95 206.75C136.95 233.88 139 233.88 139 261" data-from="66" data-to="58" fill="none" stroke="currentColor" stroke-dasharray="5 4" marker-end="url(#tip)"/>
+<path d="M159.05 206.75C159.05 233.88 197 233.88 197 261" data-from="66" data-to="65" fill="none" stroke="currentColor" marker-end="url(#tip)"/>
+<path d="M210.95 206.75C210.95 233.88 213 233.88 213 261" data-from="71" data-to="65" fill="none" stroke="currentColor" stroke-dasharray="5 4" marker-end="url(#tip)"/>
+<path d="M233.05 206.75C233.05 230.88 259 230.88 259 255L259 297C259 317 256 317 256 337L256 379C256 399 253 399 253 419L253 461C253 483 193 483 193 505" data-from="71" data-to="1" fill="none" stroke="currentColor" marker-end="url(#tip)"/>
+<path d="M45.95 288.75C45.95 312.88 40 312.88 40 337L40 379C40 399 43 399 43 419L43 461C43 483 103 483 103 505" data-from="49" data-to="0" fill="none" stroke="currentColor" stroke-dasharray="5 4" marker-end="url(#tip)"/>
+<path d="M68.05 288.75C68.05 315.88 86 315.88 86 343" data-from="49" data-to="48" fill="none" stroke="currentColor" marker-end="url(#tip)"/>
+<path d="M119.95 288.75C119.95 315.88 102 315.88 102 343" data-from="58" data-to="48" fill="none" stroke="currentColor" stroke-dasharray="5 4" marker-end="url(#tip)"/>
+<path d="M142.05 288.75C142.05 315.88 160 315.88 160 343" data-from="58" data-to="57" fill="none" stroke="currentColor" marker-end="url(#tip)"/>
+<path d="M193.95 288.75C193.95 315.88 176 315.88 176 343" data-from="65" data-to="57" fill="none" stroke="currentColor" stroke-dasharray="5 4" marker-end="url(#tip)"/>
+<path d="M216.05 288.75C216.05 312.88 222 312.88 222 337L222 379C222 399 219 399 219 419L219 461C219 483 193 483 193 505" data-from="65" data-to="1" fill="none" stroke="currentColor" marker-end="url(#tip)"/>
+<path d="M82.95 370.75C82.95 394.88 77 394.88 77 419L77 461C77 483 103 483 103 505" data-from="48" data-to="0" fill="none" stroke="currentColor" stroke-dasharray="5 4" marker-end="url(#tip)"/>
+<path d="M105.05 370.75C105.05 397.88 123 397.88 123 425" data-from="48" data-to="47" fill="none" stroke="currentColor" marker-end="url(#tip)"/>
+<path d="M156.95 370.75C156.95 397.88 139 397.88 139 425" data-from="57" data-to="47" fill="none" stroke="currentColor" stroke-dasharray="5 4" marker-end="url(#tip)"/>
+<path d="M179.05 370.75C179.05 394.88 185 394.88 185 419L185 461C185 483 185 483 185 505" data-from="57" data-to="1" fill="none" stroke="currentColor" marker-end="url(#tip)"/>
+<path d="M119.95 452.75C119.95 478.88 119 478.88 119 505" data-from="47" data-to="0" fill="none" stroke="currentColor" stroke-dasharray="5 4" marker-end="url(#tip)"/>
+<path d="M142.05 452.75C142.05 478.88 177 478.88 177 505" data-from="47" data-to="1" fill="none" stroke="currentColor" marker-end="url(#tip)"/>
+<circle cx="148" cy="30" r="17" data-node="73" fill="none" stroke="currentColor" stroke-width="1.5"/>
+<text fill="currentColor" x="148" y="30" text-anchor="middle" dominant-baseline="central">x1</text>
+<circle cx="111" cy="112" r="17" data-node="67" fill="none" stroke="currentColor" stroke-width="1.5"/>
+<text fill="currentColor" x="111" y="112" text-anchor="middle" dominant-baseline="central">x2</text>
+<circle cx="185" cy="112" r="17" data-node="72" fill="none" stroke="currentColor" stroke-width="1.5"/>
+<text fill="currentColor" x="185" y="112" text-anchor="middle" dominant-baseline="central">x2</text>
+<circle cx="74" cy="194" r="17" data-node="59" fill="none" stroke="currentColor" stroke-width="1.5"/>
+<text fill="currentColor" x="74" y="194" text-anchor="middle" dominant-baseline="central">x3</text>
+<circle cx="148" cy="194" r="17" data-node="66" fill="none" stroke="currentColor" stroke-width="1.5"/>
+<text fill="currentColor" x="148" y="194" text-anchor="middle" dominant-baseline="central">x3</text>
+<circle cx="222" cy="194" r="17" data-node="71" fill="none" stroke="currentColor" stroke-width="1.5"/>
+<text fill="currentColor" x="222" y="194" text-anchor="middle" dominant-baseline="central">x3</text>
+<circle cx="57" cy="276" r="17" data-node="49" fill="none" stroke="currentColor" stroke-width="1.5"/>
+<text fill="currentColor" x="57" y="276" text-anchor="middle" dominant-baseline="central">x4</text>
+<circle cx="131" cy="276" r="17" data-node="58" fill="none" stroke="currentColor" stroke-width="1.5"/>
+<text fill="currentColor" x="131" y="276" text-anchor="middle" dominant-baseline="central">x4</text>
+<circle cx="205" cy="276" r="17" data-node="65" fill="none" stroke="currentColor" stroke-width="1.5"/>
+<text fill="currentColor" x="205" y="276" text-anchor="middle" dominant-baseline="central">x4</text>
+<rect x="168" y="505" width="34" height="34" data-node="1" fill="none" stroke="currentColor" stroke-width="1.5"/>
+<text fill="currentColor" x="185" y="522" text-anchor="middle" dominant-baseline="central">1</text>
+<rect x="94" y="505" width="34" height="34" data-node="0" fill="none" stroke="currentColor" stroke-width="1.5"/>
+<text fill="currentColor" x="111" y="522" text-anchor="middle" dominant-baseline="central">0</text>
+<circle cx="94" cy="358" r="17" data-node="48" fill="none" stroke="currentColor" stroke-width="1.5"/>
+<text fill="currentColor" x="94" y="358" text-anchor="middle" dominant-baseline="central">x5</text>
+<circle cx="168" cy="358" r="17" data-node="57" fill="none" stroke="currentColor" stroke-width="1.5"/>
+<text fill="currentColor" x="168" y="358" text-anchor="middle" dominant-baseline="central">x5</text>
+<circle cx="131" cy="440" r="17" data-node="47" fill="none" stroke="currentColor" stroke-width="1.5"/>
+<text fill="currentColor" x="131" y="440" text-anchor="middle" dominant-baseline="central">x6</text>
+</svg>

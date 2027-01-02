@@ -167,6 +167,15 @@ public sealed class ControlValues
         var found = Find(control);
         return found.Options?[(int)found.Value] ?? throw new PlainMessageException($"{control.Name} is not a choice.");
     }
+
+    /// <summary>The value chosen in a <c>Choice&lt;T&gt;</c> of an enumeration.</summary>
+    public T Chosen<T>(PanelControl control) where T : struct, Enum
+    {
+        var found = Find(control);
+        return found.Options is { } options && options.Count == Enum.GetValues<T>().Length
+            ? Enum.GetValues<T>()[(int)found.Value]
+            : throw new PlainMessageException($"{control.Name} is not a choice of {typeof(T).Name}.");
+    }
 }
 
 /// <summary>What one evaluation of a live cell shows.</summary>

@@ -29,31 +29,31 @@
 <rect class="frame" x="64" y="36" width="560" height="556" fill="none" stroke="#444444" stroke-width="1"/>
 <g class="ticks" font-size="11" fill="#000000">
 <line x1="91.27" y1="592" x2="91.27" y2="597" stroke="#444444"/>
-<text fill="currentColor" x="91.27" y="609" text-anchor="middle">-1.0</text>
+<text x="91.27" y="609" text-anchor="middle">-1.0</text>
 <line x1="217.64" y1="592" x2="217.64" y2="597" stroke="#444444"/>
-<text fill="currentColor" x="217.64" y="609" text-anchor="middle">-0.5</text>
+<text x="217.64" y="609" text-anchor="middle">-0.5</text>
 <line x1="344" y1="592" x2="344" y2="597" stroke="#444444"/>
-<text fill="currentColor" x="344" y="609" text-anchor="middle">0.0</text>
+<text x="344" y="609" text-anchor="middle">0.0</text>
 <line x1="470.36" y1="592" x2="470.36" y2="597" stroke="#444444"/>
-<text fill="currentColor" x="470.36" y="609" text-anchor="middle">0.5</text>
+<text x="470.36" y="609" text-anchor="middle">0.5</text>
 <line x1="596.73" y1="592" x2="596.73" y2="597" stroke="#444444"/>
-<text fill="currentColor" x="596.73" y="609" text-anchor="middle">1.0</text>
+<text x="596.73" y="609" text-anchor="middle">1.0</text>
 <line x1="59" y1="566.73" x2="64" y2="566.73" stroke="#444444"/>
-<text fill="currentColor" x="56" y="570.73" text-anchor="end">-1.0</text>
+<text x="56" y="570.73" text-anchor="end">-1.0</text>
 <line x1="59" y1="440.36" x2="64" y2="440.36" stroke="#444444"/>
-<text fill="currentColor" x="56" y="444.36" text-anchor="end">-0.5</text>
+<text x="56" y="444.36" text-anchor="end">-0.5</text>
 <line x1="59" y1="314" x2="64" y2="314" stroke="#444444"/>
-<text fill="currentColor" x="56" y="318" text-anchor="end">0.0</text>
+<text x="56" y="318" text-anchor="end">0.0</text>
 <line x1="59" y1="187.64" x2="64" y2="187.64" stroke="#444444"/>
-<text fill="currentColor" x="56" y="191.64" text-anchor="end">0.5</text>
+<text x="56" y="191.64" text-anchor="end">0.5</text>
 <line x1="59" y1="61.27" x2="64" y2="61.27" stroke="#444444"/>
-<text fill="currentColor" x="56" y="65.27" text-anchor="end">1.0</text>
+<text x="56" y="65.27" text-anchor="end">1.0</text>
 </g>
-<text fill="currentColor" class="title" x="320" y="24" text-anchor="middle" font-size="16" font-weight="bold">Smith chart</text>
-<text fill="currentColor" class="xlabel" x="344" y="630" text-anchor="middle" font-size="13" font-style="italic">Re Γ</text>
-<text fill="currentColor" class="ylabel" x="16" y="314" text-anchor="middle" font-size="13" font-style="italic" transform="rotate(-90 16 314)">Im Γ</text>
+<text class="title" x="320" y="24" text-anchor="middle" font-size="16" font-weight="bold">Smith chart</text>
+<text class="xlabel" x="344" y="630" text-anchor="middle" font-size="13" font-style="italic">Re Γ</text>
+<text class="ylabel" x="16" y="314" text-anchor="middle" font-size="13" font-style="italic" transform="rotate(-90 16 314)">Im Γ</text>
 <g class="legend" font-size="12"><rect x="475" y="46" width="139" height="26" fill="#ffffff" fill-opacity="0.85" stroke="#bbbbbb"/>
 <line x1="481" y1="58" x2="501" y2="58" stroke="#1f77b4" stroke-width="2"/>
-<text fill="currentColor" x="505" y="62">first L-section</text>
+<text x="505" y="62">first L-section</text>
 </g>
 </svg>

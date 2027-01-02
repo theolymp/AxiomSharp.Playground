@@ -1,0 +1,78 @@
+<svg class="graph-svg" xmlns="http://www.w3.org/2000/svg" viewBox="-341.44 -278.87 682.88 524.63" width="682.88" height="524.63" font-family="sans-serif" font-size="13" fill="currentColor"><style>:root{--f:#ffffff;--g:#dde8e5;--a:#5b7478;--i:#10292e;--c:#0e3b43}svg{color:var(--i)}@media(prefers-color-scheme:dark){:root{--f:#0e333b;--g:#1c454e;--a:#9dbbbb;--i:#e9f1ef;--c:#f0a202;--s0:#6cb4f0;--s1:#fb923c;--s2:#4ade80;--s3:#c99bff;--s4:#fbbf24;--s5:#2dd4bf}[stroke='#0072B2']{stroke:#56b4e9}[stroke='#D55E00']{stroke:#ff8a3d}[stroke='#009E73']{stroke:#2fd3a5}}.plot-frame{fill:var(--f);stroke:var(--a)}.plot-grid{stroke:var(--g)}.plot-axis{stroke:var(--a);stroke-width:2}.plot-tick,.plot-legend,.plot-title{display:none}.field-mark{stroke:var(--a);stroke-width:2;fill:none}.graph-edge{stroke:var(--a);stroke-width:2;fill:none}.graph-head{fill:var(--a)}.graph-edge.hi{stroke:var(--c);stroke-width:5}.graph-head.hi{fill:var(--c)}.graph-node{fill:var(--f);stroke:var(--c);stroke-width:2}.spectro-dark{display:none}@media(prefers-color-scheme:dark){.spectro-light{display:none}.spectro-dark{display:inline}}.face{stroke:var(--f);stroke-width:.5}.graph-label{fill:var(--i);font:600 18px system-ui}.graph-weight{fill:var(--i);font:16px system-ui}svg[preserveAspectRatio=none] :is(path,line){vector-effect:non-scaling-stroke}svg[preserveAspectRatio=none] path[stroke-width='2']{stroke-width:2.6px}</style>
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
+<path class="edge" data-edge="0" data-from="0" data-to="1" d="M-182.58 -38.11Q-153.44 -88.59 -124.29 -139.07" fill="none" stroke="currentColor" marker-end="url(#arrow)"/>
+<path class="edge" data-edge="1" data-from="0" data-to="4" d="M-180.31 36.7Q-95.35 165.14 58.37 174.5" fill="none" stroke="currentColor" marker-end="url(#arrow)"/>
+<path class="edge" data-edge="2" data-from="0" data-to="0" d="M-243.2 21.09C-288.98 51.75 -288.98 -51.75 -243.2 -21.09" fill="none" stroke="currentColor" marker-end="url(#arrow)"/>
+<path class="edge" data-edge="3" data-from="1" data-to="2" d="M-58.29 -177.18Q-0 -177.18 58.29 -177.18" fill="none" stroke="currentColor" marker-end="url(#arrow)"/>
+<path class="edge" data-edge="4" data-from="1" data-to="4" d="M-80.29 -139.07Q0 0 80.29 139.07" fill="none" stroke="currentColor" marker-end="url(#arrow)"/>
+<path class="edge" data-edge="5" data-from="1" data-to="1" d="M-139.87 -200.07C-189.31 -224.39 -99.68 -276.14 -103.33 -221.16" fill="none" stroke="currentColor" marker-end="url(#arrow)"/>
+<path class="edge" data-edge="6" data-from="2" data-to="3" d="M124.29 -139.07Q153.44 -88.59 182.58 -38.11" fill="none" stroke="currentColor" marker-end="url(#arrow)"/>
+<path class="edge" data-edge="7" data-from="2" data-to="4" d="M102.29 -133.18Q102.29 -0 102.29 133.18" fill="none" stroke="currentColor" marker-end="url(#arrow)"/>
+<path class="edge" data-edge="8" data-from="2" data-to="2" d="M103.33 -221.16C99.68 -276.14 189.31 -224.39 139.87 -200.07" fill="none" stroke="currentColor" marker-end="url(#arrow)"/>
+<path class="edge" data-edge="9" data-from="3" data-to="0" d="M160.58 -0Q0 -0 -160.58 0" fill="none" stroke="currentColor" marker-end="url(#arrow)"/>
+<path class="edge" data-edge="10" data-from="3" data-to="4" d="M182.58 38.11Q153.44 88.59 124.29 139.07" fill="none" stroke="currentColor" marker-end="url(#arrow)"/>
+<path class="edge" data-edge="11" data-from="3" data-to="3" d="M243.2 -21.09C288.98 -51.75 288.98 51.75 243.2 21.09" fill="none" stroke="currentColor" marker-end="url(#arrow)"/>
+<path class="edge" data-edge="12" data-from="4" data-to="5" d="M69 148.41Q-0 88.78 -69 148.41" fill="none" stroke="currentColor" marker-end="url(#arrow)"/>
+<path class="edge" data-edge="13" data-from="4" data-to="0" d="M78.02 140.48Q-6.95 12.03 -160.67 2.67" fill="none" stroke="currentColor" marker-end="url(#arrow)"/>
+<path class="edge" data-edge="14" data-from="5" data-to="4" d="M-69 205.94Q-0 265.58 69 205.94" fill="none" stroke="currentColor" marker-end="url(#arrow)"/>
+<path class="edge" data-edge="15" data-from="5" data-to="0" d="M-124.29 139.07Q-153.44 88.59 -182.58 38.11" fill="none" stroke="currentColor" marker-end="url(#arrow)"/>
+<circle cx="-204.58" cy="0" r="44" fill="none" style="fill:#f59e0b;fill-opacity:0.45" stroke="currentColor" stroke-width="1.5"/>
+<text fill="currentColor" x="-204.58" y="-8" text-anchor="middle" dominant-baseline="middle">Stop</text>
+<line x1="-235.38" y1="0" x2="-173.78" y2="0" stroke="#999"/>
+<text fill="currentColor" x="-204.58" y="10" text-anchor="middle" dominant-baseline="middle">Red</text>
+<circle cx="-102.29" cy="-177.18" r="44" fill="none" stroke="currentColor" stroke-width="1.5"/>
+<text fill="currentColor" x="-102.29" y="-185.18" text-anchor="middle" dominant-baseline="middle">Ready</text>
+<line x1="-133.09" y1="-177.18" x2="-71.49" y2="-177.18" stroke="#999"/>
+<text fill="currentColor" x="-102.29" y="-167.18" text-anchor="middle" dominant-baseline="middle">RedYellow</text>
+<circle cx="102.29" cy="-177.18" r="44" fill="none" stroke="currentColor" stroke-width="1.5"/>
+<text fill="currentColor" x="102.29" y="-185.18" text-anchor="middle" dominant-baseline="middle">Go</text>
+<line x1="71.49" y1="-177.18" x2="133.09" y2="-177.18" stroke="#999"/>
+<text fill="currentColor" x="102.29" y="-167.18" text-anchor="middle" dominant-baseline="middle">Green</text>
+<circle cx="204.58" cy="-0" r="44" fill="none" stroke="currentColor" stroke-width="1.5"/>
+<text fill="currentColor" x="204.58" y="-8" text-anchor="middle" dominant-baseline="middle">Warn</text>
+<line x1="173.78" y1="-0" x2="235.38" y2="-0" stroke="#999"/>
+<text fill="currentColor" x="204.58" y="10" text-anchor="middle" dominant-baseline="middle">Yellow</text>
+<circle cx="102.29" cy="177.18" r="44" fill="none" stroke="currentColor" stroke-width="1.5"/>
+<text fill="currentColor" x="102.29" y="169.18" text-anchor="middle" dominant-baseline="middle">Blink</text>
+<line x1="71.49" y1="177.18" x2="133.09" y2="177.18" stroke="#999"/>
+<text fill="currentColor" x="102.29" y="187.18" text-anchor="middle" dominant-baseline="middle">Yellow</text>
+<circle cx="-102.29" cy="177.18" r="44" fill="none" stroke="currentColor" stroke-width="1.5"/>
+<text fill="currentColor" x="-102.29" y="169.18" text-anchor="middle" dominant-baseline="middle">Dark</text>
+<line x1="-133.09" y1="177.18" x2="-71.49" y2="177.18" stroke="#999"/>
+<text fill="currentColor" x="-102.29" y="187.18" text-anchor="middle" dominant-baseline="middle">Off</text>
+<path d="M-217.84 -76.87L-212.06 -43.36" fill="none" stroke="currentColor" marker-end="url(#arrow)"/>
+<rect class="label" data-edge="0" x="-190.52" y="-108.33" width="35.2" height="17" fill="none" stroke="none"/>
+<text fill="currentColor" x="-172.92" y="-99.83" text-anchor="middle" dominant-baseline="middle">Tick</text>
+<rect class="label" data-edge="1" x="-109.86" y="93.66" width="43" height="17" fill="none" stroke="none"/>
+<text fill="currentColor" x="-88.36" y="102.16" text-anchor="middle" dominant-baseline="middle">Fault</text>
+<rect class="label" data-edge="2" x="-331.44" y="-8.86" width="50.8" height="17" fill="none" stroke="none"/>
+<text fill="currentColor" x="-306.04" y="-0.36" text-anchor="middle" dominant-baseline="middle">Repair</text>
+<rect class="label" data-edge="3" x="-17.6" y="-197.18" width="35.2" height="17" fill="none" stroke="none"/>
+<text fill="currentColor" x="-0" y="-188.68" text-anchor="middle" dominant-baseline="middle">Tick</text>
+<rect class="label" data-edge="4" x="-15.15" y="-49.25" width="43" height="17" fill="none" stroke="none"/>
+<text fill="currentColor" x="6.35" y="-40.75" text-anchor="middle" dominant-baseline="middle">Fault</text>
+<rect class="label" data-edge="5" x="-175.34" y="-268.77" width="50.8" height="17" fill="none" stroke="none"/>
+<text fill="currentColor" x="-149.94" y="-260.27" text-anchor="middle" dominant-baseline="middle">Repair</text>
+<rect class="label" data-edge="6" x="155.32" y="-108.33" width="35.2" height="17" fill="none" stroke="none"/>
+<text fill="currentColor" x="172.92" y="-99.83" text-anchor="middle" dominant-baseline="middle">Tick</text>
+<rect class="label" data-edge="7" x="105.29" y="-35.14" width="43" height="17" fill="none" stroke="none"/>
+<text fill="currentColor" x="126.79" y="-26.64" text-anchor="middle" dominant-baseline="middle">Fault</text>
+<rect class="label" data-edge="8" x="125.26" y="-268.87" width="50.8" height="17" fill="none" stroke="none"/>
+<text fill="currentColor" x="150.66" y="-260.37" text-anchor="middle" dominant-baseline="middle">Repair</text>
+<rect class="label" data-edge="9" x="14.52" y="-20" width="35.2" height="17" fill="none" stroke="none"/>
+<text fill="currentColor" x="32.12" y="-11.5" text-anchor="middle" dominant-baseline="middle">Tick</text>
+<rect class="label" data-edge="10" x="154.34" y="93.02" width="43" height="17" fill="none" stroke="none"/>
+<text fill="currentColor" x="175.84" y="101.52" text-anchor="middle" dominant-baseline="middle">Fault</text>
+<rect class="label" data-edge="11" x="280.64" y="-8.14" width="50.8" height="17" fill="none" stroke="none"/>
+<text fill="currentColor" x="306.04" y="0.36" text-anchor="middle" dominant-baseline="middle">Repair</text>
+<rect class="label" data-edge="12" x="-39.33" y="81.56" width="43" height="32" fill="none" stroke="none"/>
+<text fill="currentColor" x="-17.83" y="90.06" text-anchor="middle" dominant-baseline="middle">Tick</text>
+<text fill="currentColor" x="-17.83" y="105.06" text-anchor="middle" dominant-baseline="middle">Fault</text>
+<rect class="label" data-edge="13" x="-60.92" y="53.25" width="50.8" height="17" fill="none" stroke="none"/>
+<text fill="currentColor" x="-35.52" y="61.75" text-anchor="middle" dominant-baseline="middle">Repair</text>
+<rect class="label" data-edge="14" x="-21.67" y="200.58" width="43" height="32" fill="none" stroke="none"/>
+<text fill="currentColor" x="-0.17" y="209.08" text-anchor="middle" dominant-baseline="middle">Tick</text>
+<text fill="currentColor" x="-0.17" y="224.08" text-anchor="middle" dominant-baseline="middle">Fault</text>
+<rect class="label" data-edge="15" x="-204.17" y="94.71" width="50.8" height="17" fill="none" stroke="none"/>
+<text fill="currentColor" x="-178.77" y="103.21" text-anchor="middle" dominant-baseline="middle">Repair</text>
+</svg>

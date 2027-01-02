@@ -1,3 +1,4 @@
+using AxiomSharp.Logic;
 using AxiomSharp.Languages;
 using AxiomSharp.Core.NumberSystems;
 using AxiomSharp.Colors;
@@ -89,15 +90,50 @@ public static partial class NotebookHelpers
     /// <summary>The state diagram of a finite automaton, in the colours of the page.</summary>
     public static Picture StateDiagram<T>(FiniteAutomaton<T> machine) where T : notnull => Themed(machine.ToSvg());
 
+    /// <summary>
+    /// The state diagram of a Mealy or Moore machine; after <paramref name="step"/> inputs of a <paramref name="run"/> the
+    /// state reached and the arrow taken to it are marked.
+    /// </summary>
+    public static Picture StateDiagram<TState, TInput, TOutput>(StateMachine<TState, TInput, TOutput> machine,
+        MachineRun<TState, TOutput>? run = null, int step = 0) where TState : notnull where TInput : notnull where TOutput : notnull
+    {
+        var svg = machine.ToSvg();
+        if (run is not null)
+        {
+            if (step < 0 || step >= run.States.Length)
+                throw new PlainMessageException($"The run has the steps 0 to {run.States.Length - 1}.");
+            int now = machine.States.IndexOf(run.States[step]);
+            int circle = 0;
+            svg = Regex.Replace(svg, "<circle [^>]*?fill=\"none\"", m => circle++ == now
+                ? m.Value + " style=\"fill:#f59e0b;fill-opacity:0.45\""
+                : m.Value);
+            if (step > 0)
+            {
+                int before = machine.States.IndexOf(run.States[step - 1]);
+                svg = svg.Replace($"data-from=\"{before}\" data-to=\"{now}\"",
+                    $"data-from=\"{before}\" data-to=\"{now}\" style=\"stroke:#d97706;stroke-width:3\"");
+            }
+        }
+        return Themed(svg);
+    }
+
     /// <summary>The derivation tree of a parsed word, root on top, in the colours of the page.</summary>
     public static Picture TreePlot<T>(ParseTree<T> tree) where T : notnull => Themed(tree.ToSvg());
 
     /// <summary>A drawing the library returns as SVG text, such as <c>Drawing(stress.ToSvg())</c>, in the colours of the page.</summary>
     public static Picture Drawing(string svg) => Themed(svg);
 
+    // a chart of at least 600 units with its own font size: on a phone it scrolls sideways instead of shrinking its text
+    private static string Kind(string svg)
+        => Regex.IsMatch(svg, "^<svg [^>]*viewBox=\"0 0 [6-9][0-9]{2}[. ][^>]*font-size=\"13\" fill=\"currentColor\">")
+            ? "graph-svg wide-chart" : "graph-svg";
+
     internal static Picture Themed(string svg)
-        => new(svg.Replace("<svg ", "<svg class=\"graph-svg\" ").Replace("stroke=\"black\"", "stroke=\"currentColor\"")
-            .Replace("<text ", "<text fill=\"currentColor\" ").Replace("<path d=\"M0 0L10 5L0 10z\"/>", "<path d=\"M0 0L10 5L0 10z\" fill=\"currentColor\"/>"));
+        // a text without a colour of its own takes the colour of the page (a second fill attribute would hide its own one),
+        // except in a drawing that brings its own white ground, such as a plot of the library
+        => new((Regex.IsMatch(svg, "<rect width=\"[0-9.]+\" height=\"[0-9.]+\" fill=\"#ffffff\"/>")
+                ? svg : Regex.Replace(svg, "<text (?![^>]*\\sfill=)", "<text fill=\"currentColor\" ")).Replace("<svg ", $"<svg class=\"{Kind(svg)}\" ").Replace("stroke=\"black\"", "stroke=\"currentColor\"")
+            .Replace("<path d=\"M0 0L10 5L0 10z\"/>", "<path d=\"M0 0L10 5L0 10z\" fill=\"currentColor\"/>"));
 
     /// <summary>Values of the top-level variables of the running cell, collected by the code the runner appends to the cell.</summary>
     /// <summary>Power spectra in dB below the strongest bin, over a logarithmic frequency axis.</summary>
@@ -375,6 +411,19 @@ public static partial class NotebookHelpers
         => options.Length is >= 2 and <= 8
             ? Set(new PanelControl("choice", name, 0, 0, 0, options.Length - 1, false, null, options, 1))
             : throw new PlainMessageException("A choice takes two to eight options.");
+
+    /// <summary>
+    /// The values of an enumeration to choose from, shown as words: <c>var p = Choice&lt;SchedulingPolicy&gt;("policy");</c>;
+    /// <c>v.Chosen&lt;SchedulingPolicy&gt;(p)</c> reads the value.
+    /// </summary>
+    public static PanelControl Choice<T>(string name) where T : struct, Enum
+        => Choice(name, [.. Enum.GetNames<T>().Select(Words)]);
+
+    // "RateMonotonic" as "rate monotonic", "D" and "JK" as they are
+    private static string Words(string name)
+        => Regex.Replace(name, "(?<=[a-z])[A-Z]", m => " " + m.Value.ToLowerInvariant()) is var split && split.Length > 2
+            ? char.ToLowerInvariant(split[0]) + split[1..]
+            : split;
 
     /// <summary>
     /// A result that is computed again while the controls move: <c>Live([a, b], v => v[a] * v[b])</c>. The result may be

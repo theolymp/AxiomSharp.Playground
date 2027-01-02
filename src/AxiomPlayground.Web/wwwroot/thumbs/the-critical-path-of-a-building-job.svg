@@ -1,0 +1,29 @@
+<svg class="graph-svg wide-chart" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 740 184" width="740" height="184" font-family="sans-serif" font-size="13" fill="currentColor"><style>:root{--f:#ffffff;--g:#dde8e5;--a:#5b7478;--i:#10292e;--c:#0e3b43}svg{color:var(--i)}@media(prefers-color-scheme:dark){:root{--f:#0e333b;--g:#1c454e;--a:#9dbbbb;--i:#e9f1ef;--c:#f0a202;--s0:#6cb4f0;--s1:#fb923c;--s2:#4ade80;--s3:#c99bff;--s4:#fbbf24;--s5:#2dd4bf}[stroke='#0072B2']{stroke:#56b4e9}[stroke='#D55E00']{stroke:#ff8a3d}[stroke='#009E73']{stroke:#2fd3a5}}.plot-frame{fill:var(--f);stroke:var(--a)}.plot-grid{stroke:var(--g)}.plot-axis{stroke:var(--a);stroke-width:2}.plot-tick,.plot-legend,.plot-title{display:none}.field-mark{stroke:var(--a);stroke-width:2;fill:none}.graph-edge{stroke:var(--a);stroke-width:2;fill:none}.graph-head{fill:var(--a)}.graph-edge.hi{stroke:var(--c);stroke-width:5}.graph-head.hi{fill:var(--c)}.graph-node{fill:var(--f);stroke:var(--c);stroke-width:2}.spectro-dark{display:none}@media(prefers-color-scheme:dark){.spectro-light{display:none}.spectro-dark{display:inline}}.face{stroke:var(--f);stroke-width:.5}.graph-label{fill:var(--i);font:600 18px system-ui}.graph-weight{fill:var(--i);font:16px system-ui}svg[preserveAspectRatio=none] :is(path,line){vector-effect:non-scaling-stroke}svg[preserveAspectRatio=none] path[stroke-width='2']{stroke-width:2.6px}</style>
+<text fill="currentColor" x="60" y="25" text-anchor="end" dominant-baseline="central">ground</text>
+<line x1="68" y1="37" x2="688" y2="37" stroke="#999"/>
+<text fill="currentColor" x="60" y="59" text-anchor="end" dominant-baseline="central">walls</text>
+<line x1="68" y1="71" x2="688" y2="71" stroke="#999"/>
+<text fill="currentColor" x="60" y="93" text-anchor="end" dominant-baseline="central">pipes</text>
+<line x1="68" y1="105" x2="688" y2="105" stroke="#999"/>
+<text fill="currentColor" x="60" y="127" text-anchor="end" dominant-baseline="central">roof</text>
+<line x1="68" y1="139" x2="688" y2="139" stroke="#999"/>
+<rect x="68" y="15" width="155" height="22" fill="#d9534f" stroke="currentColor" stroke-width="0.5"/>
+<rect x="223" y="49" width="258.33" height="22" fill="#d9534f" stroke="currentColor" stroke-width="0.5"/>
+<rect x="223" y="83" width="103.33" height="22" fill="#4a7fc1" stroke="currentColor" stroke-width="0.5"/>
+<rect x="481.33" y="117" width="206.67" height="22" fill="#d9534f" stroke="currentColor" stroke-width="0.5"/>
+<line x1="68" y1="144" x2="68" y2="149" stroke="currentColor"/>
+<text fill="currentColor" x="68" y="163" text-anchor="middle">0</text>
+<line x1="171.33" y1="144" x2="171.33" y2="149" stroke="currentColor"/>
+<text fill="currentColor" x="171.33" y="163" text-anchor="middle">2</text>
+<line x1="274.67" y1="144" x2="274.67" y2="149" stroke="currentColor"/>
+<text fill="currentColor" x="274.67" y="163" text-anchor="middle">4</text>
+<line x1="378" y1="144" x2="378" y2="149" stroke="currentColor"/>
+<text fill="currentColor" x="378" y="163" text-anchor="middle">6</text>
+<line x1="481.33" y1="144" x2="481.33" y2="149" stroke="currentColor"/>
+<text fill="currentColor" x="481.33" y="163" text-anchor="middle">8</text>
+<line x1="584.67" y1="144" x2="584.67" y2="149" stroke="currentColor"/>
+<text fill="currentColor" x="584.67" y="163" text-anchor="middle">10</text>
+<line x1="688" y1="144" x2="688" y2="149" stroke="currentColor"/>
+<text fill="currentColor" x="688" y="163" text-anchor="middle">12</text>
+<text fill="currentColor" x="708" y="163">d</text>
+</svg>

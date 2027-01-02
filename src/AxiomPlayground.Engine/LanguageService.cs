@@ -62,8 +62,9 @@ public sealed partial class LanguageService(DocIndex docs)
     private static Source Analyze(string code, int position, IEnumerable<CellResult?>? above)
     {
         position = Math.Clamp(position, 0, code.Length);
-        var (prefix, suffix) = NotebookRunner.Frame(above);
-        var tree = CSharpSyntaxTree.ParseText(prefix + code + suffix, new CSharpParseOptions(LanguageVersion.Latest));
+        var (statements, types) = NotebookRunner.SplitTypes(code);
+        var (prefix, suffix) = NotebookRunner.Frame(above, types);
+        var tree = CSharpSyntaxTree.ParseText(prefix + statements + suffix, new CSharpParseOptions(LanguageVersion.Latest));
         // one base compilation: the symbols of the references are bound once, not for every request
         _base ??= CSharpCompilation.Create("Assist", [], NotebookRunner.References(),
             new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary, concurrentBuild: false));

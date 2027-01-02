@@ -1,0 +1,20 @@
+<svg class="graph-svg" xmlns="http://www.w3.org/2000/svg" viewBox="-303.37 -75.04 598.93 146.69" width="598.93" height="146.69" font-family="sans-serif" font-size="13" fill="currentColor"><style>:root{--f:#ffffff;--g:#dde8e5;--a:#5b7478;--i:#10292e;--c:#0e3b43}svg{color:var(--i)}@media(prefers-color-scheme:dark){:root{--f:#0e333b;--g:#1c454e;--a:#9dbbbb;--i:#e9f1ef;--c:#f0a202;--s0:#6cb4f0;--s1:#fb923c;--s2:#4ade80;--s3:#c99bff;--s4:#fbbf24;--s5:#2dd4bf}[stroke='#0072B2']{stroke:#56b4e9}[stroke='#D55E00']{stroke:#ff8a3d}[stroke='#009E73']{stroke:#2fd3a5}}.plot-frame{fill:var(--f);stroke:var(--a)}.plot-grid{stroke:var(--g)}.plot-axis{stroke:var(--a);stroke-width:2}.plot-tick,.plot-legend,.plot-title{display:none}.field-mark{stroke:var(--a);stroke-width:2;fill:none}.graph-edge{stroke:var(--a);stroke-width:2;fill:none}.graph-head{fill:var(--a)}.graph-edge.hi{stroke:var(--c);stroke-width:5}.graph-head.hi{fill:var(--c)}.graph-node{fill:var(--f);stroke:var(--c);stroke-width:2}.spectro-dark{display:none}@media(prefers-color-scheme:dark){.spectro-light{display:none}.spectro-dark{display:inline}}.face{stroke:var(--f);stroke-width:.5}.graph-label{fill:var(--i);font:600 18px system-ui}.graph-weight{fill:var(--i);font:16px system-ui}svg[preserveAspectRatio=none] :is(path,line){vector-effect:non-scaling-stroke}svg[preserveAspectRatio=none] path[stroke-width='2']{stroke-width:2.6px}</style>
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
+<path class="edge" data-edge="0" data-from="0" data-to="1" d="M-101.64 14.83Q0 68 101.64 14.83" fill="none" stroke="currentColor" marker-end="url(#arrow)"/>
+<path class="edge" data-edge="1" data-from="0" data-to="0" d="M-158.08 15.34C-204.17 45.47 -204.17 -45.47 -158.08 -15.34" fill="none" stroke="currentColor" marker-end="url(#arrow)"/>
+<path class="edge" data-edge="2" data-from="1" data-to="1" d="M158.08 -15.34C204.17 -45.47 204.17 45.47 158.08 15.34" fill="none" stroke="currentColor" marker-end="url(#arrow)"/>
+<path class="edge" data-edge="3" data-from="1" data-to="0" d="M101.64 -14.83Q-0 -68 -101.64 -14.83" fill="none" stroke="currentColor" marker-end="url(#arrow)"/>
+<circle cx="-130" cy="0" r="32" fill="none" stroke="currentColor" stroke-width="1.5"/>
+<text fill="currentColor" x="-130" y="0" text-anchor="middle" dominant-baseline="middle">Locked</text>
+<circle cx="130" cy="-0" r="32" fill="none" stroke="currentColor" stroke-width="1.5"/>
+<text fill="currentColor" x="130" y="-0" text-anchor="middle" dominant-baseline="middle">Open</text>
+<path d="M-141.22 -65.04L-135.44 -31.53" fill="none" stroke="currentColor" marker-end="url(#arrow)"/>
+<rect class="label" data-edge="0" x="-44.84" y="44.65" width="89.8" height="17" fill="none" stroke="none"/>
+<text fill="currentColor" x="0.06" y="53.15" text-anchor="middle" dominant-baseline="middle">Coin/Unlock</text>
+<rect class="label" data-edge="1" x="-293.37" y="-9.29" width="97.6" height="17" fill="none" stroke="none"/>
+<text fill="currentColor" x="-244.57" y="-0.79" text-anchor="middle" dominant-baseline="middle">Push/Nothing</text>
+<rect class="label" data-edge="2" x="195.77" y="-7.77" width="89.8" height="17" fill="none" stroke="none"/>
+<text fill="currentColor" x="240.67" y="0.73" text-anchor="middle" dominant-baseline="middle">Coin/Refund</text>
+<rect class="label" data-edge="3" x="-37.16" y="-61.61" width="74.2" height="17" fill="none" stroke="none"/>
+<text fill="currentColor" x="-0.06" y="-53.11" text-anchor="middle" dominant-baseline="middle">Push/Lock</text>
+</svg>
