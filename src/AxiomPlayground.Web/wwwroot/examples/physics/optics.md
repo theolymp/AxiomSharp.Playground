@@ -85,7 +85,7 @@ library: Optics.ThinFilm, Optics.FilmLayer, Core.NumberSystems.Rational
 expect: panel "pairs"
 
 ```csharp
-var pairs = Knob("pairs", 1, 6, 4, step: 1);
+var pairs = Number("pairs", 1, 6, 4, step: 1);
 var spectra = new Dictionary<int, (double, double)[]>();      // each mirror is worked out once
 Live(pairs, v =>
 {

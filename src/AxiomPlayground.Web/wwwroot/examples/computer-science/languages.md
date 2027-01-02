@@ -11,7 +11,7 @@ expect: panel "divisor, number"
 
 ```csharp
 var divisor = Knob("divisor", 2, 5, 3);
-var number = Knob("number", 1, 63, 27);
+var number = Number("number", 1, 63, 27);
 Live([divisor, number], v =>
 {
     int d = (int)v.Whole(divisor), value = (int)v.Whole(number);
@@ -164,7 +164,7 @@ expect: panel "length, seed"
 
 ```csharp
 var length = Knob("length", 4, 40, 12);
-var seed = Knob("seed", 0, 100, 7);
+var seed = Number("seed", 0, 100, 7);
 const string letters = "abc";
 var builder = new AutomatonBuilder<char>(letters);
 var start = builder.Add(accepting: true, name: "-");
@@ -225,7 +225,7 @@ expect: panel "task, number"
 
 ```csharp
 var task = Choice("task", "add one", "subtract one");
-var number = Knob("number", 1, 63, 23, step: 1);
+var number = Number("number", 1, 63, 23, step: 1);
 
 Live([task, number], v =>
 {

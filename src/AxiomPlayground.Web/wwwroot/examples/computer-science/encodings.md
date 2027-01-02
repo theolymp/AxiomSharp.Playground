@@ -23,7 +23,7 @@ library: NumberSystems.Conversion.RomanNumeral
 expect: panel "year"
 
 ```csharp
-var year = Knob("year", 1, 3999, 1994, step: 1);
+var year = Number("year", 1, 3999, 1994, step: 1);
 Live(year, v =>
 {
     var roman = new RomanNumeral(v.Whole(year));

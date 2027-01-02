@@ -41,8 +41,8 @@ expect: panel "noise, points, true stiffness"
 
 ```csharp
 var noise = Knob("noise", 0.05, 0.5, 0.2, unit: "N", step: 0.05);
-var count = Knob("points", 4, 16, 8, step: 1);
-var truth = Knob("true stiffness", 10, 50, 30, unit: "N/m", step: 5);
+var count = Number("points", 4, 16, 8, step: 1);
+var truth = Number("true stiffness", 10, 50, 30, unit: "N/m", step: 5);
 var s = Var.New();
 var stiffness = Var.New();
 var offset = Var.New();
@@ -90,7 +90,7 @@ expect: panel "acceleration, noise, points"
 ```csharp
 var acceleration = Knob("acceleration", 0, 0.6, 0.2, unit: "m/s^2", step: 0.05);
 var noise = Knob("noise", 0.02, 0.5, 0.1, unit: "m", step: 0.02);
-var count = Knob("points", 6, 16, 10, step: 1);
+var count = Number("points", 6, 16, 10, step: 1);
 var t = Var.New();
 var start = Var.New();
 var speed = Var.New();

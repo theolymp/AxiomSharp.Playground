@@ -20,6 +20,7 @@ public sealed class PlaygroundClient(IJSRuntime js)
     private int _crashes;
     private readonly LanguageQueue _language = new();
     private readonly Dictionary<string, IReadOnlyDictionary<string, double>> _controls = [];
+    private readonly Dictionary<string, IReadOnlyDictionary<string, string>> _texts = [];
 
     /// <summary>Raised when the state of a run, a restore or the busy flags changed.</summary>
     public event Action? Changed;
@@ -121,30 +122,38 @@ public sealed class PlaygroundClient(IJSRuntime js)
     {
         _ledger.Forget(id);
         _controls.Remove(id);
+        _texts.Remove(id);
     }
 
     /// <summary>The positions of a cell's controls, or null while they are at their start values.</summary>
     public IReadOnlyDictionary<string, double>? ControlsOf(string id) => _controls.GetValueOrDefault(id);
 
-    /// <summary>Sets the positions the next run of a cell starts with (from a link); null forgets them.</summary>
-    public void SetControls(string id, IReadOnlyDictionary<string, double>? values)
+    /// <summary>The states of a cell's number fields, or null while they are at their start values.</summary>
+    public IReadOnlyDictionary<string, string>? TextsOf(string id) => _texts.GetValueOrDefault(id);
+
+    /// <summary>Sets what the next run of a cell starts with (from a link); null forgets it.</summary>
+    public void SetControls(string id, IReadOnlyDictionary<string, double>? values, IReadOnlyDictionary<string, string>? texts = null)
     {
         if (values is null) _controls.Remove(id);
         else _controls[id] = values;
+        if (texts is null) _texts.Remove(id);
+        else _texts[id] = texts;
     }
 
     /// <summary>The live result of a cell with these control positions. It does not mark the page as busy.</summary>
-    public async Task<LiveOutput> LiveAsync(string id, IReadOnlyDictionary<string, double> values)
+    public async Task<LiveOutput> LiveAsync(string id, IReadOnlyDictionary<string, double> values,
+        IReadOnlyDictionary<string, string>? texts = null)
     {
         await _gate.WaitAsync();
         try
         {
             await RestoreIfNeededAsync();
-            var reply = await Send(new WorkerRequest("live", id, Values: values));
+            var reply = await Send(new WorkerRequest("live", id, Values: values, Texts: texts));
             if (reply.Live is { } live)
             {
                 // only positions that gave an answer are replayed: one that hung the engine must not hang it again
                 _controls[id] = values;
+                if (texts is { Count: > 0 }) _texts[id] = texts;
                 return live;
             }
             return Failed(reply.Error ?? "Run the cell again to use its controls.");
@@ -213,7 +222,7 @@ public sealed class PlaygroundClient(IJSRuntime js)
 
     private async Task<CellResult> SendCellAsync(string id, string code, IReadOnlyList<string> order)
     {
-        var reply = await Send(new WorkerRequest("cell", id, code, order, Values: ControlsOf(id)));
+        var reply = await Send(new WorkerRequest("cell", id, code, order, Values: ControlsOf(id), Texts: TextsOf(id)));
         return reply.Cell is { } cell
             ? PlaygroundProtocol.FromDto(cell)
             : new CellResult(null, null, "", [reply.Error ?? "The engine gave no answer."], TimeSpan.Zero);

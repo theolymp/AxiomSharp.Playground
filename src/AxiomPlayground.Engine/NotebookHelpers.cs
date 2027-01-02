@@ -362,7 +362,7 @@ public static partial class NotebookHelpers
     public static PanelControl Knob(string name, double min, double max, double start, string? unit = null, bool log = false, double step = 0)
         => Range("knob", name, min, max, start, unit, log, step);
 
-    /// <summary>A slider with the same arguments as <see cref="Knob"/>.</summary>
+    /// <summary>A slider with the same arguments as <see cref="Knob(string, double, double, double, string?, bool, double)"/>.</summary>
     public static PanelControl Slider(string name, double min, double max, double start, string? unit = null, bool log = false, double step = 0)
         => Range("slider", name, min, max, start, unit, log, step);
 
@@ -493,8 +493,13 @@ public static partial class NotebookHelpers
         return Set(new PanelControl(kind, name, start, start, min, max, log, unit, null, step));
     }
 
-    private static PanelControl Set(PanelControl control)
-        => ControlStates?.TryGetValue(control.Name, out var value) == true ? control.At(value) : control;
+    internal static PanelControl Set(PanelControl control)
+        => control.IsField
+            ? ControlTexts?.TryGetValue(control.Name, out var typed) == true ? control.Restore(typed) : control
+            : ControlStates?.TryGetValue(control.Name, out var value) == true ? control.At(value) : control;
+
+    /// <summary>The states of the number fields of the running cell, by name.</summary>
+    internal static IReadOnlyDictionary<string, string>? ControlTexts { get; set; }
 
     /// <summary>Positions of the controls of the running cell, by name (from the page or a shared link).</summary>
     internal static IReadOnlyDictionary<string, double>? ControlStates { get; set; }

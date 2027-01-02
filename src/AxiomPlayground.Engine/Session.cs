@@ -94,7 +94,8 @@ public sealed class PlaygroundSession
     /// Runs one cell. <paramref name="order"/> is the notebook order of all cell ids; the cells above <paramref name="id"/>
     /// are the ones whose results the cell sees. Cells that left the notebook are forgotten.
     /// </summary>
-    public async Task<CellResult> RunCellAsync(string id, string code, IReadOnlyList<string> order, IReadOnlyDictionary<string, double>? controls = null)
+    public async Task<CellResult> RunCellAsync(string id, string code, IReadOnlyList<string> order, IReadOnlyDictionary<string, double>? controls = null,
+        IReadOnlyDictionary<string, string>? texts = null)
     {
         ArgumentNullException.ThrowIfNull(id);
         ArgumentNullException.ThrowIfNull(order);
@@ -108,6 +109,7 @@ public sealed class PlaygroundSession
         int index = _order.IndexOf(id);
         var above = (index < 0 ? _order : _order.Take(index)).Select(i => _results.GetValueOrDefault(i)).ToList();
         _runner.ControlStates = controls;
+        _runner.ControlTexts = texts;
         NotebookHelpers.CellId = id;
         // from the results, not the opened files: a computed sound has none
         TimeSpan? limit = above.Any(r => r?.Values.Any(v => v.Value is AudioBuffer<double> or LiveCell) == true) ? RunBudget.SoundLimit : null;
@@ -120,11 +122,12 @@ public sealed class PlaygroundSession
     /// The live result of a cell at other control values, under its own time budget; null when the engine holds no panel for
     /// the cell (not run since the engine started).
     /// </summary>
-    public LiveOutput? Live(string id, IReadOnlyDictionary<string, double> values, TimeSpan? limit = null)
+    public LiveOutput? Live(string id, IReadOnlyDictionary<string, double> values, TimeSpan? limit = null,
+        IReadOnlyDictionary<string, string>? texts = null)
     {
         if (_results.GetValueOrDefault(id)?.Live is not { } live) return null;
         NotebookHelpers.Budget = new RunBudget(CancellationToken.None, limit);
-        try { return live.Evaluate(values); }
+        try { return live.Evaluate(values, texts); }
         finally { NotebookHelpers.Budget = null; }
     }
 

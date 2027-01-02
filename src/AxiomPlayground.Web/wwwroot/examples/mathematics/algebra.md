@@ -254,7 +254,7 @@ library: Core.Expressions.Expression, Core.Expressions.Fn
 expect: panel "n"
 
 ```csharp
-var rhs = Knob("n", 1, 6, 3, step: 1);
+var rhs = Number("n", 1, 6, 3, step: 1);
 Live(rhs, v =>
 {
     var f = Fn.Log(x, 2) + Fn.Log(x - 2, 2) - v.Whole(rhs);
@@ -709,7 +709,7 @@ library: Core.Solving.PolynomialRoots, Core.Expressions.Var, Core.Expressions.Ex
 expect: panel "n"
 
 ```csharp
-var exponent = Knob("n", 1, 30, 12, step: 1);
+var exponent = Number("n", 1, 30, 12, step: 1);
 var x = Var.New();
 
 Live([exponent], v =>

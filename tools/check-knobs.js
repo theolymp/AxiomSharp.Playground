@@ -1,4 +1,5 @@
-// Opens every example at phone width and turns each of its knobs, sliders and choices to both ends, then all of them together.
+// Opens every example at phone width and turns each of its knobs, sliders and choices
+// (number fields get their lowest and highest value typed) to both ends, then all of them together.
 // Reports errors, values that are not numbers, results that stay away, pages that scroll sideways and slow answers.
 // Usage: PLAYWRIGHT=<path of playwright-core> node tools/check-knobs.js <address> [part of a title]
 const { chromium } = require(process.env.PLAYWRIGHT || 'playwright-core');
@@ -60,7 +61,7 @@ const SLOW = 400; // ms from the movement to the new picture
       const state = await page.evaluate(() => {
         const out = [...document.querySelectorAll('.live-out')], text = out.map(e => e.innerText).join('\n');
         return {
-          errors: [...document.querySelectorAll('.err, .card-error, .rack-error')].filter(e => e.offsetParent).map(e => e.innerText.trim()).filter(Boolean),
+          errors: [...document.querySelectorAll('.err, .card-error, .rack-error, .control-error')].filter(e => e.offsetParent).map(e => e.innerText.trim()).filter(Boolean),
           odd: text.match(/.*(\bNaN\b|∞|\bInfinity\b).*/)?.[0], path: out.some(e => /NaN|Infinity/.test([...e.querySelectorAll('path, line, circle')].map(p => p.outerHTML).join(''))),
           empty: out.some(e => e.childElementCount === 0),
           latency: Math.max(0, ...out.map(e => Number(e.dataset.latency) || 0)),
@@ -94,25 +95,32 @@ const SLOW = 400; // ms from the movement to the new picture
         if (await run.count() > 0 && await cells.nth(i).locator('.timing, .err').count() === 0) { await run.click(); await ready(); }
       }
       await inspect('at the start');
-      const controls = page.locator('.controls [role="slider"], .controls input[type="range"], .live-slider input[type="range"], .controls [role="radiogroup"], .controls [role="switch"]');
+      const controls = page.locator('.controls [role="slider"], .controls input[type="range"], .live-slider input[type="range"], .controls [role="radiogroup"], .controls [role="switch"], .controls input.number-input');
       const count = await controls.count();
       if (count > 0) panels++;
-      else if (await page.evaluate(() => [...document.querySelectorAll('.cell')].some(c => /\b(Knob|Slider|Choice|Switch)\(/.test(c.querySelector('textarea')?.value ?? c.innerText)))) report('the code has knobs, the page has none');
+      else if (await page.evaluate(() => [...document.querySelectorAll('.cell')].some(c => /\b(Knob|Slider|Choice|Switch|Number|Amount)\(/.test(c.querySelector('textarea')?.value ?? c.innerText)))) report('the code has knobs, the page has none');
       const move = async (i, end) => {
         const control = controls.nth(i), role = await control.getAttribute('role');
         await page.evaluate(() => document.querySelectorAll('.live-out').forEach(e => delete e.dataset.latency));
-        if (role === 'radiogroup') await control.getByRole('radio')[end === 'Home' ? 'first' : 'last']().click();
+        if (await control.evaluate(e => e.matches('.number-input'))) {
+          // the title says what is allowed: "Allowed: 2 to 60 m" or "Allowed: at least 0 EUR"
+          const limits = (await control.getAttribute('title')).match(/^Allowed: ≈?(-?[\d .]*\d) to ≈?(-?[\d .]*\d)/);
+          if (limits) { await control.fill(limits[end === 'Home' ? 1 : 2]); await control.press('Enter'); }
+          else await control.press(end === 'Home' ? 'Shift+ArrowDown' : 'Shift+ArrowUp');
+        }
+        else if (role === 'radiogroup') await control.getByRole('radio')[end === 'Home' ? 'first' : 'last']().click();
         else if (role === 'switch') await control.click();
         else { await control.focus(); await page.keyboard.press(end); }
         await page.waitForTimeout(60);
         turned++;
       };
-      const name = i => controls.nth(i).evaluate(e => e.getAttribute('aria-label') || e.closest('label')?.innerText || '?');
+      const name = i => controls.nth(i).evaluate(e => e.getAttribute('aria-label') || e.labels?.[0]?.innerText || '?');
       for (let i = 0; i < count; i++) {
         const before = await controls.nth(i).evaluate(e => e.value ?? e.getAttribute('aria-valuenow'));
         for (const end of ['Home', 'End']) { await move(i, end); await inspect(`${await name(i)} ${end === 'Home' ? 'lowest' : 'highest'}`); }
         // back to the start: a dial knows it, a slider gets its old position
-        await controls.nth(i).evaluate((e, value) => {
+        if (await controls.nth(i).evaluate(e => e.matches('.number-input'))) { await controls.nth(i).fill(before); await controls.nth(i).press('Enter'); }
+        else await controls.nth(i).evaluate((e, value) => {
           if (e.matches('input')) { e.value = value; e.dispatchEvent(new Event('input', { bubbles: true })); } else e.dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
         }, before);
       }

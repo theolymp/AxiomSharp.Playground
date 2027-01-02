@@ -83,6 +83,9 @@ public sealed class NotebookRunner
     /// <summary>Positions of the controls for the next run, by name.</summary>
     public IReadOnlyDictionary<string, double>? ControlStates { get; set; }
 
+    /// <summary>The states of the number fields of the next run.</summary>
+    public IReadOnlyDictionary<string, string>? ControlTexts { get; set; }
+
     private static IReadOnlyList<MetadataReference>? _references;
     private static readonly object Gate = new();
 
@@ -221,6 +224,7 @@ public sealed class NotebookRunner
             NotebookHelpers.Captured.Clear();
             NotebookHelpers.Scope = inherited.Values;
             NotebookHelpers.ControlStates = ControlStates;
+            NotebookHelpers.ControlTexts = ControlTexts;
             (NotebookHelpers.LastRack, NotebookHelpers.RackCount) = (null, 0);
             var assembly = Assembly.Load(assemblyBytes);
             value = assembly.GetType("__Cell")!.GetMethod("__Run")!.Invoke(null, null);
@@ -240,6 +244,7 @@ public sealed class NotebookRunner
         finally
         {
             Console.SetOut(previous);
+            (NotebookHelpers.ControlStates, NotebookHelpers.ControlTexts) = (null, null);
         }
         IReadOnlyList<StepView> steps = [];
         if (value?.GetType() is { IsGenericType: true } solution && solution.GetGenericTypeDefinition() == typeof(Solution<>))

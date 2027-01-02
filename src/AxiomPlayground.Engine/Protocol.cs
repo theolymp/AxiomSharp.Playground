@@ -10,7 +10,7 @@ namespace AxiomPlayground.Engine;
 /// <see cref="Order"/>) or <c>doc</c> (with a documentation id in <see cref="Input"/>).
 /// </summary>
 public sealed record WorkerRequest(string Op, string? Id = null, string? Code = null, IReadOnlyList<string>? Order = null, string? Input = null, int Position = 0,
-    IReadOnlyDictionary<string, double>? Values = null);
+    IReadOnlyDictionary<string, double>? Values = null, IReadOnlyDictionary<string, string>? Texts = null);
 
 /// <summary>The answer of the language service; one of the properties is set, or none when there is nothing to show.</summary>
 public sealed record AssistDto(Completion? Completion = null, SignatureHelp? Signatures = null, SymbolDetails? Info = null, DocEntry? Doc = null,
@@ -47,7 +47,7 @@ public static class PlaygroundProtocol
             {
                 "cell" => await CellAsync(session, request),
                 "live" => new WorkerReply("live", request.Id, null, null, null,
-                    Live: session.Live(request.Id ?? "", request.Values ?? new Dictionary<string, double>())),
+                    Live: session.Live(request.Id ?? "", request.Values ?? new Dictionary<string, double>(), texts: request.Texts)),
                 "query" => Query(await session.RunQueryAsync(request.Input ?? "")),
                 "complete" or "signature" or "info" or "doc" or "members" or "colors" => new WorkerReply(request.Op, request.Id, null, null, null, session.Assist(request)),
                 _ => new WorkerReply(request.Op, request.Id, null, null, $"Unknown operation: {request.Op}"),
@@ -63,7 +63,7 @@ public static class PlaygroundProtocol
     private static async Task<WorkerReply> CellAsync(PlaygroundSession session, WorkerRequest request)
     {
         if (string.IsNullOrEmpty(request.Id)) return new WorkerReply("cell", null, null, null, "A cell needs an id.");
-        var result = await session.RunCellAsync(request.Id, request.Code ?? "", request.Order ?? [request.Id], request.Values);
+        var result = await session.RunCellAsync(request.Id, request.Code ?? "", request.Order ?? [request.Id], request.Values, request.Texts);
         return new WorkerReply("cell", request.Id, ToDto(result), null, null);
     }
 

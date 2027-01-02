@@ -12,7 +12,7 @@ expect: panel "parent half-life, daughter half-life, day"
 ```csharp
 var parentLife = Knob("parent half-life", 2, 60, 30, unit: "d", step: 1);     // example half-lives, not of real nuclides
 var daughterLife = Knob("daughter half-life", 1, 60, 4, unit: "d", step: 1);
-var day = Knob("day", 0, 90, 10, unit: "d", step: 1);
+var day = Slider("day", 0, 90, 10, unit: "d", step: 1);
 
 Live([parentLife, daughterLife, day], v =>
 {

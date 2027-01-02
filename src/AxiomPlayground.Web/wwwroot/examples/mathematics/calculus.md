@@ -562,7 +562,7 @@ library: Core.NumberSystems.Rational
 expect: panel "n, height at"
 
 ```csharp
-var bars = Knob("n", 1, 100, 8, step: 1);
+var bars = Number("n", 1, 100, 8, step: 1);
 var side = Choice("height at", "left", "middle", "right");
 Live([bars, side], v =>
 {

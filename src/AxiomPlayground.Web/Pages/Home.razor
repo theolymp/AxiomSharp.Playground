@@ -292,7 +292,8 @@
             for (int i = 0; i < state.Cells.Count; i++)
             {
                 NewCell(state.Cells[i]);
-                if (i < state.Controls?.Count) Client.SetControls(_ids[i], state.Controls[i]);
+                if (i < state.Controls?.Count || i < state.Texts?.Count)
+                    Client.SetControls(_ids[i], i < state.Controls?.Count ? state.Controls[i] : null, i < state.Texts?.Count ? state.Texts[i] : null);
             }
         }
         if (_mode == "ask" && !string.IsNullOrWhiteSpace(_query)) await RunQueryAsync();
@@ -662,8 +663,9 @@
     {
         var nonEmpty = Enumerable.Range(0, _cells.Count).Where(i => !string.IsNullOrWhiteSpace(_cells[i])).ToList();
         var controls = nonEmpty.Select(i => Client.ControlsOf(_ids[i])).ToList();
+        var texts = nonEmpty.Select(i => Client.TextsOf(_ids[i])).ToList();
         var state = new ShareState(_mode == "nb" ? "nb" : "ask", _query, nonEmpty.Select(i => _cells[i]).ToList(),
-            controls.Any(c => c is not null) ? controls : null);
+            controls.Any(c => c is not null) ? controls : null, texts.Any(t => t is not null) ? texts : null);
         string fragment = ShareLink.ToFragment(state);
         string url = Navigation.Uri.Split('#')[0] + (_mode == "gallery" ? _route.ToFragment() : "#" + fragment);
         await Js.InvokeVoidAsync("axiomShare.copy", url);

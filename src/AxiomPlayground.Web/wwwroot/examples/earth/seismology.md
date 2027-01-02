@@ -54,8 +54,8 @@ library: Earth.Epicentre, Earth.EpicentreResult, Earth.EpicentreSolution, Earth.
 expect: panel "station D east, station D north, A is late"
 
 ```csharp
-var east = Knob("station D east", 0, 100, 90, unit: "km", step: 5);
-var north = Knob("station D north", 0, 90, 70, unit: "km", step: 5);
+var east = Slider("station D east", 0, 100, 90, unit: "km", step: 5);
+var north = Slider("station D north", 0, 90, 70, unit: "km", step: 5);
 var late = Knob("A is late", 0, 2, 0.5, unit: "s", step: 0.1);
 
 Live([east, north, late], v =>

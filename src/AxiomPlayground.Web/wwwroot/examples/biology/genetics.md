@@ -135,7 +135,7 @@ library: Biology.Dna, Biology.Rna, Biology.Protein, Biology.DnaBase, Biology.Gen
 expect: panel "position, new base"
 
 ```csharp
-var place = Knob("position", 1, 24, 5);
+var place = Slider("position", 1, 24, 5);
 var letter = Choice("new base", Enum.GetNames<DnaBase>());
 var dna = Dna.Parse("ATGGCCATTGTAATGGGCCGCTGA");
 Live([place, letter], v =>

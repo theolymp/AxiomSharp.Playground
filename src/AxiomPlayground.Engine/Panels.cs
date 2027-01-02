@@ -4,20 +4,72 @@ using AxiomSharp.Units.Core;
 
 namespace AxiomPlayground.Engine;
 
-/// <summary>A control of a cell: a knob, a slider, a switch or a choice. <see cref="Value"/> is what it shows now.</summary>
+/// <summary>
+/// A control of a cell: a knob, a slider, a switch, a choice, a number field or an amount of money. <see cref="Value"/> is
+/// what it shows now; number fields and amounts keep it exactly in <see cref="Exact"/>.
+/// </summary>
 public sealed record PanelControl(string Kind, string Name, double Value, double Start, double Min, double Max, bool Log,
     string? Unit, IReadOnlyList<string>? Options, double Step)
 {
+    /// <summary>The decimals a value may have; null where any are taken.</summary>
+    public int? Decimals { get; init; }
+
+    /// <summary>The value of a number field as a fraction in <see cref="Unit"/>, such as <c>1/10</c>.</summary>
+    public string? Exact { get; init; }
+
+    /// <summary>The start value of a number field as a fraction.</summary>
+    public string? First { get; init; }
+
+    /// <summary>The lower end of a number field as a fraction.</summary>
+    public string? Low { get; init; }
+
+    /// <summary>The upper end of a number field as a fraction; null without one.</summary>
+    public string? High { get; init; }
+
+    /// <summary>One step of a number field as a fraction.</summary>
+    public string? Increment { get; init; }
+
+    /// <summary>The unit a number field is shown in when it is not <see cref="Unit"/>.</summary>
+    public string? ShownUnit { get; init; }
+
+    /// <summary>Whether the control is a field with an exact value.</summary>
+    public bool IsField => Kind is "number" or "amount";
+
+    internal Rational ExactValue => Exact is null ? Decimal : Rational.Parse(Exact);
+    internal Rational? Lowest => IsField ? Low is null ? null : Rational.Parse(Low) : Decimals10(Min);
+    internal Rational? Highest => IsField ? High is null ? null : Rational.Parse(High) : Decimals10(Max);
+    internal Rational StepSize => Increment is null ? Decimals10(Step) : Rational.Parse(Increment);
+
+    private static Rational Decimals10(double value) => (Rational)Math.Round((decimal)value, 12);
+
+    /// <summary>What the engine gets and a link carries of a number field: the fraction, and the unit it is shown in.</summary>
+    public string State => ShownUnit is null ? Exact! : $"{Exact}@{ShownUnit}";
+
+    /// <summary>The number field at another value.</summary>
+    public PanelControl With(Rational value) => this with { Exact = value.ToString(), Value = value.ToDouble() };
+
+    /// <summary>The number field in a state a page or a link sent; what is not a value inside the limits leaves it as it is.</summary>
+    public PanelControl Restore(string? state)
+    {
+        if (!IsField || state is null) return this;
+        int at = state.IndexOf('@');
+        if (!Rational.TryParse(at < 0 ? state : state[..at], out var value) || value < Lowest || (Highest is { } high && value > high)
+            || (Kind == "amount" && NumberEntry.Places(value) > Decimals)) return this;
+        var restored = With(value);
+        return at < 0 ? restored with { ShownUnit = null } : NumberEntry.ShowIn(restored, state[(at + 1)..]);
+    }
     /// <summary>
     /// The value the control can take next to <paramref name="value"/>: inside the range, three significant digits on a
     /// logarithmic scale, a multiple of <see cref="Step"/> otherwise. The start value stays as it was written.
     /// </summary>
     public double Snap(double value)
     {
+        if (IsField) return Value;
         if (!double.IsFinite(value) || value == Start) return Start;
         value = Math.Clamp(value, Min, Max);
         if (value == Min || value == Max) return value;
         double step = Log ? Math.Pow(10, Math.Floor(Math.Log10(Math.Abs(value))) - 2) : Step;
+        if (Log && Decimals is { } places) value = Math.Round(value, places);
         return Math.Clamp(Math.Round((double)Math.Round((decimal)(value / step)) * step, 10), Min, Max);
     }
 
@@ -34,11 +86,9 @@ public sealed record PanelControl(string Kind, string Name, double Value, double
         }
     }
 
-    internal double BaseValue => KnownUnit is not { } unit || (unit.Factor == Rational.One && unit.PiPower == 0 && !unit.IsAffine)
-        ? Value
-        : unit.PiPower == 0
-            ? (Decimal * unit.Factor + unit.Offset).ToDouble()
-            : Value * unit.Factor.ToDouble() * Math.Pow(Math.PI, unit.PiPower);
+    internal double BaseValue => KnownUnit is not { } unit ? IsField ? ExactValue.ToDouble() : Value
+        : unit.PiPower == 0 ? new Quantity(ExactValue, unit).SIValueIn(null).ToDouble()
+        : ExactValue.ToDouble() * unit.Factor.ToDouble() * Math.Pow(Math.PI, unit.PiPower);
 
     /// <summary>The control with another value.</summary>
     public PanelControl At(double value) => this with { Value = Snap(value) };
@@ -48,6 +98,7 @@ public sealed record PanelControl(string Kind, string Name, double Value, double
     {
         "switch" => $"{Name}: {(Value != 0 ? "on" : "off")}",
         "choice" => $"{Name}: {Options![(int)Value]}",
+        "number" or "amount" => $"{Name} = {NumberEntry.Write(this, ExactValue)}{(Unit is null ? "" : " " + Unit)}",
         _ => $"{Name} = {Value.ToString("G6", CultureInfo.InvariantCulture)}{(Unit is null ? "" : " " + Unit)}",
     };
 }
@@ -80,10 +131,19 @@ public sealed class ControlValues
     public Rational Exact(PanelControl control)
     {
         var found = Find(control);
-        if (found.KnownUnit is not { } unit) return found.Decimal;
+        if (found.KnownUnit is not { } unit) return found.ExactValue;
         if (unit.PiPower != 0)
             throw new PlainMessageException($"{found.Unit} contains π in the base unit, so {found.Name} has no exact fraction: read v[...] or v.Quantity(...).");
-        return found.Decimal * unit.Factor + unit.Offset;
+        return new Quantity(found.ExactValue, unit).SIValueIn(null);
+    }
+
+    /// <summary>The amount of money of a field made by <c>Amount</c>, exactly.</summary>
+    public AxiomSharp.Finance.Money Money(PanelControl control)
+    {
+        var found = Find(control);
+        return found.Kind == "amount"
+            ? new AxiomSharp.Finance.Currency(found.Unit!, found.Decimals!.Value).Amount(found.ExactValue)
+            : throw new PlainMessageException($"{found.Name} is not an amount of money: make it with Amount(...).");
     }
 
     /// <summary>The value with its unit, for calculations that keep the units: <c>v.Quantity(time).In("s")</c>.</summary>
@@ -91,7 +151,7 @@ public sealed class ControlValues
     {
         var found = Find(control);
         return found.KnownUnit is { } unit
-            ? new Quantity(found.Decimal, unit)
+            ? new Quantity(found.ExactValue, unit)
             : throw new PlainMessageException($"{found.Name} has no unit that can be converted: give it one, for example unit: \"ms\".");
     }
 
@@ -129,8 +189,7 @@ public sealed class LiveCell
         if (controls.Count > MaxControls) throw new PlainMessageException(TooMany);
         if (controls.Select(c => c.Name).Distinct().Count() != controls.Count)
             throw new PlainMessageException("Every control of a panel needs a name of its own.");
-        var states = NotebookHelpers.ControlStates;
-        Controls = [.. controls.Select(c => states?.TryGetValue(c.Name, out var v) == true ? c.At(v) : c)];
+        Controls = [.. controls.Select(NotebookHelpers.Set)];
         _compute = compute;
     }
 
@@ -141,18 +200,21 @@ public sealed class LiveCell
 
     // what the page last sent, also for a control that only a later evaluation reads
     private readonly Dictionary<string, double> _moved = [];
+    private readonly Dictionary<string, string> _typed = [];
     private bool _unknownName;
 
     internal PanelControl Join(PanelControl control)
     {
         if (Controls.FirstOrDefault(c => c.Name == control.Name) is { } found)
         {
-            if ((found.Kind, found.Min, found.Max, found.Start, found.Log) != (control.Kind, control.Min, control.Max, control.Start, control.Log))
+            if ((found.Kind, found.Min, found.Max, found.Start, found.Log, found.Low, found.High, found.First)
+                != (control.Kind, control.Min, control.Max, control.Start, control.Log, control.Low, control.High, control.First))
                 throw new PlainMessageException($"Two different controls are named {control.Name}: every control of a panel needs a name of its own.");
             return found;
         }
         if (Controls.Count >= MaxControls) throw new PlainMessageException(TooMany);
-        var joined = _moved.TryGetValue(control.Name, out var value) ? control.At(value) : control;
+        var joined = _typed.TryGetValue(control.Name, out var typed) ? control.Restore(typed)
+            : _moved.TryGetValue(control.Name, out var value) ? control.At(value) : control;
         Controls = [.. Controls, joined];
         return joined;
     }
@@ -210,8 +272,10 @@ public sealed class LiveCell
     /// The result at <paramref name="values"/> (by control name; missing ones keep their value). An exception of the cell
     /// is part of the result: the controls stay usable.
     /// </summary>
-    public LiveOutput Evaluate(IReadOnlyDictionary<string, double>? values)
+    public LiveOutput Evaluate(IReadOnlyDictionary<string, double>? values, IReadOnlyDictionary<string, string>? texts = null)
     {
+        foreach (var (name, state) in texts ?? new Dictionary<string, string>()) _typed[name] = state;
+        if (texts is not null) Controls = [.. Controls.Select(c => texts.TryGetValue(c.Name, out var t) ? c.Restore(t) : c)];
         foreach (var (name, value) in values ?? new Dictionary<string, double>()) _moved[name] = value;
         if (values is not null) Controls = [.. Controls.Select(c => values.TryGetValue(c.Name, out var v) ? c.At(v) : c)];
         var clock = System.Diagnostics.Stopwatch.StartNew();

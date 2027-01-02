@@ -23,8 +23,8 @@ library: Statistics.BinomialDistribution
 expect: panel "trials, success"
 
 ```csharp
-var trials = Knob("trials", 1, 40, 12, step: 1);
-var percent = Knob("success", 5, 95, 30, unit: "%", step: 5);
+var trials = Number("trials", 1, 40, 12, step: 1);
+var percent = Slider("success", 5, 95, 30, unit: "%", step: 5);
 Live([trials, percent], v =>
 {
     var law = new BinomialDistribution(v.Whole(trials), v.Exact(percent));
@@ -54,10 +54,10 @@ library: Statistics.BayesianInference
 expect: panel "successes, failures, prior a, prior b"
 
 ```csharp
-var hits = Knob("successes", 0, 50, 7, step: 1);
-var misses = Knob("failures", 0, 50, 3, step: 1);
-var alpha = Knob("prior a", 1, 20, 1, step: 1);
-var beta = Knob("prior b", 1, 20, 1, step: 1);
+var hits = Number("successes", 0, 50, 7, step: 1);
+var misses = Number("failures", 0, 50, 3, step: 1);
+var alpha = Number("prior a", 1, 20, 1, step: 1);
+var beta = Number("prior b", 1, 20, 1, step: 1);
 Live([hits, misses, alpha, beta], v =>
 {
     var (s, f, a, b) = (v.Whole(hits), v.Whole(misses), v.Whole(alpha), v.Whole(beta));

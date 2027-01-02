@@ -329,6 +329,29 @@ details summary { cursor: pointer; color: var(--accent); }
 .control-slider input::-moz-range-track { height: .45rem; border-radius: 1rem; background: linear-gradient(90deg, var(--amber) var(--fill), var(--line) var(--fill)); }
 .control-slider input::-webkit-slider-thumb { appearance: none; width: 1.3rem; height: 1.3rem; margin-top: -.43rem; border-radius: 50%; background: var(--panel); border: 3px solid var(--accent); }
 .control-slider input::-moz-range-thumb { width: .9rem; height: .9rem; border-radius: 50%; background: var(--panel); border: 3px solid var(--accent); }
+.slider-head > button, .slider-head > input { flex: 0 0 auto; }
+.slider-head .control-error { flex-basis: 100%; max-width: none; text-align: left; }
+.slider-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: .5rem; align-self: stretch; }
+.slider-head .control-name { max-width: none; text-align: left; }
+.slider-limits { display: flex; justify-content: space-between; align-self: stretch; font: .72rem var(--mono); color: var(--muted); margin-top: -.3rem; }
+/* a finger on the slider moves it sideways and still scrolls the page up and down */
+.control-slider input { touch-action: pan-y; }
+.control-number { align-items: stretch; flex: 0 1 15rem; min-width: min(13rem, 100%); }
+.control-number .control-name { text-align: left; max-width: none; }
+.number-box { display: flex; align-items: stretch; border: 1px solid var(--line); border-radius: .6rem; background: var(--panel); overflow: hidden; }
+.number-box:focus-within { border-color: var(--accent); }
+/* the ring goes around the whole field, not through its unit */
+.number-input:focus-visible { outline: none; }
+.number-box:has(.number-input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 1px; }
+.number-input { flex: 1; min-width: 0; width: 6rem; border: 0; background: transparent; color: var(--ink); font: 1rem var(--mono);
+  font-variant-numeric: tabular-nums; text-align: right; padding: .35rem .4rem; }
+.number-input[aria-invalid="true"] { background: rgb(224 72 60 / .14); }
+.number-unit { display: flex; align-items: center; font: .85rem var(--mono); color: var(--muted); padding-right: .4rem; }
+.number-units { font: inherit; color: var(--ink); background: var(--panel); border: 1px solid var(--line); border-radius: .4rem; min-height: 2rem; }
+.number-step { min-width: 2.6rem; min-height: 2.4rem; border: 0; background: var(--code); color: var(--ink); font: 1.25rem var(--sans); cursor: pointer; }
+.number-step[aria-disabled="true"] { opacity: .35; cursor: default; }
+.control-error { margin: 0; font-size: .8rem; color: var(--ink); max-width: 18rem; }
+.control-error:not(:empty) { border-left: 3px solid #e0483c; padding-left: .4rem; }
 .switch { width: 3.2rem; height: 1.7rem; margin: 1.3rem 0 .35rem; padding: 2px; border-radius: 2rem; border: 1px solid var(--line); background: var(--line); cursor: pointer; }
 .switch span { display: block; width: 1.3rem; height: 1.3rem; border-radius: 50%; background: var(--panel); box-shadow: 0 1px 3px rgb(0 0 0 / .35); transition: transform .15s; }
 .switch[aria-checked="true"] { background: var(--amber); border-color: var(--amber); }
@@ -347,7 +370,9 @@ details summary { cursor: pointer; color: var(--accent); }
 .live-stop { position: absolute; top: .35rem; right: 1.6rem; opacity: 0; visibility: hidden; animation: live-show 0s 1.2s forwards; }
 @keyframes live-show { to { opacity: 1; visibility: visible; } }
 @media (prefers-reduced-motion: reduce) { .knob-cap, .switch span { transition: none; } }
-@media (max-width: 600px) { .controls { justify-content: space-around; gap: .5rem; } .control { min-width: 4.6rem; } .control-slider { flex-basis: 100%; max-width: none; } }
+@media (max-width: 600px) { .controls { justify-content: space-around; gap: .5rem; } .control { min-width: 4.6rem; } .control-slider, .control-number { flex-basis: 100%; max-width: none; }
+  .number-step { min-width: 2.9rem; min-height: 44px; } .number-input { min-height: 44px; } .number-units { min-height: 40px; }
+  .control-slider input { height: 44px; } }
 
 /* the player of a rack */
 .rack { margin-top: .5rem; }

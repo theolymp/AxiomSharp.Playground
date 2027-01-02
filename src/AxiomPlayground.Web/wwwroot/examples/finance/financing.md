@@ -2,7 +2,7 @@
 Loans, instalments and residual values, solved for any one unknown.
 
 ## The financing calculator
-Choose what you want to know; the other numbers are knobs.
+Choose what you want to know; the other numbers are typed as amounts and number fields, exactly to the cent.
 level: first
 kinds: interactive plot
 tags: loan, instalment, residual value, solve, car
@@ -11,12 +11,12 @@ expect: panel "find, price, down, residual, payment, months, rate"
 
 ```csharp
 var find = Choice("find", "payment", "price", "down payment", "residual", "term", "rate");
-var price = Knob("price", 5000, 80000, 30000, unit: "EUR", step: 500);
-var down = Knob("down", 0, 20000, 5000, unit: "EUR", step: 500);
-var residual = Knob("residual", 0, 30000, 12000, unit: "EUR", step: 500);
-var payment = Knob("payment", 100, 1500, 350, unit: "EUR", step: 10);
-var months = Knob("months", 12, 96, 48, step: 6);
-var rate = Knob("rate", 0, 12, 3.9, unit: "%", step: 0.1);
+var price = Amount("price", 30_000.Euros(), 5_000.Euros(), 80_000.Euros(), 500.Euros());
+var down = Amount("down", 5_000.Euros(), 0.Euros(), 20_000.Euros(), 500.Euros());
+var residual = Amount("residual", 12_000.Euros(), 0.Euros(), 30_000.Euros(), 500.Euros());
+var payment = Amount("payment", 350.Euros(), 100.Euros(), 1_500.Euros(), 10.Euros());
+var months = Number("months", 12, 96, 48, step: 6);
+var rate = Number("rate", 0m, 12m, 3.9m, unit: "%", step: 0.1m);
 Live([find, price, down, residual, payment, months, rate], v =>
 {
     var unknown = v.Option(find) switch
@@ -32,11 +32,11 @@ Live([find, price, down, residual, payment, months, rate], v =>
     {
         var offer = new Financing
         {
-            Price = v.Exact(price).Euros(),
-            DownPayment = v.Exact(down).Euros(),
+            Price = v.Money(price),
+            DownPayment = v.Money(down),
             Commission = Commission.None,
-            Residual = v.Exact(residual).Euros(),
-            Payment = v.Exact(payment).Euros(),
+            Residual = v.Money(residual),
+            Payment = v.Money(payment),
             Term = v.Whole(months).Months(),
             Rate = (100 * v.Exact(rate)).Percent().NominalPerYear(CalendarPeriod.Month),
         };
@@ -65,18 +65,18 @@ library: Finance.Financing, Finance.FinancingException, Finance.RepaymentSchedul
 expect: panel "balance, payment, rate"
 
 ```csharp
-var balance = Knob("balance", 500, 10000, 3000, unit: "EUR", step: 500);
-var payment = Knob("payment", 20, 500, 90, unit: "EUR", step: 5);
-var rate = Knob("rate", 0, 24, 18, unit: "%", step: 1);
+var balance = Amount("balance", 3_000.Euros(), 500.Euros(), 10_000.Euros(), 500.Euros());
+var payment = Amount("payment", 90.Euros(), 20.Euros(), 500.Euros(), 5.Euros());
+var rate = Number("rate", 0m, 24m, 18m, unit: "%", step: 1m);
 Live([balance, payment, rate], v =>
 {
     var card = new Financing
     {
-        Price = v.Exact(balance).Euros(),
+        Price = v.Money(balance),
         DownPayment = 0.Euros(),
         Commission = Commission.None,
         Residual = Residual.None,
-        Payment = v.Exact(payment).Euros(),
+        Payment = v.Money(payment),
         Rate = (100 * v.Exact(rate)).Percent().NominalPerYear(CalendarPeriod.Month),
     };
     try
@@ -89,8 +89,8 @@ Live([balance, payment, rate], v =>
     }
     catch (FinancingException error)
     {
-        double interest = v[balance] * v[rate] / 12;
-        return $"The first month's interest is {interest:F2} EUR. {error.Message}";
+        var interest = (v.Money(balance).Value * v.Exact(rate) / 12).Euros().Rounded(MidpointRounding.AwayFromZero);
+        return $"The first month's interest is {interest}. {error.Message}";
     }
 })
 ```
@@ -104,8 +104,8 @@ library: Finance.Financing, Finance.PaymentTiming, Core.NumberSystems.Rational, 
 expect: panel "rate, months"
 
 ```csharp
-var rate = Knob("rate", 0, 12, 3.9, unit: "%", step: 0.1);
-var months = Knob("months", 12, 96, 48, step: 6);
+var rate = Number("rate", 0m, 12m, 3.9m, unit: "%", step: 0.1m);
+var months = Number("months", 12, 96, 48, step: 6);
 Live([rate, months], v =>
 {
     var car = new Financing
@@ -130,8 +130,8 @@ library: Finance.Financing, Finance.FinancingQuantity, Finance.FinancingRelation
 expect: panel "rate, months"
 
 ```csharp
-var rate = Knob("rate", 0, 12, 3.9, unit: "%", step: 0.1);
-var months = Knob("months", 12, 96, 48, step: 6);
+var rate = Number("rate", 0m, 12m, 3.9m, unit: "%", step: 0.1m);
+var months = Number("months", 12, 96, 48, step: 6);
 Live([rate, months], v =>
 {
     var car = new Financing
@@ -151,22 +151,22 @@ Two offers side by side: which one costs less in total depends on the term.
 level: further
 kinds: interactive plot
 tags: compare offers, total cost
-library: Finance.Financing, Finance.FinancingComparison, Core.NumberSystems.Rational, Finance.Commission, Finance.Residual, Finance.CalendarPeriod
+library: Finance.Financing, Finance.Money, Finance.FinancingComparison, Core.NumberSystems.Rational, Finance.Commission, Finance.Residual, Finance.CalendarPeriod
 expect: panel "rate B, price B, months"
 
 ```csharp
-var lowRate = Knob("rate B", 0, 12, 6.9, unit: "%", step: 0.1);
-var lowPrice = Knob("price B", 25000, 31000, 28000, unit: "EUR", step: 250);
-var months = Knob("months", 12, 96, 48, step: 6);
+var lowRate = Number("rate B", 0m, 12m, 6.9m, unit: "%", step: 0.1m);
+var lowPrice = Amount("price B", 28_000.Euros(), 25_000.Euros(), 31_000.Euros(), 250.Euros());
+var months = Number("months", 12, 96, 48, step: 6);
 Live([lowRate, lowPrice, months], v =>
 {
-    Financing Offer(Rational price, Rational percent) => new()
+    Financing Offer(Money price, Rational percent) => new()
     {
-        Price = price.Euros(), DownPayment = 0.Euros(), Commission = Commission.None, Residual = Residual.None,
+        Price = price, DownPayment = 0.Euros(), Commission = Commission.None, Residual = Residual.None,
         Term = v.Whole(months).Months(), Rate = (100 * percent).Percent().NominalPerYear(CalendarPeriod.Month),
     };
-    var a = Offer(30000, new Rational(29, 1000)).Solve();
-    var b = Offer(v.Exact(lowPrice), v.Exact(lowRate)).Solve();
+    var a = Offer(30_000.Euros(), new Rational(29, 1000)).Solve();
+    var b = Offer(v.Money(lowPrice), v.Exact(lowRate)).Solve();
     Console.WriteLine($"offer A: {a.TotalPaid.Rounded(MidpointRounding.AwayFromZero)} in total, {a.Payment.Rounded(MidpointRounding.AwayFromZero)} a month");
     Console.WriteLine($"offer B: {b.TotalPaid.Rounded(MidpointRounding.AwayFromZero)} in total, {b.Payment.Rounded(MidpointRounding.AwayFromZero)} a month");
     return StemPlot("total paid (EUR): offer A at 1, offer B at 2", ("total", [(1, a.TotalPaid.Value.ToDouble()), (2, b.TotalPaid.Value.ToDouble())]));

@@ -3736,7 +3736,7 @@ mode: nb
 # Financing
 Loans, instalments and residual values, solved for any one unknown.
 ## The financing calculator
-Choose what you want to know; the other numbers are knobs.
+Choose what you want to know; the other numbers are typed as amounts and number fields, exactly to the cent.
 level: first
 kinds: interactive plot
 tags: loan, instalment, residual value, solve, car
@@ -3772,7 +3772,7 @@ Two offers side by side: which one costs less in total depends on the term.
 level: further
 kinds: interactive plot
 tags: compare offers, total cost
-library: Finance.Financing, Finance.FinancingComparison, Core.NumberSystems.Rational, Finance.Commission, Finance.Residual, Finance.CalendarPeriod
+library: Finance.Financing, Finance.Money, Finance.FinancingComparison, Core.NumberSystems.Rational, Finance.Commission, Finance.Residual, Finance.CalendarPeriod
 expect: panel "rate B, price B, months"
 mode: nb
 @ computer-science/languages

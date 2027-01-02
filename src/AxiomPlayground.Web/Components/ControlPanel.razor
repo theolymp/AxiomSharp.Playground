@@ -46,7 +46,9 @@
     private ElementReference _host, _out, _rack;
     private readonly string _key = Guid.NewGuid().ToString("N");
     private DotNetObjectReference<ControlPanel>? _self;
-    private LatestOnly<(Dictionary<string, double> Values, double Stamp)>? _latest;
+    private LatestOnly<(Dictionary<string, double> Values, Dictionary<string, string> Texts, double Stamp)>? _latest;
+    // the number fields as the page shows them; their text is read and written here, exactly
+    private readonly Dictionary<string, PanelControl> _fields = [];
     private LiveOutput _output = default!;
     private double? _painted;
     private bool _computing;
@@ -54,6 +56,7 @@
     protected override void OnInitialized()
     {
         _output = View.Output;
+        Track(View.Controls);
         _latest = new(ComputeAsync);
     }
 
@@ -73,15 +76,64 @@
     }
 
     [JSInvokable]
-    public Task Moved(Dictionary<string, double> values, double stamp) => _latest!.PostAsync((values, stamp));
+    public Task Moved(Dictionary<string, double> values, Dictionary<string, string> texts, double stamp)
+        => _latest!.PostAsync((values, texts, stamp));
 
-    private async Task ComputeAsync((Dictionary<string, double> Values, double Stamp) request)
+    // a number field: "show", "type" (a pause while typing), "commit" (Enter or leaving), "step" (tenths, signed) or "unit"
+    [JSInvokable]
+    public FieldView? Field(string name, string action, string argument)
+    {
+        if (!_fields.TryGetValue(name, out var field)) return null;
+        string? error = null;
+        switch (action)
+        {
+            case "type" or "commit":
+                var entry = NumberEntry.Read(field, argument, field.ShownUnit);
+                if (entry.Status == EntryStatus.Valid)
+                    field = field.With(entry.Value) with { ShownUnit = entry.Unit == field.Unit ? null : entry.Unit };
+                else if (action == "type" && entry.Status == EntryStatus.Unfinished) return null;
+                else error = entry.Message;
+                break;
+            case "step" when int.TryParse(argument, System.Globalization.CultureInfo.InvariantCulture, out int tenths):
+                field = NumberEntry.Step(field, Math.Sign(tenths), Math.Abs(tenths));
+                break;
+            case "unit":
+                field = NumberEntry.ShowIn(field, argument);
+                break;
+            case "start":
+                field = field.Restore(field.First);
+                break;
+        }
+        _fields[name] = field;
+        return NumberEntry.View(field, error);
+    }
+
+    // the text typed at a knob or slider: its number in the control's unit, or why it is none
+    [JSInvokable]
+    public object[] Read(string name, string text)
+    {
+        var control = (_output.Controls ?? View.Controls).FirstOrDefault(c => c.Name == name);
+        if (control is null) return ["This control is gone.", 0.0];
+        var entry = NumberEntry.Read(control, text);
+        return entry.Status == EntryStatus.Valid ? ["", entry.Value.ToDouble()] : [entry.Message!, 0.0];
+    }
+
+    private void Track(IEnumerable<PanelControl> controls)
+    {
+        foreach (var control in controls.Where(c => c.IsField)) _fields.TryAdd(control.Name, control);
+    }
+
+    private async Task ComputeAsync((Dictionary<string, double> Values, Dictionary<string, string> Texts, double Stamp) request)
     {
         _computing = true;
         StateHasChanged();
-        _output = await Client.LiveAsync(CellId, request.Values);
+        _output = await Client.LiveAsync(CellId, request.Values, request.Texts);
         (_computing, _painted) = (false, request.Stamp);
-        if (_output.Controls is { Count: > 0 } controls) await Js.InvokeVoidAsync("axiomControls.add", _host, controls);
+        if (_output.Controls is { Count: > 0 } controls)
+        {
+            Track(controls);
+            await Js.InvokeVoidAsync("axiomControls.add", _host, controls);
+        }
         if (_output.Chain is { } chain) await Js.InvokeVoidAsync("axiomRack.update", _key, chain);
         StateHasChanged();
     }

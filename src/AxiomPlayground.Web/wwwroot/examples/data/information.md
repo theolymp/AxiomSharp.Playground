@@ -145,7 +145,7 @@ expect: panel "text, digits"
 
 ```csharp
 var text = Choice("text", "mississippi", "abracadabra", "engineering", "she sells sea shells");
-var digits = Knob("digits", 2, 4, 2, step: 1);
+var digits = Number("digits", 2, 4, 2, step: 1);
 
 Live([text, digits], v =>
 {
@@ -224,7 +224,7 @@ library: AlgebraicStructures.LdpcCode, AlgebraicStructures.LdpcDecoding, Core.Nu
 expect: panel "errors, noise pattern"
 
 ```csharp
-var errors = Knob("errors", 0, 12, 4, step: 1);
+var errors = Number("errors", 0, 12, 4, step: 1);
 var pattern = Knob("noise pattern", 1, 20, 1, step: 1);
 
 Live([errors, pattern], v =>
