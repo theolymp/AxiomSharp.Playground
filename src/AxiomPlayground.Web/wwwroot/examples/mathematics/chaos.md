@@ -130,3 +130,53 @@ Live([bottom, count], v =>
     return ScatterPlot("orbit over the step", ("exact", exact.Select((q, i) => ((double)i, q.ToDouble())).ToArray()), ("doubles", [.. drift]));
 })
 ```
+
+## Every cycle of the tent map
+All orbits of a chosen period as exact fractions, each drawn as a closed cobweb.
+level: further
+kinds: interactive plot
+tags: tent map, periodic orbits, cycles, exact fractions, chaos
+library: Dynamics.IteratedMap, Dynamics.PeriodicOrbitSet, Dynamics.PeriodicOrbit, Core.Expressions.Var, Core.Expressions.Fn, Core.NumberSystems.Rational
+expect: panel "height, period"
+
+```csharp
+var height = Knob("height", 5, 8, 8, unit: "quarters", step: 1);
+var period = Knob("period", 1, 5, 3, step: 1);
+var x = Var.New();
+
+Live([height, period], v =>
+{
+    var h = new Rational(v.Whole(height), 4);
+    var tent = new IteratedMap((x, h - h * Fn.Abs(x - 1)));
+    var found = tent.PeriodicOrbits(v.Whole(period));
+    Console.WriteLine($"{found.Orbits.Length} cycles of period {v.Whole(period)}");
+
+    Ink[] inks = [Ink.Blue, Ink.Orange, Ink.Green, Ink.Violet, Ink.Amber, Ink.Teal];
+    ScenePoint At(double a, double b) => (150 * a, 150 * b);
+    var top = h.ToDouble();
+    var shapes = new List<SceneShape>
+    {
+        Path([At(0, 0), At(2, 0)], pale: true), Path([At(0, 0), At(0, 2)], pale: true), Path([At(0, 0), At(2, 2)], pale: true),
+        Path([At(0, 0), At(1, top), At(2, 0)]), Note(At(2, -0.12), "2"), Note(At(0, -0.12), "0"),
+    };
+    var number = 0;
+    foreach (var orbit in found.Orbits)
+    {
+        var points = orbit.Points.Select(p => p.Values.Single()).ToArray();
+        Console.WriteLine(string.Join(", ", points));
+        var values = points.Select(p => p.EvaluateDouble()).ToArray();
+        var ink = inks[number++ % inks.Length];
+        var web = new List<ScenePoint>();
+        for (var i = 0; i < values.Length; i++)
+        {
+            var (here, next) = (values[i], values[(i + 1) % values.Length]);
+            web.Add(At(here, here));
+            web.Add(At(here, next));
+        }
+        web.Add(web[0]);
+        shapes.Add(Path(web, ink));
+        shapes.AddRange(values.Select(q => Mass(At(q, q), 4, ink)));
+    }
+    return Scene([.. shapes], title: "cycles as cobwebs");
+})
+```

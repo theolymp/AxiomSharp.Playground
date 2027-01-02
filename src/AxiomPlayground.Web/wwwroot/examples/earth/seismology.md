@@ -41,7 +41,7 @@ Live([depth, upper, lower], v =>
         Note(At(crossover, -0.07 * top), $"{crossover:F0} km"), Note(At(0.62 * span, direct(620 * span) + 0.16 * top), "direct", Ink.Blue),
         Note(At(0.75 * span, Head(0.75 * span) - 0.24 * top), "along the lower rock", Ink.Orange),
     ];
-    return Animate(1, _ => shapes, title: "travel time over distance", framesPerSecond: 1);
+    return Scene(shapes, title: "travel time over distance");
 })
 ```
 
@@ -87,6 +87,6 @@ Live([east, north, late], v =>
         Mass((quake.X, quake.Y), 2.4), Note((quake.X, quake.Y - 11), "true place"),
         Mass((x, y), 1.4, Ink.Orange), Note((x, y + 7), "found", Ink.Orange),
     ];
-    return Animate(1, _ => shapes, title: "stations, circles and the source", framesPerSecond: 1);
+    return Scene(shapes, title: "stations, circles and the source");
 })
 ```

@@ -322,6 +322,14 @@ tags: periodic families, zeros, sine of one over x, whole numbers
 library: Core.Expressions.Fn, Core.Expressions.Var, Core.Expressions.Expression
 expect: panel "left end, right end"
 mode: nb
+## A periodic set beside a half-line
+Joined with a half-line the answers stay partly periodic; cut to a window they are a plain list of intervals.
+level: further
+kinds: interactive plot
+tags: periodic sets, half-line, window, union, intersection
+library: Core.Solving.PeriodicMixture, Core.Solving.PeriodicIntervalSet, Core.Solving.IntervalSet, Core.Solving.RealInterval, Core.Expressions.Fn, Core.Expressions.Var, Core.NumberSystems.Rational
+expect: panel "sine above, beyond, window start"
+mode: nb
 @ mathematics/calculus
 # Calculus
 Derivatives, integrals, limits, series and sums, with worked steps.
@@ -990,6 +998,14 @@ kinds: interactive plot
 tags: tent map, exact arithmetic, rounding, chaos
 library: Dynamics.IteratedMap, Core.Expressions.Var, Core.Expressions.Fn, Core.NumberSystems.Rational
 expect: panel "denominator, steps"
+mode: nb
+## Every cycle of the tent map
+All orbits of a chosen period as exact fractions, each drawn as a closed cobweb.
+level: further
+kinds: interactive plot
+tags: tent map, periodic orbits, cycles, exact fractions, chaos
+library: Dynamics.IteratedMap, Dynamics.PeriodicOrbitSet, Dynamics.PeriodicOrbit, Core.Expressions.Var, Core.Expressions.Fn, Core.NumberSystems.Rational
+expect: panel "height, period"
 mode: nb
 @ mathematics/field-equations
 # Equations in space and time
@@ -1873,6 +1889,52 @@ level: advanced
 tags: impedance matching, quarter wave, reflection
 library: Circuits.TransmissionLine, Calculus.ComplexExpression, Core.NumberSystems.Rational
 expect: console "2/5"
+mode: nb
+@ electronics/three-phase
+# Three-phase supplies
+Star loads with and without a neutral, reactive power and short circuits.
+## Where the star point moves
+Unequal phases pull the star point of the load away from that of the source, unless a neutral holds it.
+level: further
+kinds: interactive plot
+tags: three-phase, star point, neutral, unbalanced load, phasor
+library: Circuits.ThreePhaseSource, Circuits.ThreePhaseLoad, Circuits.Neutral, Circuits.ComplexImpedance, Circuits.ThreePhaseSolution, Calculus.ComplexExpression
+expect: panel "R1, X1, R2, R3, neutral"
+mode: nb
+## Correcting the power factor of a motor
+Capacitors deliver the reactive power a motor asks for, so the lines carry less current.
+level: further
+kinds: interactive plot
+tags: compensation, power factor, reactive power, capacitor bank, two wattmeters
+library: Circuits.ThreePhaseSource, Circuits.ThreePhaseLoad, Circuits.ThreePhaseSolution, Circuits.PowerFactorCompensation, Circuits.PhaseConnection, Circuits.CompensationStatus, Circuits.ComplexImpedance
+expect: panel "R, X, power factor wanted, capacitors"
+mode: nb
+## Four short circuits at one bus
+Which fault draws the most current depends on the three sequence impedances behind the bus.
+level: advanced
+kinds: interactive plot
+tags: faults, symmetrical components, short circuit, sequence currents
+library: Circuits.SequenceNetwork, Circuits.FaultKind, Circuits.FaultResult, Circuits.SymmetricalComponents, Circuits.ComplexImpedance, Calculus.ComplexExpression
+expect: panel "fault, X1, X0, fault resistance"
+mode: nb
+@ electronics/high-frequency
+# High frequencies
+Waves at two ports: matching a load and reading a filter by its scattering parameters.
+## Matching a load on the Smith chart
+Two lossless elements or a piece of line with a stub bring a load to the middle of the chart.
+level: advanced
+kinds: interactive plot
+tags: matching, Smith chart, L-section, stub, reflection
+library: Circuits.Matching, Circuits.SmithChart, Circuits.ComplexImpedance, Circuits.MatchingStatus, Circuits.StubEnd, Circuits.MatchingNetwork, Core.Expressions.Fn, Core.NumberSystems.Rational
+expect: panel "load R, load X, frequency, network"
+mode: nb
+## A low pass seen from its ports
+What a filter lets through and what it sends back, over frequency, from one solution with the frequency as a letter.
+level: further
+kinds: interactive plot
+tags: S-parameters, low pass, two-port, filter, insertion loss
+library: Circuits.Circuit, Circuits.CircuitNode, Circuits.Part, Circuits.ScatteringParameters, Core.Expressions.Var, Core.Expressions.Expression, Calculus.ComplexExpression
+expect: panel "C1, L, C2, reference"
 mode: nb
 @ electronics/timing
 # Gates and timing
@@ -2960,7 +3022,7 @@ A voltage from four readings and a current from a meter tolerance give a resista
 level: further
 kinds: interactive plot
 tags: uncertainty, budget, resistance, coverage factor, units
-library: Statistics.Measured, Statistics.ToleranceShape, Statistics.UncertaintyPropagation, Statistics.PropagationResult, Core.Expressions.Var, Core.NumberSystems.Rational, Core.Expressions.VariableExpression, Statistics.NormalDistribution
+library: Statistics.Measured, Statistics.ToleranceShape, Statistics.UncertaintyPropagation, Statistics.PropagationResult, Core.Expressions.Var, Core.NumberSystems.Rational, Core.Expressions.VariableExpression
 expect: panel "meter tolerance, voltage scatter, level of confidence"
 mode: nb
 ## A spring, its points and its band

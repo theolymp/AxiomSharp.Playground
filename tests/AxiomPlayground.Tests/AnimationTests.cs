@@ -158,4 +158,21 @@ public class AnimationTests
         var second = session.Live("a", new Dictionary<string, double> { ["height"] = 3 })!.Picture!.Motion!;
         Assert.Equal((1f, 3f), (first.Values()[1], second.Values()[1]));
     }
+
+    [Fact]
+    public void AStillSceneHasNoPlayer()
+    {
+        var still = Scene([Mass((0, 0)), Note((1, 1), "one")], title: "still");
+        Assert.Null(still.Motion);
+        Assert.Contains("<circle", still.Svg);
+        Assert.Contains(">one</text>", still.Svg);
+    }
+
+    [Fact]
+    public void AStillSceneRefusesWhatOnlyExistsInTime()
+    {
+        Assert.Contains("Trail", Assert.ThrowsAny<Exception>(() => Scene([Trail((0, 0), 1)])).Message);
+        Assert.Contains("Curve", Assert.ThrowsAny<Exception>(() => Scene([Curve("value", 1)])).Message);
+        Assert.Contains("at least one shape", Assert.ThrowsAny<Exception>(() => Scene([])).Message);
+    }
 }

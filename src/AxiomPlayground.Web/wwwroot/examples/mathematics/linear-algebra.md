@@ -247,11 +247,11 @@ Live([trace, determinant], v =>
         ? [(half, root / 2), (half, -root / 2)]
         : [(half + root / 2, 0), (half - root / 2, 0)];
     var radius = Math.Sqrt(d.ToDouble());
-    return Animate(1, _ =>
+    return Scene(
     [
         Path([(-3, 0), (3, 0)], pale: true), Path([(0, -2.2), (0, 2.2)], pale: true),
         Path([.. Enumerable.Range(0, 65).Select(i => (ScenePoint)(radius * Math.Cos(i * Math.PI / 32), radius * Math.Sin(i * Math.PI / 32)))], Ink.Blue),
         .. places.Select(p => Mass(p, 0.09, Ink.Orange)),
-    ], title: "eigenvalues in the complex plane", framesPerSecond: 1);
+    ], title: "eigenvalues in the complex plane");
 })
 ```

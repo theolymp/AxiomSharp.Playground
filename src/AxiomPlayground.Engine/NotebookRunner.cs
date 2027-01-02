@@ -287,6 +287,7 @@ public sealed class NotebookRunner
         Picture picture => picture,
         AxiomSharp.Circuits.LineResponse line => new(line.ToSvg()),
         AxiomSharp.Circuits.GateSimulation run => new(run.ToSvg()),
+        AxiomSharp.Circuits.SmithChart chart => NotebookHelpers.Themed(chart.ToSvg()),
         AxiomSharp.Audio.AudioBuffer<double> audio => NotebookHelpers.Listen(audio),
         AxiomSharp.Audio.AudioBuffer<float> audio => NotebookHelpers.Listen(audio.ConvertTo<double>()),
         AxiomSharp.GraphTheory.Graph<string> graph => NotebookHelpers.GraphPlot(graph),
@@ -303,6 +304,7 @@ public sealed class NotebookRunner
             case Picture: return (null, "plot");
             case AxiomSharp.Circuits.LineResponse: return (null, "plot");
             case AxiomSharp.Circuits.GateSimulation: return (null, "plot");
+            case AxiomSharp.Circuits.SmithChart: return (null, "plot");
             case AxiomSharp.Audio.AudioBuffer<double> a: return (null, $"{a.Channels} channel(s), {a.Frames} frames at {a.SampleRate} Hz");
             // matrices and vectors are expressions without their own LaTeX form
             case AxiomSharp.LinearAlgebra.Matrix m: return (QueryEngine.MatrixLatex(m), m.ToString());

@@ -27,6 +27,20 @@ public static partial class NotebookHelpers
     }
 
     /// <summary>
+    /// One picture that does not move, from the same shapes as an animation, without a player:
+    /// <c>Scene([Rod((0, 0), (1, 1)), Mass((1, 1))], title: "a rod")</c>.
+    /// </summary>
+    public static Picture Scene(SceneShape[] shapes, string? title = null)
+    {
+        // a trail and a value below the picture only exist in time
+        if (shapes is not null && shapes.Any(s => s is { Kind: "trail" or "curve" }))
+            throw new PlainMessageException("A still picture holds no Trail and no Curve: use Animate for those.");
+        var builder = new MotionBuilder();
+        builder.Add(shapes, 1);
+        return builder.Build(1, title) with { Motion = null };
+    }
+
+    /// <summary>
     /// An animation of a simulation that was just started: whole steps $h$ per frame, so the frame time is the nearest multiple of
     /// $h$ to 1/<paramref name="framesPerSecond"/>. <paramref name="draw"/> gets the coordinates after those steps:
     /// <c>Animate(run, 10, q => [Rod((0, 0), (Math.Sin(q[0]), -Math.Cos(q[0])))])</c>.

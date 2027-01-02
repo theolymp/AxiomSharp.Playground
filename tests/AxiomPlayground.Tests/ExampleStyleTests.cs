@@ -26,6 +26,11 @@ public partial class ExampleStyleTests
         Assert.True(left.Length == 0, $"{e.Title}: write var x = Var.New() for {string.Join(", ", left)}");
     });
 
+    // an animation that ignores the time would show a player for a picture that never moves
+    [Fact]
+    public void StillPicturesAreScenes() => Assert.All(Examples.All, e =>
+        Assert.False(e.Text.Contains("Animate(1, _ =>", StringComparison.Ordinal), $"{e.Title}: draw a picture that does not move with Scene"));
+
     [GeneratedRegex("""(?:\bnew (?:Resistor|Capacitor|Inductor|VoltageSource|CurrentSource)|\bVoltage)\(\s*["]""")]
     private static partial Regex OldWiring();
 

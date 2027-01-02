@@ -490,7 +490,7 @@ Live([level, waves], v =>
             hits++;
         }
     Console.WriteLine($"{hits} marks between 0 and 2 pi");
-    return Animate(1, _ => [.. shapes], title: $"sin({n}x) = {height}", framesPerSecond: 1);
+    return Scene([.. shapes], title: $"sin({n}x) = {height}");
 })
 ```
 
@@ -566,7 +566,7 @@ Live([sine, cosine], v =>
         Note((2 * Math.PI, 2.9), "sine", Ink.Blue), Note((2 * Math.PI, 1.7), "cosine of 2x", Ink.Orange), Note((2 * Math.PI, 0.5), "both"),
         Path([(0, -0.5), (4 * Math.PI, -0.5)], pale: true), Note((0, -1.1), "0"), Note((4 * Math.PI, -1.1), "4 pi"),
     ];
-    return Animate(1, _ => shapes, title: "where each condition holds", framesPerSecond: 1);
+    return Scene([.. shapes], title: "where each condition holds");
 })
 ```
 
@@ -614,7 +614,7 @@ Live([level, turns], v =>
         .. Secant(), .. Solutions(),
         Note(At(0.1 * end, -7), "solutions", Ink.Orange), Note(At(0.92 * end, -7), $"{2 * v.Whole(turns)} pi"),
     ];
-    return Animate(1, _ => shapes, title: "secant and the level", framesPerSecond: 1);
+    return Scene([.. shapes], title: "secant and the level");
 })
 ```
 
@@ -648,6 +648,52 @@ Live([left, right], v =>
         .. marks.Select(z => Mass(At(z.X, 0), 2, z.K % 2 == 0 ? Ink.Orange : Ink.Plain)),
         Note(At(from + 0.05 * (to - from), -1.4), $"{from:F2}"), Note(At(to - 0.05 * (to - from), -1.4), $"{to:F2}"),
     ];
-    return Animate(1, _ => shapes, title: "sin(1/x): orange zeros of sine, dark of cosine", framesPerSecond: 1);
+    return Scene([.. shapes], title: "sin(1/x): orange zeros of sine, dark of cosine");
+})
+```
+
+## A periodic set beside a half-line
+Joined with a half-line the answers stay partly periodic; cut to a window they are a plain list of intervals.
+level: further
+kinds: interactive plot
+tags: periodic sets, half-line, window, union, intersection
+library: Core.Solving.PeriodicMixture, Core.Solving.PeriodicIntervalSet, Core.Solving.IntervalSet, Core.Solving.RealInterval, Core.Expressions.Fn, Core.Expressions.Var, Core.NumberSystems.Rational
+expect: panel "sine above, beyond, window start"
+
+```csharp
+var level = Knob("sine above", -9, 9, 5, unit: "tenths", step: 1);
+var beyond = Knob("beyond", 6, 22, 10, step: 1);
+var start = Knob("window start", 0, 12, 3, step: 1);
+var x = Var.New();
+
+Live([level, beyond, start], v =>
+{
+    var height = new Rational(v.Whole(level), 10);
+    var (far, from) = (v.Whole(beyond), v.Whole(start));
+    var wave = (Fn.Sin(x) > height).Solve(x);
+    var either = ((Fn.Sin(x) > height) | (x > far)).Solve(x);
+    var window = ((Fn.Sin(x) > height) & (x > from) & (x < far)).Solve(x);
+    Console.WriteLine($"sine or beyond: {either}");
+    Console.WriteLine($"sine between {from} and {far}: {window}");
+
+    const double end = 24;
+    ScenePoint At(double t, double row) => (25 * t, row);
+    IEnumerable<SceneShape> Bars(double row, Ink ink, Func<Rational, bool> holds)
+    {
+        // exact membership, asked at the middle of each of 480 short pieces; neighbours become one rod
+        for (var (i, first) = (0, -1); i <= 480; i++)
+        {
+            if (i < 480 && holds(new Rational(2 * i + 1, 40))) { if (first < 0) first = i; continue; }
+            if (first >= 0) yield return Rod(At(first / 20.0, row), At(i / 20.0, row), ink);
+            first = -1;
+        }
+    }
+    return Scene(
+    [
+        Path([At(0, 0), At(end, 0)], pale: true), Path([At(from, -10), At(from, 190)], pale: true), Path([At(far, -10), At(far, 190)], pale: true),
+        .. Bars(150, Ink.Blue, wave.Contains), .. Bars(90, Ink.Orange, either.Contains), .. Bars(30, Ink.Green, window.Contains),
+        Note(At(12, 172), "sine above the level", Ink.Blue), Note(At(12, 112), "or beyond", Ink.Orange), Note(At(12, 52), "and inside the window", Ink.Green),
+        Note(At(from, -35), $"{from}"), Note(At(far, -35), $"{far}"),
+    ], title: "three sets on one axis");
 })
 ```

@@ -117,6 +117,6 @@ Live([horizon, reach], v =>
     for (var spoke = 0; spoke < 12; spoke++)
         shapes.Add(Path([.. Enumerable.Range(0, 17).Select(i => On(rs + (far - rs) * i * i / 256, spoke * Math.PI / 6))], Ink.Blue, pale: true));
     shapes.Add(Note((0, -0.35 * rs - 3), "horizon", Ink.Orange));
-    return Animate(1, _ => [.. shapes], title: "Flamm's surface") with { Motion = null };
+    return Scene([.. shapes], title: "Flamm's surface");
 })
 ```

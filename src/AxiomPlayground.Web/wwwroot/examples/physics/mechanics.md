@@ -218,6 +218,6 @@ Live([load, counter, support, beam], v =>
     };
     if (weight > 0) shapes.AddRange([Arrow((1.5, 0), Tip(1.5, weight), Ink.Violet), Note((1.5, 0.08), $"beam {weight:F1} N", Ink.Violet)]);
     // a still picture: the lever is at rest
-    return Animate(1, _ => [.. shapes], title: "lever in balance") with { Motion = null };
+    return Scene([.. shapes], title: "lever in balance");
 })
 ```

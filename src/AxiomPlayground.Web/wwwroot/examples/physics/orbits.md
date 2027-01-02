@@ -229,7 +229,7 @@ Live([across, outward], v =>
         return (r * Math.Cos(nu - now), r * Math.Sin(nu - now));
     }
     ScenePoint[] path = [.. Enumerable.Range(0, 145).Select(i => At(-limit + 2 * limit * i / 144)).Where(q => q.X * q.X + q.Y * q.Y < 100)];
-    return Animate(1, _ => [Path(path, Ink.Blue), Mass((0, 0), 0.12, Ink.Orange), Mass((1, 0), 0.07, Ink.Violet),
-        Arrow((1, 0), (1 + 0.7 * u, 0.7 * w), Ink.Violet)], title: "orbit") with { Motion = null };
+    return Scene([Path(path, Ink.Blue), Mass((0, 0), 0.12, Ink.Orange), Mass((1, 0), 0.07, Ink.Violet),
+        Arrow((1, 0), (1 + 0.7 * u, 0.7 * w), Ink.Violet)], title: "orbit");
 })
 ```

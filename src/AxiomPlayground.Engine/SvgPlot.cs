@@ -59,7 +59,7 @@ public static class SvgPlot
             : logY ? LogTicks(yMin, yMax)
             : Ticks(yMin, yMax, 6);
         int longest = yTicks.Count == 0 ? 0 : yTicks.Max(t => YTick(t).Length);
-        int left = Math.Max(yLabel is null ? 48 : 64, (int)Math.Ceiling(9.6 * longest) + (yLabel is null ? 8 : 28)), bottom = xLabel is null ? 30 : 46;
+        int left = Math.Max(yLabel is null ? 48 : 70, (int)Math.Ceiling(9.6 * longest) + (yLabel is null ? 8 : 34)), bottom = xLabel is null ? 30 : 46;
         int top = title is null || yLabel is not null ? 14 : 24;
         string YTick(double t) => Label(logY ? Math.Round(Math.Pow(10, t)) : t);
         double pw = width - left - right, ph = height - top - bottom;
@@ -116,7 +116,7 @@ public static class SvgPlot
         if (yLabel is not null)
         {
             string at = F(top + ph / 2);
-            sb.Append($"<text x=\"14\" y=\"{at}\" transform=\"rotate(-90 14 {at})\" class=\"plot-title axis-label\" text-anchor=\"middle\">{System.Net.WebUtility.HtmlEncode(yLabel)}</text>");
+            sb.Append($"<text x=\"20\" y=\"{at}\" transform=\"rotate(-90 20 {at})\" class=\"plot-title axis-label\" text-anchor=\"middle\">{System.Net.WebUtility.HtmlEncode(yLabel)}</text>");
             sb.Append($"<text x=\"{F(left + pw / 2)}\" y=\"{F(top + ph + 38)}\" class=\"plot-title axis-label\" text-anchor=\"middle\">{System.Net.WebUtility.HtmlEncode(xLabel!)}</text>");
         }
         else if (title is not null) sb.Append($"<text x=\"{left}\" y=\"{top - 7}\" class=\"plot-title\">{System.Net.WebUtility.HtmlEncode(title)}</text>");

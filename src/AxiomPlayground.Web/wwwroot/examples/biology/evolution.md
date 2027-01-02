@@ -49,6 +49,6 @@ Live([near, middle, far], v =>
     }
     var root = Draw(tree, 0);
     shapes.Add(Mass((root.Depth, root.Row), 0.15, Ink.Orange));
-    return Animate(1, _ => [.. shapes], title: "branch lengths show how long ago", framesPerSecond: 1);
+    return Scene([.. shapes], title: "branch lengths show how long ago");
 })
 ```

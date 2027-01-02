@@ -104,7 +104,7 @@ Live([projection, latitude, longitude], v =>
         backgrounds[name] = background = Background(map);
     var shapes = new List<SceneShape>(background);
     shapes.Add(Disc(map, here, Ink.Orange));
-    return Animate(1, _ => [.. shapes], title: "circles of 1200 km radius", framesPerSecond: 1);
+    return Scene([.. shapes], title: "circles of 1200 km radius");
 })
 ```
 
@@ -175,7 +175,7 @@ Live([latitude, longitude], v =>
     Console.WriteLine($"MGRS: {square.Text}");
     Console.WriteLine($"geohash: {short8.Text}");
     var here = OnMap(north.ToDouble(), east.ToDouble());
-    return Animate(1, _ => [.. grid, Mass(here, 0.35, Ink.Orange)], title: "the zone border at 12 degrees east", framesPerSecond: 1);
+    return Scene([.. grid, Mass(here, 0.35, Ink.Orange)], title: "the zone border at 12 degrees east");
 })
 ```
 
@@ -216,7 +216,7 @@ Live([latitude, longitude], v =>
         Path([(-160, 0), (160, 0)], pale: true), Path([(0, -160), (0, 160)], pale: true), Note((0, 170), "north, metres"),
         Arrow((0, 0), (right, up), Ink.Orange), Note((0, 20), "ETRS89"), Note((right, up - 20), "DHDN", Ink.Orange),
     ];
-    return Animate(1, _ => shapes, title: "where the old datum puts the same numbers", framesPerSecond: 1);
+    return Scene(shapes, title: "where the old datum puts the same numbers");
 })
 ```
 

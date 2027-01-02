@@ -6,7 +6,7 @@ A voltage from four readings and a current from a meter tolerance give a resista
 level: further
 kinds: interactive plot
 tags: uncertainty, budget, resistance, coverage factor, units
-library: Statistics.Measured, Statistics.ToleranceShape, Statistics.UncertaintyPropagation, Statistics.PropagationResult, Core.Expressions.Var, Core.NumberSystems.Rational, Core.Expressions.VariableExpression, Statistics.NormalDistribution
+library: Statistics.Measured, Statistics.ToleranceShape, Statistics.UncertaintyPropagation, Statistics.PropagationResult, Core.Expressions.Var, Core.NumberSystems.Rational, Core.Expressions.VariableExpression
 expect: panel "meter tolerance, voltage scatter, level of confidence"
 
 ```csharp
@@ -23,10 +23,7 @@ Live([tolerance, scatter, level], v =>
     var voltage = Measured.FromReadings(((Rational)mean).Volts(), (mean - step).Volts(), (mean + step).Volts(), (mean + step / 2).Volts());
     var current = Measured.Within(2.000m.Amperes(), v.Quantity(tolerance), ToleranceShape.Rectangular);
     var r = (u / i).Propagate(u.Is(voltage), i.Is(current));
-    // beyond 100 degrees of freedom the normal distribution stands for Student's t (within 1.2 %)
-    var k = r.Result.DegreesOfFreedom is { } freedom && freedom > 100
-        ? new NormalDistribution(0, 1).Quantile((1 + v.Exact(level)) / 2)
-        : r.Result.CoverageFactor(v.Exact(level));
+    var k = r.Result.CoverageFactor(v.Exact(level));
     Console.WriteLine($"R = {r.Result}");
     Console.WriteLine($"with coverage factor {k.ToDouble():F2}: plus or minus {r.Result.Expanded(k).Evaluate().ToDouble():F3} ohm");
     double Percent(VariableExpression letter) => 100 * r[letter].Share.Evaluate().ToDouble();
@@ -78,7 +75,7 @@ Live([noise, count, truth], v =>
         Path([.. line.Select(p => At(p.X, p.Y))], Ink.Blue),
         .. stretch.Zip(force, (x, f) => Mass(At(x.ToDouble(), f.ToDouble()), 3, Ink.Orange)),
     ];
-    return Animate(1, _ => shapes, title: "force over stretch, fit and 95 % band", framesPerSecond: 1);
+    return Scene(shapes, title: "force over stretch, fit and 95 % band");
 })
 ```
 
@@ -126,7 +123,7 @@ Live([acceleration, noise, count], v =>
         .. times.Zip(places, (x, p) => Mass(At(x.ToDouble(), p.ToDouble()), 3)),
         Note(At(2.9, bottom + 0.2 * (top - bottom)), "line", Ink.Blue), Note(At(2.9, bottom + 0.08 * (top - bottom)), "parabola", Ink.Orange),
     ];
-    return Animate(1, _ => shapes, title: "position over time, two laws", framesPerSecond: 1);
+    return Scene(shapes, title: "position over time, two laws");
 })
 ```
 
