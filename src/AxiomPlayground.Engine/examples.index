@@ -330,6 +330,14 @@ tags: periodic sets, half-line, window, union, intersection
 library: Core.Solving.PeriodicMixture, Core.Solving.PeriodicIntervalSet, Core.Solving.IntervalSet, Core.Solving.RealInterval, Core.Expressions.Fn, Core.Expressions.Var, Core.NumberSystems.Rational
 expect: panel "sine above, beyond, window start"
 mode: nb
+## Where the factors of x^n - 1 have their roots
+Every irreducible factor of x^n - 1 takes its own set of points on the unit circle, one for each divisor of n.
+level: further
+kinds: interactive plot
+tags: cyclotomic, factorisation, unit circle, polynomial
+library: Core.Solving.PolynomialRoots, Core.Expressions.Var, Core.Expressions.Expression
+expect: panel "n"
+mode: nb
 @ mathematics/calculus
 # Calculus
 Derivatives, integrals, limits, series and sums, with worked steps.
@@ -2367,6 +2375,14 @@ tags: lever, torque, equilibrium, bearing reaction
 library: Physics.Lever, Units.Quantities.Si-1, Units.Quantities.Length, Units.Quantities.Force
 expect: panel "load, counterweight"
 mode: nb
+## Will the plate yield
+Mohr circles of a plane stress, and where that stress lies against the limits of Tresca and von Mises.
+level: further
+kinds: interactive plot
+tags: stress, Mohr circle, yield, von Mises, Tresca
+library: Physics.StressTensor, Physics.YieldComparison
+expect: panel "stress x, stress y, shear, yield"
+mode: nb
 @ physics/lagrange
 # Lagrangian mechanics
 Write down the energies and the equations of motion, the modes and the simulation follow.
@@ -2884,6 +2900,25 @@ tags: CMYK, soft proof, ink limit, ICC profile
 library: Colors.IccProfile, Colors.IccHeader, Colors.IccLut16Data, Colors.IccColorTable, Colors.IccTableCurve, Colors.IccDevice, Colors.Srgb-1
 expect: panel "red, green"
 mode: nb
+@ physics/particles
+# Decay and relativity
+Radioactive chains and motion near the speed of light.
+## A daughter that grows and fades
+A parent decays into a daughter that decays again: drag the day and watch the amounts move along their curves.
+level: further
+kinds: interactive plot
+tags: radioactive decay, decay chain, half-life, equilibrium
+library: Physics.Nuclide, Physics.DecayChain, Physics.DecayRun
+expect: panel "parent half-life, daughter half-life, day"
+mode: nb
+## Two boosts make a turn
+Two pushes in different directions add up to one push and a rotation, which no two pushes along one line do.
+level: advanced
+kinds: interactive plot
+tags: special relativity, Lorentz boost, Wigner rotation, velocity addition
+library: Physics.LorentzTransformation, Physics.Relativity, Core.NumberSystems.Rational
+expect: panel "first speed, second speed"
+mode: nb
 @ chemistry/reactions
 # Substances and reactions
 Formulas, balanced equations and amounts, computed with the chemistry package.
@@ -2988,6 +3023,25 @@ kinds: interactive plot
 tags: Nernst equation, Daniell cell, voltage, concentration
 library: Chemistry.Electrochemistry, Core.Expressions.Expression
 expect: panel "temperature"
+mode: nb
+@ chemistry/structure
+# Molecules and crystals
+Electrons in rings and X-rays on lattices.
+## Rings and the 4n+2 rule
+The Hueckel levels of a ring, filled with electrons: closed shells make it aromatic.
+level: further
+kinds: interactive plot
+tags: Hueckel, aromaticity, molecular orbitals
+library: Chemistry.PiSystem, Chemistry.HuckelSolution
+expect: panel "atoms in the ring, charge"
+mode: nb
+## Why reflections go missing
+Waves from the atoms of a cell cancel for some planes, so a powder pattern shows which cell it is.
+level: advanced
+kinds: interactive plot
+tags: crystals, Bragg, X-ray diffraction, structure factor
+library: Chemistry.Crystal, Chemistry.CrystalLattice, Chemistry.Scatterer, Chemistry.MillerIndex, Core.NumberSystems.Rational, Chemistry.BasisAtom
+expect: panel "cell, second atom, cell edge"
 mode: nb
 @ data/statistics
 # Statistics
@@ -3134,6 +3188,38 @@ kinds: interactive plot
 tags: hamming code, weight enumerator, error correcting code, bar chart
 library: AlgebraicStructures.LinearCode-1, AlgebraicStructures.FiniteField
 expect: panel "check bits"
+mode: nb
+## A code tree from your letters
+Common letters get short words: the Huffman tree of a text, with two, three or four code digits.
+level: further
+kinds: interactive plot
+tags: huffman, entropy, compression, code tree
+library: Statistics.DiscreteSource-1, Statistics.HuffmanCode-1, Visualization.CommunicationPlots
+expect: panel "text, digits"
+mode: nb
+## Repairing flipped bits on a trellis
+A convolutional code sends two bits for each one; the Viterbi path through the trellis finds the message again.
+level: advanced
+kinds: interactive plot
+tags: convolutional code, viterbi, trellis, error correction
+library: AlgebraicStructures.ConvolutionalCode, AlgebraicStructures.TrellisDecoding-1, Visualization.CommunicationPlots
+expect: panel "first flipped bit, second flipped bit, third flipped bit"
+mode: nb
+## A constellation in noise
+Received points scatter around the symbols, and the bit error rate says how often one lands in the wrong cell.
+level: advanced
+kinds: interactive plot
+tags: modulation, QAM, PSK, noise, bit error rate
+library: Statistics.Constellation, Statistics.SignalToNoise, Visualization.CommunicationPlots
+expect: panel "modulation, Eb/N0 in dB, points per symbol"
+mode: nb
+## Two decoders for a sparse code
+Flipping the worst bits gives up sooner than passing probabilities along the graph.
+level: advanced
+kinds: interactive plot
+tags: LDPC, bit flipping, belief propagation, error correction
+library: AlgebraicStructures.LdpcCode, AlgebraicStructures.LdpcDecoding, Core.NumberSystems.Rational
+expect: panel "errors, noise pattern"
 mode: nb
 @ data/chance
 # Chance
@@ -3508,6 +3594,14 @@ kinds: interactive plot
 tags: DNA, RNA, protein, mutation, genetic code
 library: Biology.Dna, Biology.Rna, Biology.Protein, Biology.DnaBase, Biology.GeneticCode
 expect: panel "position, new base"
+mode: nb
+## What a family tells about a child
+A sick sibling makes it likely that a healthy child still carries the allele.
+level: further
+kinds: interactive plot
+tags: pedigree, carrier, conditional probability, recessive
+library: Biology.Pedigree, Biology.PedigreeAnalysis, Biology.Gene, Biology.GenePair, Biology.Linkage
+expect: panel "carriers in the population, the sibling, parents"
 mode: nb
 @ biology/populations
 # Populations

@@ -3,7 +3,8 @@ using AxiomSharp.Core.Expressions;
 namespace AxiomPlayground.Engine;
 
 /// <summary>
-/// Fast floating-point evaluation of an expression tree for plotting. Node types it does not know are evaluated
+/// Fast floating-point evaluation of an expression tree for plotting. The tree is turned into nested delegates once, so
+/// that names and exact constants are looked up and converted once and not at every point. Node types it does not know are evaluated
 /// exactly by the library and converted, so every expression the library can evaluate still plots (more slowly).
 /// </summary>
 public static class DoubleEvaluator
@@ -14,7 +15,8 @@ public static class DoubleEvaluator
         var extra = expression.GetVariables().Remove(variable);
         if (!extra.IsEmpty)
             throw new ArgumentException($"Cannot plot: unknown symbol {string.Join(", ", extra.Order())} besides {variable}.");
-        return x => Eval(expression, variable, x);
+        var node = Build(expression, variable, null);
+        return x => node(x, 0);
     }
 
     /// <summary>Builds a function of two variables; other free variables are not allowed.</summary>
@@ -23,72 +25,83 @@ public static class DoubleEvaluator
         var extra = expression.GetVariables().Remove(first).Remove(second);
         if (!extra.IsEmpty)
             throw new ArgumentException($"Cannot plot: unknown symbol {string.Join(", ", extra.Order())} besides {first} and {second}.");
-        return (x, y) => Eval(expression, first, x, second, y);
+        return new Func<double, double, double>(Build(expression, first, second));
     }
 
-    private static double Eval(Expression e, string v, double x, string? w = null, double y = 0)
+    private delegate double Node(double x, double y);
+
+    private static Node Build(Expression e, string v, string? w)
     {
         switch (e)
         {
-            case ConstantExpression c: return c.Value.ToDouble();
-            case VariableExpression ve: return ve.Name == v ? x : ve.Name == w ? y : double.NaN;
-            case AddExpression a: return Eval(a.Left, v, x, w, y) + Eval(a.Right, v, x, w, y);
-            case SubtractExpression s: return Eval(s.Left, v, x, w, y) - Eval(s.Right, v, x, w, y);
-            case MultiplyExpression m: return Eval(m.Left, v, x, w, y) * Eval(m.Right, v, x, w, y);
-            case DivideExpression d: return Eval(d.Left, v, x, w, y) / Eval(d.Right, v, x, w, y);
-            case NegateExpression n: return -Eval(n.Operand, v, x, w, y);
-            case PowerExpression p: return Power(Eval(p.Base, v, x, w, y), Eval(p.Exponent, v, x, w, y), p.Exponent);
-            case FunctionExpression f when TryFunction(f, v, x, w, y, out var r): return r;
-            default:
-                try
-                {
-                    var first = new Binding(v, AxiomSharp.Core.NumberSystems.Rational.FromDouble(x));
-                    return w is null ? e.EvaluateDouble(first) : e.EvaluateDouble(first, new Binding(w, AxiomSharp.Core.NumberSystems.Rational.FromDouble(y)));
-                }
-                catch (Exception) { return double.NaN; }
+            case ConstantExpression c: return Constant(c.Value.ToDouble());
+            case VariableExpression ve:
+                if (ve.Name == v) return static (x, _) => x;
+                return ve.Name == w ? static (_, y) => y : Constant(double.NaN);
+            case AddExpression a: { var (l, r) = (Build(a.Left, v, w), Build(a.Right, v, w)); return (x, y) => l(x, y) + r(x, y); }
+            case SubtractExpression s: { var (l, r) = (Build(s.Left, v, w), Build(s.Right, v, w)); return (x, y) => l(x, y) - r(x, y); }
+            case MultiplyExpression m: { var (l, r) = (Build(m.Left, v, w), Build(m.Right, v, w)); return (x, y) => l(x, y) * r(x, y); }
+            case DivideExpression d: { var (l, r) = (Build(d.Left, v, w), Build(d.Right, v, w)); return (x, y) => l(x, y) / r(x, y); }
+            case NegateExpression n: { var operand = Build(n.Operand, v, w); return (x, y) => -operand(x, y); }
+            case PowerExpression p: return Power(Build(p.Base, v, w), Build(p.Exponent, v, w), p.Exponent);
+            case FunctionExpression { FunctionName: "pi" }: return Constant(Math.PI);
+            case FunctionExpression { FunctionName: "e" }: return Constant(Math.E);
+            case FunctionExpression f when Known(f.FunctionName) is { } function:
+                var argument = Build(f.Argument, v, w);
+                return (x, y) => function(argument(x, y));
+            default: return Exact(e, v, w);
         }
     }
 
-    private static double Power(double b, double e, Expression exponent)
+    private static Node Constant(double value) => (_, _) => value;
+
+    // the library evaluates what is not known here, exactly and once per point
+    private static Node Exact(Expression e, string v, string? w) => (x, y) =>
+    {
+        try
+        {
+            var first = new Binding(v, AxiomSharp.Core.NumberSystems.Rational.FromDouble(x));
+            return w is null ? e.EvaluateDouble(first) : e.EvaluateDouble(first, new Binding(w, AxiomSharp.Core.NumberSystems.Rational.FromDouble(y)));
+        }
+        catch (Exception) { return double.NaN; }
+    };
+
+    private static Node Power(Node b, Node e, Expression exponent)
     {
         // odd roots of negative numbers: x^(1/3) is real for x < 0
-        if (b < 0 && exponent is ConstantExpression c && c.Value.Denominator % 2 == 1 && c.Value.Denominator != 1)
+        if (exponent is ConstantExpression c && c.Value.Denominator % 2 == 1 && c.Value.Denominator != 1)
         {
-            double r = Math.Pow(-b, e);
-            return c.Value.Numerator % 2 == 0 ? r : -r;
+            var sign = c.Value.Numerator % 2 == 0 ? 1 : -1;
+            return (x, y) =>
+            {
+                var number = b(x, y);
+                return number < 0 ? sign * Math.Pow(-number, e(x, y)) : Math.Pow(number, e(x, y));
+            };
         }
-        return Math.Pow(b, e);
+        return (x, y) => Math.Pow(b(x, y), e(x, y));
     }
 
-    private static bool TryFunction(FunctionExpression f, string v, double x, string? w, double y, out double result)
+    private static Func<double, double>? Known(string name) => name switch
     {
-        if (f.FunctionName == "pi") { result = Math.PI; return true; }
-        if (f.FunctionName == "e") { result = Math.E; return true; }
-        double a = Eval(f.Argument, v, x, w, y);
-        double? r = f.FunctionName switch
-        {
-            "sin" => Math.Sin(a),
-            "cos" => Math.Cos(a),
-            "tan" => Math.Tan(a),
-            "asin" or "arcsin" => Math.Asin(a),
-            "acos" or "arccos" => Math.Acos(a),
-            "atan" or "arctan" => Math.Atan(a),
-            "sinh" => Math.Sinh(a),
-            "cosh" => Math.Cosh(a),
-            "tanh" => Math.Tanh(a),
-            "exp" => Math.Exp(a),
-            "ln" or "log" => Math.Log(a),
-            "log2" => Math.Log2(a),
-            "log10" => Math.Log10(a),
-            "cbrt" => Math.Cbrt(a),
-            "sqrt" => Math.Sqrt(a),
-            "abs" => Math.Abs(a),
-            "floor" => Math.Floor(a),
-            "ceil" => Math.Ceiling(a),
-            "sign" => Math.Sign(a),
-            _ => null,
-        };
-        result = r ?? double.NaN;
-        return r is not null;
-    }
+        "sin" => Math.Sin,
+        "cos" => Math.Cos,
+        "tan" => Math.Tan,
+        "asin" or "arcsin" => Math.Asin,
+        "acos" or "arccos" => Math.Acos,
+        "atan" or "arctan" => Math.Atan,
+        "sinh" => Math.Sinh,
+        "cosh" => Math.Cosh,
+        "tanh" => Math.Tanh,
+        "exp" => Math.Exp,
+        "ln" or "log" => Math.Log,
+        "log2" => Math.Log2,
+        "log10" => Math.Log10,
+        "cbrt" => Math.Cbrt,
+        "sqrt" => Math.Sqrt,
+        "abs" => Math.Abs,
+        "floor" => Math.Floor,
+        "ceil" => Math.Ceiling,
+        "sign" => static a => double.IsNaN(a) ? a : Math.Sign(a),
+        _ => null,
+    };
 }

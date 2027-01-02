@@ -77,13 +77,23 @@ public static class SvgPlot
             : logX
             ? Ticks(xMin, xMax, 8).Where(t => Math.Abs(t - Math.Round(t)) < 1e-9).ToList()
             : Ticks(xMin, xMax, 8);
+        // where the numbers would run into each other only every second or third is written, counted from zero;
+        // the grid lines stay
+        double apart = xTicks.Count > 1 ? xTicks[1] - xTicks[0] : 1;
+        int widest = xNames is null && xTicks.Count > 0 ? xTicks.Max(t => Label(logX ? Math.Pow(10, t) : t).Length) : 0;
+        int every = Math.Max(1, (int)Math.Ceiling((9.6 * widest + 4) / (apart / (xMax - xMin) * pw)));
+        double labelled = double.NegativeInfinity;
         foreach (double t in xTicks)
         {
             double px = SX(t);
             sb.Append($"<line x1=\"{F(px)}\" y1=\"{top}\" x2=\"{F(px)}\" y2=\"{F(top + ph)}\" class=\"plot-grid\"/>");
             // a label at the right edge ends there, or half of it would be cut off
             var (tx, anchor) = px > width - 36 && right < 36 ? (width - 1.0, "end") : (px, "middle");
-            sb.Append($"<text x=\"{F(tx)}\" y=\"{F(top + ph + 18)}\" class=\"plot-tick\" text-anchor=\"{anchor}\">{(xNames is null ? Label(logX ? Math.Pow(10, t) : t) : System.Net.WebUtility.HtmlEncode(xNames[(int)t - 1]))}</text>");
+            string text = xNames is null ? Label(logX ? Math.Pow(10, t) : t) : xNames[(int)t - 1];
+            double wide = 9.6 * text.Length, start = anchor == "end" ? tx - wide : tx - wide / 2;
+            if (xNames is null && ((long)Math.Round(t / apart) % every != 0 || start < labelled + 4)) continue;
+            labelled = start + wide;
+            sb.Append($"<text x=\"{F(tx)}\" y=\"{F(top + ph + 18)}\" class=\"plot-tick\" text-anchor=\"{anchor}\">{System.Net.WebUtility.HtmlEncode(text)}</text>");
         }
         foreach (double t in yTicks)
         {

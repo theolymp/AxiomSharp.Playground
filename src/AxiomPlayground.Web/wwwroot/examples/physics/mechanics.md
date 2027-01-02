@@ -221,3 +221,40 @@ Live([load, counter, support, beam], v =>
     return Scene([.. shapes], title: "lever in balance");
 })
 ```
+
+## Will the plate yield
+Mohr circles of a plane stress, and where that stress lies against the limits of Tresca and von Mises.
+level: further
+kinds: interactive plot
+tags: stress, Mohr circle, yield, von Mises, Tresca
+library: Physics.StressTensor, Physics.YieldComparison
+expect: panel "stress x, stress y, shear, yield"
+
+```csharp
+var sx = Knob("stress x", -100, 100, 40, unit: "MPa", step: 5);
+var sy = Knob("stress y", -100, 100, -40, unit: "MPa", step: 5);
+var shear = Knob("shear", -80, 80, 30, unit: "MPa", step: 5);
+var limit = Knob("yield", 40, 150, 95, unit: "MPa", step: 5);                  // an example value
+
+Live([sx, sy, shear, limit], v =>
+{
+    var stress = StressTensor.Plane(v.Exact(sx).Pascals(), v.Exact(sy).Pascals(), v.Exact(shear).Pascals());
+    var verdict = stress.Compare(v.Exact(limit).Pascals());
+    Console.WriteLine($"von Mises: {verdict.VonMises}, Tresca: {verdict.Tresca}");
+
+    // the two principal stresses in the plane (the third is zero), in units of the yield stress
+    var (x, y, t, y0) = (v.Shown(sx), v.Shown(sy), v.Shown(shear), v.Shown(limit));
+    var radius = Math.Sqrt((x - y) * (x - y) / 4 + t * t);
+    var (a, b) = (((x + y) / 2 + radius) / y0, ((x + y) / 2 - radius) / y0);
+    ScenePoint At(double p, double q) => (100 * p, 100 * q);
+    var ellipse = Enumerable.Range(0, 73).Select(i => i * Math.PI / 36)
+        .Select(w => At(Math.Cos(w) + Math.Sin(w) / Math.Sqrt(3), Math.Cos(w) - Math.Sin(w) / Math.Sqrt(3)));
+    var limits = Scene(
+    [
+        Path([At(-1.7, 0), At(1.7, 0)], pale: true), Path([At(0, -1.7), At(0, 1.7)], pale: true),
+        Path([.. ellipse], Ink.Blue), Path([At(1, 0), At(1, 1), At(0, 1), At(-1, 0), At(-1, -1), At(0, -1), At(1, 0)], Ink.Orange),
+        Mass(At(a, b), 5, Ink.Violet), Note(At(-1.2, 1.35), "von Mises", Ink.Blue), Note(At(1.25, -1.3), "Tresca", Ink.Orange),
+    ], title: "principal stresses against the limits");
+    return Stack(Drawing(stress.ToSvg()), limits);
+})
+```

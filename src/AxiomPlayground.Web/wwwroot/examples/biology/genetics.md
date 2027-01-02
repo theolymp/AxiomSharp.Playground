@@ -166,3 +166,51 @@ Live([place, letter], v =>
     }, title: "the ribosome reads three letters at a time", framesPerSecond: 4);
 })
 ```
+
+## What a family tells about a child
+A sick sibling makes it likely that a healthy child still carries the allele.
+level: further
+kinds: interactive plot
+tags: pedigree, carrier, conditional probability, recessive
+library: Biology.Pedigree, Biology.PedigreeAnalysis, Biology.Gene, Biology.GenePair, Biology.Linkage
+expect: panel "carriers in the population, the sibling, parents"
+
+```csharp
+var common = Knob("carriers in the population", 1, 50, 2, unit: "%", step: 1);   // the frequency of the allele
+var sibling = Choice("the sibling", "sick", "healthy", "not examined");
+var parents = Choice("parents", "both healthy", "mother sick");
+
+Live([common, sibling, parents], v =>
+{
+    var gene = Gene.Simple("trait", "A", "a");
+    var (a, b) = (gene.Dominant, gene.Recessive);
+    var family = new Pedigree();
+    var mother = family.Add("mother");
+    var father = family.Add("father");
+    var other = family.Add("sibling", mother, father);
+    var child = family.Add("child", mother, father);
+    var sick = GenePair.Of(b, b).Trait;
+    var healthy = GenePair.Of(a, a).Trait;
+    var motherIsSick = v.Option(parents) == "mother sick";
+
+    var analysis = new PedigreeAnalysis(Linkage.Autosomal, (a, 1 - v.Exact(common)), (b, v.Exact(common)))
+        .Observe(mother, motherIsSick ? sick : healthy).Observe(father, healthy).Observe(child, healthy);
+    if (v.Option(sibling) != "not examined") analysis = analysis.Observe(other, v.Option(sibling) == "sick" ? sick : healthy);
+
+    SceneShape[] Man(double x, double y, Ink ink) =>
+        [Path([(x - 14, y - 14), (x + 14, y - 14), (x + 14, y + 14), (x - 14, y + 14), (x - 14, y - 14)], ink)];
+    SceneShape Woman(double x, double y, bool ill, bool pale) => ill ? Mass((x, y), 14, Ink.Orange)
+        : Path([.. Enumerable.Range(0, 37).Select(i => (ScenePoint)(x + 14 * Math.Cos(i * Math.PI / 18), y + 14 * Math.Sin(i * Math.PI / 18)))], Ink.Blue, pale: pale);
+    var risk = analysis.Probability(child, GenePair.Of(a, b));
+    Console.WriteLine($"the healthy child carries the allele with probability {risk}");
+    return Scene(
+    [
+        Rod((-46, 80), (46, 80)), Rod((0, 80), (0, 45)), Rod((-50, 45), (50, 45)), Rod((-50, 45), (-50, 14)), Rod((50, 45), (50, 14)),
+        Woman(-60, 80, motherIsSick, false), .. Man(60, 80, Ink.Blue),
+        Woman(-50, 0, v.Option(sibling) == "sick", v.Option(sibling) == "not examined"), .. Man(50, 0, Ink.Violet),
+        Note((0, -52), "filled orange: sick", Ink.Orange),
+        Note((-60, 105), "mother"), Note((60, 105), "father"), Note((-55, -28), $"sibling: {v.Option(sibling)}"),
+        Note((55, -28), $"child: {100 * risk.ToDouble():F1} % carrier", Ink.Violet),
+    ], title: "a family of four");
+})
+```

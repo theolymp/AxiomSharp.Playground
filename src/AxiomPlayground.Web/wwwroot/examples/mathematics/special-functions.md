@@ -47,17 +47,11 @@ expect: panel "order"
 
 ```csharp
 var order = Knob("order", 0, 5, 1, step: 1);
-var computed = new Dictionary<int, double[]>();      // every order is computed once, at 101 points
 Live(order, v =>
 {
     var n = v.Whole(order);
-    if (!computed.TryGetValue(n, out var j))
-        computed[n] = j = [.. Enumerable.Range(0, 101).Select(i => AxiomSharp.AdvancedFunctions.SpecialFunctions.BesselJ(n, i / 5.0))];
-    return LinePlot("Bessel function J", 0, 20, ("J", s =>
-    {
-        var i = Math.Min((int)(5 * s), 99);
-        return j[i] + (5 * s - i) * (j[i + 1] - j[i]);     // straight between two neighbours
-    }));
+    // doubles in, doubles out: fast enough to be asked at every point of the curve
+    return LinePlot("Bessel function J", 0, 20, ("J", s => AxiomSharp.AdvancedFunctions.SpecialFunctions.BesselJ(n, s)));
 })
 ```
 

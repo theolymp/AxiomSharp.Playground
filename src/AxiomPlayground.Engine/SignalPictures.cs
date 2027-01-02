@@ -56,12 +56,20 @@ internal static class SignalPictures
         });
 
         var curves = spectra.Select(Columnwise).ToList();
-        return new(SvgPlot.Render(curves, a, b, height: 300, samples: Columns, logX: true, yRange: (-120, 12),
+        return new(SvgPlot.Render(curves, a, b, height: 300, samples: Columns, logX: true, yRange: (-120, peaks.Count > 1 ? 48 : 12), // headroom for the names of crowded peaks
             yTickStep: 20, title: $"dB over frequency ({PerUnit(unit)})",
             overlay: (svg, sx, sy) =>
             {
-                foreach (var (frequency, name) in peaks)
-                    svg.Append($"<text x=\"{F(sx(Math.Log10(frequency)))}\" y=\"{F(sy(3))}\" class=\"plot-title\" text-anchor=\"middle\">{Encode(name)}</text>");
+                // a name that would run into its left neighbour moves up a row; one that finds no room in three is left out
+                double[] taken = [double.NegativeInfinity, double.NegativeInfinity, double.NegativeInfinity];
+                foreach (var (frequency, name) in peaks.OrderBy(p => p.Frequency))
+                {
+                    double x = sx(Math.Log10(frequency)), half = 4.8 * name.Length;
+                    int row = Array.FindIndex(taken, right => x - half >= right + 4);
+                    if (row < 0) continue;
+                    taken[row] = x + half;
+                    svg.Append($"<text x=\"{F(x)}\" y=\"{F(sy(3) - 23 * row)}\" class=\"plot-title\" text-anchor=\"middle\">{Encode(name)}</text>");
+                }
             }));
     }
 

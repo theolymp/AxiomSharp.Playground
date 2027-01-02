@@ -61,7 +61,7 @@ public sealed class NotebookRunner
         "using AxiomSharp.Core.Solving; using AxiomSharp.Calculus; using AxiomSharp.LinearAlgebra; using AxiomSharp.Statistics; " +
         "using AxiomSharp.Units.Core; using AxiomSharp.Units.Quantities; using AxiomSharp.Units.Solving; " +
         "using AxiomSharp.Logic; using AxiomSharp.Streaming; using AxiomSharp.SignalProcessing; using AxiomSharp.Audio; using AxiomSharp.Control; using AxiomSharp.GraphTheory; using AxiomSharp.Combinatorics; using AxiomSharp.Geometry; using AxiomSharp.NumberTheory; using AxiomSharp.Quantum; using AxiomSharp.Optimization; using AxiomSharp.AlgebraicStructures; " +
-        "using AxiomSharp.Circuits; using AxiomSharp.Antennas; using AxiomSharp.Physics; using AxiomSharp.Optics; using AxiomSharp.Chemistry; using AxiomSharp.Colors; using AxiomSharp.Formulas.Calculus; using AxiomSharp.Algorithms; using AxiomSharp.FunctionalAnalysis; using AxiomSharp.NumberSystems.Conversion; using AxiomSharp.Topology; using AxiomSharp.Sets; using AxiomSharp.Finance; using AxiomSharp.Dynamics; using AxiomSharp.Astronomy; using AxiomSharp.Biology; using AxiomSharp.Languages; using AxiomSharp.Earth; " +
+        "using AxiomSharp.Circuits; using AxiomSharp.Antennas; using AxiomSharp.Physics; using AxiomSharp.Optics; using AxiomSharp.Chemistry; using AxiomSharp.Colors; using AxiomSharp.Formulas.Calculus; using AxiomSharp.Algorithms; using AxiomSharp.FunctionalAnalysis; using AxiomSharp.NumberSystems.Conversion; using AxiomSharp.Topology; using AxiomSharp.Sets; using AxiomSharp.Finance; using AxiomSharp.Dynamics; using AxiomSharp.Astronomy; using AxiomSharp.Biology; using AxiomSharp.Languages; using AxiomSharp.Earth; using AxiomSharp.Visualization; " +
         "using Point = AxiomSharp.Geometry.Shapes.Point; using Circle = AxiomSharp.Geometry.Shapes.Circle; using Polygon = AxiomSharp.Geometry.Shapes.Polygon; using Rectangle = AxiomSharp.Geometry.Shapes.Rectangle; using Triangle = AxiomSharp.Geometry.Shapes.Triangle; " +
         "using Ink = AxiomPlayground.Engine.Ink; using SceneShape = AxiomPlayground.Engine.SceneShape; using ScenePoint = AxiomPlayground.Engine.ScenePoint; using MassShape = AxiomPlayground.Engine.MassShape; using RackStage = AxiomPlayground.Engine.RackStage; using Vector = AxiomSharp.LinearAlgebra.Vector; using Matrix = AxiomSharp.LinearAlgebra.Matrix; using static AxiomPlayground.Engine.NotebookHelpers; using static AxiomSharp.Core.Expressions.Fn; using static AxiomSharp.Circuits.CircuitNode; " +
         "public static class __Cell { ";
@@ -288,6 +288,7 @@ public sealed class NotebookRunner
         AxiomSharp.Circuits.LineResponse line => new(line.ToSvg()),
         AxiomSharp.Circuits.GateSimulation run => new(run.ToSvg()),
         AxiomSharp.Circuits.SmithChart chart => NotebookHelpers.Themed(chart.ToSvg()),
+        AxiomSharp.Visualization.SvgPlot plot => NotebookHelpers.Themed(plot.ToSvg()),
         AxiomSharp.Audio.AudioBuffer<double> audio => NotebookHelpers.Listen(audio),
         AxiomSharp.Audio.AudioBuffer<float> audio => NotebookHelpers.Listen(audio.ConvertTo<double>()),
         AxiomSharp.GraphTheory.Graph<string> graph => NotebookHelpers.GraphPlot(graph),
@@ -305,6 +306,7 @@ public sealed class NotebookRunner
             case AxiomSharp.Circuits.LineResponse: return (null, "plot");
             case AxiomSharp.Circuits.GateSimulation: return (null, "plot");
             case AxiomSharp.Circuits.SmithChart: return (null, "plot");
+            case AxiomSharp.Visualization.SvgPlot: return (null, "plot");
             case AxiomSharp.Audio.AudioBuffer<double> a: return (null, $"{a.Channels} channel(s), {a.Frames} frames at {a.SampleRate} Hz");
             // matrices and vectors are expressions without their own LaTeX form
             case AxiomSharp.LinearAlgebra.Matrix m: return (QueryEngine.MatrixLatex(m), m.ToString());

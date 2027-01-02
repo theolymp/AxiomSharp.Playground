@@ -134,3 +134,113 @@ Live(checks, v =>
         ("code words", counts.Select((count, weight) => ((double)weight, (double)count)).ToArray()));
 })
 ```
+
+## A code tree from your letters
+Common letters get short words: the Huffman tree of a text, with two, three or four code digits.
+level: further
+kinds: interactive plot
+tags: huffman, entropy, compression, code tree
+library: Statistics.DiscreteSource-1, Statistics.HuffmanCode-1, Visualization.CommunicationPlots
+expect: panel "text, digits"
+
+```csharp
+var text = Choice("text", "mississippi", "abracadabra", "engineering", "she sells sea shells");
+var digits = Knob("digits", 2, 4, 2, step: 1);
+
+Live([text, digits], v =>
+{
+    var message = v.Option(text).ToCharArray();
+    var source = DiscreteSource.FromSample<char>(message);
+    var code = source.Huffman(v.Whole(digits));
+    var bits = code.Encode(message).Length;
+    Console.WriteLine($"{message.Length} letters become {bits} digits, mean {code.MeanLength} per letter");
+    Console.WriteLine($"entropy {source.EntropyValue(6).ToDouble():F3} bits per letter");
+    return Drawing(CommunicationPlots.Tree(code));
+})
+```
+
+## Repairing flipped bits on a trellis
+A convolutional code sends two bits for each one; the Viterbi path through the trellis finds the message again.
+level: advanced
+kinds: interactive plot
+tags: convolutional code, viterbi, trellis, error correction
+library: AlgebraicStructures.ConvolutionalCode, AlgebraicStructures.TrellisDecoding-1, Visualization.CommunicationPlots
+expect: panel "first flipped bit, second flipped bit, third flipped bit"
+
+```csharp
+var first = Knob("first flipped bit", 0, 19, 2, step: 1);
+var second = Knob("second flipped bit", 0, 19, 9, step: 1);
+var third = Knob("third flipped bit", -1, 19, -1, step: 1);            // -1 flips nothing
+
+Live([first, second, third], v =>
+{
+    var code = ConvolutionalCode.Of([0, 1, 2], [0, 2]);
+    int[] message = [1, 0, 1, 1, 0, 0, 1, 0];
+    var received = code.Encode(message).ToArray();
+    foreach (var i in new[] { v.Whole(first), v.Whole(second), v.Whole(third) }.Where(i => i >= 0).Distinct())
+        received[i] ^= 1;
+    var decoded = code.Decode(received);
+    Console.WriteLine($"sent    {string.Concat(message)}");
+    Console.WriteLine($"decoded {string.Concat(decoded.Message)}, {decoded.Metric} bits corrected" + (decoded.IsUnique ? "" : ", a tie"));
+    Console.WriteLine($"any two paths differ in at least {code.FreeDistance} bits");
+    return Drawing(CommunicationPlots.Trellis(code, decoded));
+})
+```
+
+## A constellation in noise
+Received points scatter around the symbols, and the bit error rate says how often one lands in the wrong cell.
+level: advanced
+kinds: interactive plot
+tags: modulation, QAM, PSK, noise, bit error rate
+library: Statistics.Constellation, Statistics.SignalToNoise, Visualization.CommunicationPlots
+expect: panel "modulation, Eb/N0 in dB, points per symbol"
+
+```csharp
+var kind = Choice("modulation", "16-QAM", "QPSK", "8-PSK", "BPSK");
+var ratio = Knob("Eb/N0 in dB", 0, 20, 10, step: 1);
+var points = Knob("points per symbol", 10, 150, 60, step: 10);
+
+Live([kind, ratio, points], v =>
+{
+    var symbols = v.Option(kind) switch
+    {
+        "16-QAM" => Constellation.SquareQam(16),
+        "QPSK" => Constellation.Qpsk,
+        "8-PSK" => Constellation.PhaseShift(8),
+        _ => Constellation.Bpsk,
+    };
+    var noise = SignalToNoise.PerBitDecibels(v.Whole(ratio));
+    Console.WriteLine($"bit error rate {symbols.BitErrorRate(noise, digits: 4)}");
+    return CommunicationPlots.Scatter(symbols, noise, v.Whole(points));
+})
+```
+
+## Two decoders for a sparse code
+Flipping the worst bits gives up sooner than passing probabilities along the graph.
+level: advanced
+kinds: interactive plot
+tags: LDPC, bit flipping, belief propagation, error correction
+library: AlgebraicStructures.LdpcCode, AlgebraicStructures.LdpcDecoding, Core.NumberSystems.Rational
+expect: panel "errors, noise pattern"
+
+```csharp
+var errors = Knob("errors", 0, 12, 4, step: 1);
+var pattern = Knob("noise pattern", 1, 20, 1, step: 1);
+
+Live([errors, pattern], v =>
+{
+    var code = LdpcCode.ArrayCode(13, 3, 6);
+    var received = new int[code.Length];                              // the zero word is a codeword
+    var random = new Random(v.Whole(pattern));
+    foreach (var i in Enumerable.Range(0, code.Length).OrderBy(_ => random.Next()).Take(v.Whole(errors))) received[i] = 1;
+    var flip = code.BitFlip(received);
+    var belief = code.SumProduct(received, new Rational(1, 20));
+    Console.WriteLine($"bit flipping: {flip.Status} after {flip.Iterations} rounds, {flip.Word.Sum()} wrong bits left");
+    Console.WriteLine($"sum-product:  {belief.Status} after {belief.Iterations} rounds, {belief.Word.Sum()} wrong bits left");
+
+    IEnumerable<SceneShape> Row(IReadOnlyList<int> word, double y, string name) =>
+        word.Select((bit, i) => (SceneShape)Mass((8 * (i % 39), y - 9 * (i / 39)), bit == 0 ? 2 : 4, bit == 0 ? Ink.Plain : Ink.Orange, pale: bit == 0))
+            .Prepend(Note((30, y + 10), name));
+    return Scene([.. Row(received, 100, "received"), .. Row(flip.Word, 60, "bit flipping"), .. Row(belief.Word, 20, "sum-product")], title: "the 78 bits");
+})
+```

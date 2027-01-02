@@ -92,6 +92,9 @@ public static partial class NotebookHelpers
     /// <summary>The derivation tree of a parsed word, root on top, in the colours of the page.</summary>
     public static Picture TreePlot<T>(ParseTree<T> tree) where T : notnull => Themed(tree.ToSvg());
 
+    /// <summary>A drawing the library returns as SVG text, such as <c>Drawing(stress.ToSvg())</c>, in the colours of the page.</summary>
+    public static Picture Drawing(string svg) => Themed(svg);
+
     internal static Picture Themed(string svg)
         => new(svg.Replace("<svg ", "<svg class=\"graph-svg\" ").Replace("stroke=\"black\"", "stroke=\"currentColor\"")
             .Replace("<text ", "<text fill=\"currentColor\" ").Replace("<path d=\"M0 0L10 5L0 10z\"/>", "<path d=\"M0 0L10 5L0 10z\" fill=\"currentColor\"/>"));

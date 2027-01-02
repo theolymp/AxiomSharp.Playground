@@ -690,10 +690,46 @@ Live([level, beyond, start], v =>
     }
     return Scene(
     [
-        Path([At(0, 0), At(end, 0)], pale: true), Path([At(from, -10), At(from, 190)], pale: true), Path([At(far, -10), At(far, 190)], pale: true),
+        Path([At(0, 0), At(end, 0)], pale: true),
+        // the window is marked beside the bars only, so that no line runs through a caption
+        .. new[] { 150, 90, 30, 0 }.SelectMany(row => new[] { Path([At(from, row - 10), At(from, row + 10)], pale: true), Path([At(far, row - 10), At(far, row + 10)], pale: true) }),
         .. Bars(150, Ink.Blue, wave.Contains), .. Bars(90, Ink.Orange, either.Contains), .. Bars(30, Ink.Green, window.Contains),
         Note(At(12, 172), "sine above the level", Ink.Blue), Note(At(12, 112), "or beyond", Ink.Orange), Note(At(12, 52), "and inside the window", Ink.Green),
         Note(At(from, -35), $"{from}"), Note(At(far, -35), $"{far}"),
     ], title: "three sets on one axis");
+})
+```
+
+## Where the factors of x^n - 1 have their roots
+Every irreducible factor of x^n - 1 takes its own set of points on the unit circle, one for each divisor of n.
+level: further
+kinds: interactive plot
+tags: cyclotomic, factorisation, unit circle, polynomial
+library: Core.Solving.PolynomialRoots, Core.Expressions.Var, Core.Expressions.Expression
+expect: panel "n"
+
+```csharp
+var exponent = Knob("n", 1, 30, 12, step: 1);
+var x = Var.New();
+
+Live([exponent], v =>
+{
+    var degree = v.Whole(exponent);
+    var factored = PolynomialRoots.Factor(Expression.Pow(x, degree) - 1, x);
+    Console.WriteLine($"{factored.Factors.Count} factors");
+
+    Ink[] inks = [Ink.Blue, Ink.Orange, Ink.Green, Ink.Violet, Ink.Amber, Ink.Teal];
+    var roots = Enumerable.Range(0, degree).Select(k => System.Numerics.Complex.FromPolarCoordinates(1, 2 * Math.PI * k / degree)).ToArray();
+    var shapes = new List<SceneShape> { Path([.. Enumerable.Range(0, 73).Select(i => (ScenePoint)(100 * Math.Cos(i * Math.PI / 36), 100 * Math.Sin(i * Math.PI / 36)))], pale: true) };
+    var number = 0;
+    foreach (var factor in factored.Factors)
+    {
+        var coefficients = factor.Factor.Coefficients.Select(c => c.ToDouble()).ToArray();
+        var ink = inks[number++ % inks.Length];
+        var own = roots.Where(z => coefficients.Reverse<double>().Aggregate(System.Numerics.Complex.Zero, (sum, c) => sum * z + c).Magnitude < 1e-6).ToArray();
+        shapes.AddRange(own.Select(z => Mass((100 * z.Real, 100 * z.Imaginary), 5, ink)));
+        Console.WriteLine($"{factor.Factor}   ({own.Length} roots)");
+    }
+    return Scene([.. shapes], title: "roots coloured by factor");
 })
 ```

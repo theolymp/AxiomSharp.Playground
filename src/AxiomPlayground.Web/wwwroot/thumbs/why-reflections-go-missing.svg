@@ -1,0 +1,42 @@
+<svg class="graph-svg" xmlns="http://www.w3.org/2000/svg" width="640" height="320" viewBox="0 0 640 320" font-family="sans-serif"><style>:root{--f:#ffffff;--g:#dde8e5;--a:#5b7478;--i:#10292e;--c:#0e3b43}svg{color:var(--i)}@media(prefers-color-scheme:dark){:root{--f:#0e333b;--g:#1c454e;--a:#9dbbbb;--i:#e9f1ef;--c:#f0a202;--s0:#6cb4f0;--s1:#fb923c;--s2:#4ade80;--s3:#c99bff;--s4:#fbbf24;--s5:#2dd4bf}[stroke='#0072B2']{stroke:#56b4e9}[stroke='#D55E00']{stroke:#ff8a3d}[stroke='#009E73']{stroke:#2fd3a5}}.plot-frame{fill:var(--f);stroke:var(--a)}.plot-grid{stroke:var(--g)}.plot-axis{stroke:var(--a);stroke-width:2}.plot-tick,.plot-legend,.plot-title{display:none}.field-mark{stroke:var(--a);stroke-width:2;fill:none}.graph-edge{stroke:var(--a);stroke-width:2;fill:none}.graph-head{fill:var(--a)}.graph-edge.hi{stroke:var(--c);stroke-width:5}.graph-head.hi{fill:var(--c)}.graph-node{fill:var(--f);stroke:var(--c);stroke-width:2}.spectro-dark{display:none}@media(prefers-color-scheme:dark){.spectro-light{display:none}.spectro-dark{display:inline}}.face{stroke:var(--f);stroke-width:.5}.graph-label{fill:var(--i);font:600 18px system-ui}.graph-weight{fill:var(--i);font:16px system-ui}svg[preserveAspectRatio=none] :is(path,line){vector-effect:non-scaling-stroke}svg[preserveAspectRatio=none] path[stroke-width='2']{stroke-width:2.6px}</style>
+<line x1="40" y1="280" x2="600" y2="280" stroke="#222"/>
+<line x1="40" y1="280" x2="40" y2="284" stroke="#222"/>
+<text fill="currentColor" x="40" y="295" fill="#222" font-size="11" text-anchor="middle">0</text>
+<line x1="102.22" y1="280" x2="102.22" y2="284" stroke="#222"/>
+<text fill="currentColor" x="102.22" y="295" fill="#222" font-size="11" text-anchor="middle">20</text>
+<line x1="164.44" y1="280" x2="164.44" y2="284" stroke="#222"/>
+<text fill="currentColor" x="164.44" y="295" fill="#222" font-size="11" text-anchor="middle">40</text>
+<line x1="226.67" y1="280" x2="226.67" y2="284" stroke="#222"/>
+<text fill="currentColor" x="226.67" y="295" fill="#222" font-size="11" text-anchor="middle">60</text>
+<line x1="288.89" y1="280" x2="288.89" y2="284" stroke="#222"/>
+<text fill="currentColor" x="288.89" y="295" fill="#222" font-size="11" text-anchor="middle">80</text>
+<line x1="351.11" y1="280" x2="351.11" y2="284" stroke="#222"/>
+<text fill="currentColor" x="351.11" y="295" fill="#222" font-size="11" text-anchor="middle">100</text>
+<line x1="413.33" y1="280" x2="413.33" y2="284" stroke="#222"/>
+<text fill="currentColor" x="413.33" y="295" fill="#222" font-size="11" text-anchor="middle">120</text>
+<line x1="475.56" y1="280" x2="475.56" y2="284" stroke="#222"/>
+<text fill="currentColor" x="475.56" y="295" fill="#222" font-size="11" text-anchor="middle">140</text>
+<line x1="537.78" y1="280" x2="537.78" y2="284" stroke="#222"/>
+<text fill="currentColor" x="537.78" y="295" fill="#222" font-size="11" text-anchor="middle">160</text>
+<line x1="600" y1="280" x2="600" y2="284" stroke="#222"/>
+<text fill="currentColor" x="600" y="295" fill="#222" font-size="11" text-anchor="middle">180</text>
+<text fill="currentColor" x="600" y="309" fill="#222" font-size="11" text-anchor="end">2θ in degrees</text>
+<line x1="138.29" y1="280" x2="138.29" y2="232" stroke="#1f77b4"/>
+<text fill="currentColor" x="138.29" y="229" fill="#222" font-size="11" text-anchor="middle">(1 1 0)</text>
+<line x1="180.89" y1="280" x2="180.89" y2="256" stroke="#1f77b4"/>
+<text fill="currentColor" x="180.89" y="253" fill="#222" font-size="11" text-anchor="middle">(2 0 0)</text>
+<line x1="215.05" y1="280" x2="215.05" y2="184" stroke="#1f77b4"/>
+<text fill="currentColor" x="215.05" y="181" fill="#222" font-size="11" text-anchor="middle">(2 1 1)</text>
+<line x1="245.26" y1="280" x2="245.26" y2="232" stroke="#1f77b4"/>
+<text fill="currentColor" x="245.26" y="229" fill="#222" font-size="11" text-anchor="middle">(2 2 0)</text>
+<line x1="273.32" y1="280" x2="273.32" y2="184" stroke="#1f77b4"/>
+<text fill="currentColor" x="273.32" y="181" fill="#222" font-size="11" text-anchor="middle">(3 1 0)</text>
+<line x1="300.24" y1="280" x2="300.24" y2="248" stroke="#1f77b4"/>
+<text fill="currentColor" x="300.24" y="245" fill="#222" font-size="11" text-anchor="middle">(2 2 2)</text>
+<line x1="326.7" y1="280" x2="326.7" y2="88" stroke="#1f77b4"/>
+<text fill="currentColor" x="326.7" y="85" fill="#222" font-size="11" text-anchor="middle">(3 2 1)</text>
+<line x1="380.71" y1="280" x2="380.71" y2="232" stroke="#1f77b4"/>
+<text fill="currentColor" x="380.71" y="229" fill="#222" font-size="11" text-anchor="middle">(3 3 0)</text>
+<line x1="441.6" y1="280" x2="441.6" y2="184" stroke="#1f77b4"/>
+<text fill="currentColor" x="441.6" y="181" fill="#222" font-size="11" text-anchor="middle">(3 3 2)</text>
+</svg>

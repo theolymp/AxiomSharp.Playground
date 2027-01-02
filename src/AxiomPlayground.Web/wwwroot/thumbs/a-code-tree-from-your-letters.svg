@@ -1,0 +1,32 @@
+<svg class="graph-svg" xmlns="http://www.w3.org/2000/svg" width="290" height="310" viewBox="0 0 290 310" font-family="sans-serif" font-size="11"><style>:root{--f:#ffffff;--g:#dde8e5;--a:#5b7478;--i:#10292e;--c:#0e3b43}svg{color:var(--i)}@media(prefers-color-scheme:dark){:root{--f:#0e333b;--g:#1c454e;--a:#9dbbbb;--i:#e9f1ef;--c:#f0a202;--s0:#6cb4f0;--s1:#fb923c;--s2:#4ade80;--s3:#c99bff;--s4:#fbbf24;--s5:#2dd4bf}[stroke='#0072B2']{stroke:#56b4e9}[stroke='#D55E00']{stroke:#ff8a3d}[stroke='#009E73']{stroke:#2fd3a5}}.plot-frame{fill:var(--f);stroke:var(--a)}.plot-grid{stroke:var(--g)}.plot-axis{stroke:var(--a);stroke-width:2}.plot-tick,.plot-legend,.plot-title{display:none}.field-mark{stroke:var(--a);stroke-width:2;fill:none}.graph-edge{stroke:var(--a);stroke-width:2;fill:none}.graph-head{fill:var(--a)}.graph-edge.hi{stroke:var(--c);stroke-width:5}.graph-head.hi{fill:var(--c)}.graph-node{fill:var(--f);stroke:var(--c);stroke-width:2}.spectro-dark{display:none}@media(prefers-color-scheme:dark){.spectro-light{display:none}.spectro-dark{display:inline}}.face{stroke:var(--f);stroke-width:.5}.graph-label{fill:var(--i);font:600 18px system-ui}.graph-weight{fill:var(--i);font:16px system-ui}svg[preserveAspectRatio=none] :is(path,line){vector-effect:non-scaling-stroke}svg[preserveAspectRatio=none] path[stroke-width='2']{stroke-width:2.6px}</style>
+<text fill="currentColor" x="40.0" y="210.0" text-anchor="middle">i</text>
+<ellipse cx="40.0" cy="180.0" rx="22" ry="12" fill="#fff" stroke="#1f77b4"/>
+<text fill="currentColor" x="40.0" y="184.0" text-anchor="middle">4/11</text>
+<text fill="currentColor" x="110.0" y="280.0" text-anchor="middle">p</text>
+<ellipse cx="110.0" cy="250.0" rx="22" ry="12" fill="#fff" stroke="#1f77b4"/>
+<text fill="currentColor" x="110.0" y="254.0" text-anchor="middle">2/11</text>
+<text fill="currentColor" x="180.0" y="280.0" text-anchor="middle">m</text>
+<ellipse cx="180.0" cy="250.0" rx="22" ry="12" fill="#fff" stroke="#1f77b4"/>
+<text fill="currentColor" x="180.0" y="254.0" text-anchor="middle">1/11</text>
+<line x1="145.0" y1="180.0" x2="110.0" y2="250.0" stroke="#555" stroke-width="1.5"/>
+<text fill="currentColor" x="132.5" y="215.0" text-anchor="start">0</text>
+<line x1="145.0" y1="180.0" x2="180.0" y2="250.0" stroke="#555" stroke-width="1.5"/>
+<text fill="currentColor" x="167.5" y="215.0" text-anchor="start">1</text>
+<ellipse cx="145.0" cy="180.0" rx="22" ry="12" fill="#fff" stroke="#1f77b4"/>
+<text fill="currentColor" x="145.0" y="184.0" text-anchor="middle">3/11</text>
+<line x1="92.5" y1="110.0" x2="40.0" y2="180.0" stroke="#555" stroke-width="1.5"/>
+<text fill="currentColor" x="71.2" y="145.0" text-anchor="start">0</text>
+<line x1="92.5" y1="110.0" x2="145.0" y2="180.0" stroke="#555" stroke-width="1.5"/>
+<text fill="currentColor" x="123.8" y="145.0" text-anchor="start">1</text>
+<ellipse cx="92.5" cy="110.0" rx="22" ry="12" fill="#fff" stroke="#1f77b4"/>
+<text fill="currentColor" x="92.5" y="114.0" text-anchor="middle">7/11</text>
+<text fill="currentColor" x="250.0" y="140.0" text-anchor="middle">s</text>
+<ellipse cx="250.0" cy="110.0" rx="22" ry="12" fill="#fff" stroke="#1f77b4"/>
+<text fill="currentColor" x="250.0" y="114.0" text-anchor="middle">4/11</text>
+<line x1="171.2" y1="40.0" x2="92.5" y2="110.0" stroke="#555" stroke-width="1.5"/>
+<text fill="currentColor" x="136.9" y="75.0" text-anchor="start">0</text>
+<line x1="171.2" y1="40.0" x2="250.0" y2="110.0" stroke="#555" stroke-width="1.5"/>
+<text fill="currentColor" x="215.6" y="75.0" text-anchor="start">1</text>
+<ellipse cx="171.2" cy="40.0" rx="22" ry="12" fill="#fff" stroke="#1f77b4"/>
+<text fill="currentColor" x="171.2" y="44.0" text-anchor="middle">1</text>
+</svg>

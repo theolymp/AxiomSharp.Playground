@@ -80,7 +80,6 @@ Live([first, coil, last, reference], v =>
         b & Part.Capacitor(v.Quantity(last)) & Ground,
     ];
     var s = filter.Scattering((Expression)w, v.Quantity(reference), (a, Ground), (b, Ground));
-    Console.WriteLine($"reciprocal: {s.IsReciprocal}, lossless: {s.IsLossless}");
 
     Func<double, double> Decibel(ComplexExpression wave)
     {
@@ -93,7 +92,11 @@ Live([first, coil, last, reference], v =>
         };
     }
     var through = Decibel(s.S21);
+    var back = Decibel(s.S11);
+    double Percent(double decibels) => 100 * Math.Pow(10, decibels / 10);
     Console.WriteLine($"at 100 MHz: {through(100):F2} dB get through");
-    return LogPlot("dB over MHz", 1, 1000, ("S21", through), ("S11", Decibel(s.S11)));
+    // nothing is lost in coils and capacitors: the two shares of the power make up all of it
+    Console.WriteLine($"power: {Percent(through(100)):F1} % through, {Percent(back(100)):F1} % back");
+    return LogPlot("dB over MHz", 1, 1000, ("S21", through), ("S11", back));
 })
 ```
